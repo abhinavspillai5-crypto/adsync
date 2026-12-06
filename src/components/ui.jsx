@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 export const asset = (name) => `./assets/${name}.svg`
 
@@ -42,11 +42,30 @@ export function StartOver({ onClick }) {
   )
 }
 
+// Remembers the step shown just before, so only the bars that changed animate.
+let lastStep = 0
+let lastUnmount = -Infinity
+
 export function Progress({ step, label }) {
+  const [from] = useState(() => (performance.now() - lastUnmount < 1000 ? lastStep : 0))
+  useEffect(() => {
+    lastStep = step
+    return () => { lastUnmount = performance.now() }
+  }, [step])
+  const cls = (n) => {
+    if (n <= step) return n > from ? ' is-done is-filling' : ' is-done'
+    return n <= from ? ' is-emptying' : ''
+  }
   return (
     <div className="progress">
       <div className="progress__bars" role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step} aria-label={`Step ${step} of 5`}>
-        {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`progress__bar${n <= step ? ' is-done' : ''}`} />)}
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span
+            key={n}
+            className={`progress__bar${cls(n)}${n === step ? ' is-current' : ''}`}
+            style={{ '--i': n > from ? n - from - 1 : from - n }}
+          />
+        ))}
       </div>
       <p className="progress__label">Step {step} of 5 · {label}</p>
     </div>

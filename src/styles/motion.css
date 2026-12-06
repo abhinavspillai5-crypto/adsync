@@ -1,0 +1,182 @@
+/* ADSYNC onboarding motion layer.
+   Everything here sits inside "prefers-reduced-motion: no-preference". With motion turned off
+   the onboarding renders exactly as before. Only opacity, transform and a few soft glows are
+   animated, and every colour comes from the existing tokens (violet #8F8BF6, pink #FAA4FF, blue #6E99FF). */
+
+.ambient { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --m-ease: cubic-bezier(.22, 1, .36, 1);
+    --m-glow: 0 8px 24px -8px rgba(143, 139, 246, .55);
+    --m-glow-strong: 0 0 0 3px rgba(143, 139, 246, .16), 0 10px 26px -8px rgba(143, 139, 246, .6);
+  }
+  body { --dir: 1; }
+  body[data-dir="-1"] { --dir: -1; }
+
+  /* ---------- 1. Ambient background ---------- */
+  .ambient { display: block; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+  .ambient__glow {
+    position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%;
+    will-change: transform; animation: m-float 26s ease-in-out infinite alternate;
+  }
+  .ambient__glow--a { left: -22vmax; top: -24vmax; background: radial-gradient(closest-side, rgba(143, 139, 246, .34), rgba(143, 139, 246, 0)); }
+  .ambient__glow--b { right: -24vmax; bottom: -26vmax; background: radial-gradient(closest-side, rgba(250, 164, 255, .30), rgba(250, 164, 255, 0)); animation-duration: 32s; animation-delay: -9s; }
+  .ambient__glow--c { left: -30vmax; top: 30%; width: 48vmax; height: 48vmax; background: radial-gradient(closest-side, rgba(110, 153, 255, .24), rgba(110, 153, 255, 0)); animation: m-sweep 18s ease-in-out infinite alternate; }
+  .ambient__dot {
+    position: absolute; border-radius: 50%; background: #fff; opacity: .7;
+    will-change: transform, opacity;
+    animation-name: m-drift, m-twinkle; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate;
+  }
+  .ambient__dot--violet { background: #8f8bf6; box-shadow: 0 0 8px 1px rgba(143, 139, 246, .8); }
+  .ambient__dot--pink { background: #faa4ff; box-shadow: 0 0 8px 1px rgba(250, 164, 255, .8); }
+  .ambient__dot--blue { background: #6e99ff; box-shadow: 0 0 8px 1px rgba(110, 153, 255, .75); }
+  .ambient__dot--white { box-shadow: 0 0 10px 2px rgba(255, 255, 255, .9); }
+
+  /* soft light inside the card, drifting in from the left edge like the reference */
+  .card::before, .welcome__left::before {
+    content: ''; position: absolute; left: -260px; top: 18%; width: 620px; height: 620px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(143, 139, 246, .13), rgba(143, 139, 246, 0));
+    pointer-events: none; will-change: transform; animation: m-sweep 16s ease-in-out infinite alternate;
+  }
+
+  @keyframes m-float { from { transform: translate3d(0, 0, 0) scale(1); } 50% { transform: translate3d(6vw, 4vh, 0) scale(1.08); } to { transform: translate3d(-3vw, 8vh, 0) scale(.96); } }
+  @keyframes m-sweep { from { transform: translate3d(0, 0, 0); opacity: .7; } to { transform: translate3d(14vw, -6vh, 0); opacity: 1; } }
+  @keyframes m-drift { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(18px, -60px, 0); } }
+  @keyframes m-twinkle { from { opacity: .15; } to { opacity: .85; } }
+
+  /* ---------- 2. Page transitions ---------- */
+  body[data-phase="leave"] :is(.card__body, .welcome__content, .welcome__art, .confetti) { animation: m-leave .24s cubic-bezier(.4, 0, 1, 1) both; }
+  body[data-phase="leave"][data-scene="swap"] :is(.card, .welcome) { animation: m-leave .24s cubic-bezier(.4, 0, 1, 1) both; }
+  body[data-phase="leave"][data-scene="swap"] .backdrop { animation: m-fade-out .24s ease-in both; }
+  body[data-phase="leave"] { pointer-events: none; }
+  .m-group { animation: m-group .6s var(--m-ease) both; }
+  .m-scene { animation: m-scene .7s var(--m-ease) both; }
+
+  @keyframes m-leave { to { opacity: 0; transform: translate3d(calc(var(--dir) * -24px), 0, 0) scale(.99); } }
+  @keyframes m-fade-out { to { opacity: 0; } }
+  @keyframes m-group { from { opacity: 0; transform: translate3d(calc(var(--dir) * 28px), 0, 0) scale(.985); } 55% { opacity: 1; } }
+  @keyframes m-scene { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.985); } }
+
+  /* ---------- 4. Element entrances (delays set per element in motion.js) ---------- */
+  .m-in { animation: m-in .6s var(--m-ease) both; animation-delay: var(--d, 0ms); }
+  .m-fade { animation: m-fade .7s ease-out both; animation-delay: var(--d, 0ms); }
+  .m-title { animation: m-title .85s var(--m-ease) both; animation-delay: var(--d, 0ms); }
+  .m-label { animation: m-label .55s var(--m-ease) both; animation-delay: var(--d, 0ms); }
+
+  @keyframes m-in { from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.98); } }
+  @keyframes m-fade { from { opacity: 0; } }
+  @keyframes m-title {
+    from { opacity: 0; filter: blur(10px); clip-path: inset(-10% 100% -10% 0); transform: translate3d(0, 6px, 0); }
+    50% { opacity: 1; }
+    to { opacity: 1; filter: blur(0); clip-path: inset(-10% -2% -10% 0); transform: none; }
+  }
+  @keyframes m-label { from { opacity: 0; transform: translateY(-50%) scale(.86); } to { opacity: 1; transform: translateY(-50%); } }
+
+  /* the hub tile breathes on the welcome screen (its wrapper is rotated 90deg, so X moves it vertically) */
+  .hub > .abs > img { animation: m-bob 6s ease-in-out infinite alternate; }
+  @keyframes m-bob { from { transform: translate3d(-5px, 0, 0); } to { transform: translate3d(5px, 0, 0); } }
+
+  /* ---------- 3. Selection ---------- */
+  .chip, .segmented button {
+    position: relative; isolation: isolate;
+    transition: border-color .25s var(--m-ease), box-shadow .35s var(--m-ease), transform .25s var(--m-ease), color .2s;
+  }
+  .chip::before, .segmented button::before {
+    content: ''; position: absolute; inset: 0; z-index: -2; border-radius: inherit;
+    background: var(--grad-selected); opacity: 0; transition: opacity .35s var(--m-ease);
+  }
+  .chip[aria-pressed="true"], .segmented button[aria-selected="true"] { background: #fff; box-shadow: var(--m-glow-strong); animation: m-select .42s var(--m-ease); }
+  .segmented button[aria-selected="true"] { background: transparent; }
+  .chip[aria-pressed="true"]::before, .segmented button[aria-selected="true"]::before { opacity: 1; }
+  /* a light sweep across the option the moment it is selected */
+  .chip[aria-pressed="true"]::after, .segmented button[aria-selected="true"]::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(105deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, .85) 50%, rgba(255, 255, 255, 0) 65%) no-repeat;
+    background-size: 260% 100%; animation: m-sheen .9s var(--m-ease) both;
+  }
+  .chip:hover { box-shadow: var(--m-glow); }
+  .chip:active, .segmented button:active { transform: scale(.97); }
+  @keyframes m-select { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+  @keyframes m-sheen { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+
+  .switch { transition: box-shadow .35s var(--m-ease), transform .2s var(--m-ease); }
+  .switch[aria-checked="true"] { box-shadow: 0 0 14px -2px rgba(143, 139, 246, .7); }
+  .switch[aria-checked="true"] img { animation: m-switch-on .35s var(--m-ease); }
+  .switch[aria-checked="false"] img { animation: m-switch-off .35s var(--m-ease); }
+  .switch:active { transform: scale(.94); }
+  @keyframes m-switch-on { 40% { transform: scaleX(1.12); } }
+  @keyframes m-switch-off { 40% { transform: scaleX(1.12); } }
+
+  .accordion { transition: border-color .25s, box-shadow .35s var(--m-ease); }
+  .accordion:hover, .accordion[aria-expanded="true"] { border-color: var(--adsync-violet-line); box-shadow: var(--m-glow); }
+  .acc-body { animation: m-in .45s var(--m-ease) both; }
+
+  .input { transition: border-color .25s var(--m-ease), box-shadow .35s var(--m-ease), background-color .25s; }
+  .panel { transition: box-shadow .5s var(--m-ease); }
+  .panel:focus-within { box-shadow: 0 22px 60px -30px rgba(143, 139, 246, .55); }
+  .invite-list li, .status, .error { animation: m-in .4s var(--m-ease) both; }
+
+  /* ---------- 5. Progress ---------- */
+  .progress__bar { position: relative; isolation: isolate; overflow: hidden; }
+  .progress__bar.is-done { background: var(--adsync-track); }
+  .progress__bar.is-done::after, .progress__bar.is-emptying::after {
+    content: ''; position: absolute; inset: 0; background: var(--grad-progress); transform-origin: left center;
+  }
+  .progress__bar.is-filling::after { animation: m-bar-fill .7s var(--m-ease) both; animation-delay: calc(.3s + var(--i, 0) * .09s); }
+  .progress__bar.is-emptying::after { animation: m-bar-empty .5s var(--m-ease) both; animation-delay: calc(.15s + var(--i, 0) * .06s); }
+  .progress__bar.is-current::before {
+    content: ''; position: absolute; inset: 0; z-index: 1;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .75), rgba(255, 255, 255, 0)) no-repeat;
+    background-size: 40% 100%; animation: m-shimmer 2.8s ease-in-out 1s infinite;
+  }
+  @keyframes m-bar-fill { from { transform: scaleX(0); } }
+  @keyframes m-bar-empty { to { transform: scaleX(0); } }
+  @keyframes m-shimmer { from { background-position: -60% 0; } 60%, to { background-position: 160% 0; } }
+
+  /* ---------- 6. Buttons ---------- */
+  :is(.btn, .btn-hero, .btn-soft, .small-btn, .next-step, .link-btn, .start-over, .edit, .remove) {
+    transition: background-color .25s, border-color .25s, box-shadow .35s var(--m-ease), transform .25s var(--m-ease), opacity .25s, color .2s;
+  }
+  :is(.btn--primary, .btn--pill, .btn-hero, .btn-soft, .next-step):hover { box-shadow: var(--m-glow); }
+  .btn--back:hover, .small-btn:hover { box-shadow: 0 6px 18px -10px rgba(143, 139, 246, .6); }
+  .btn--primary:hover, .btn--back:hover { transform: translateY(-1px); }
+  :is(.btn, .btn-hero, .btn-soft, .small-btn, .next-step):active { transform: translateY(0) scale(.97); transition-duration: .08s; }
+  :is(.link-btn, .start-over, .edit, .remove):active { transform: scale(.95); }
+  .start-over img { transition: transform .35s var(--m-ease); }
+  .start-over:hover img { transform: scaleX(-1) rotate(-25deg); }
+  :is(.btn, .btn-hero, .btn-soft, .small-btn):disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* keep the existing focus ring visible on top of any glow */
+  body :is(.chip, .segmented button, .btn, .btn-hero, .btn-soft, .small-btn, .next-step, .accordion, .switch, .input):focus-visible {
+    box-shadow: var(--focus), var(--m-glow);
+  }
+
+  /* ---------- 7. Completion ---------- */
+  .badge.pop { animation: none; }
+  .badge.m-badge { animation: m-badge .9s cubic-bezier(.34, 1.4, .64, 1) both; animation-delay: var(--d, 0ms); }
+  @keyframes m-badge { from { opacity: 0; transform: scale(.6); filter: blur(6px); } 60% { filter: blur(0); } }
+  .badge { isolation: isolate; }
+  .badge::before {
+    content: ''; position: absolute; inset: -60px; z-index: -1; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(143, 139, 246, .32), rgba(250, 164, 255, .14) 55%, rgba(250, 164, 255, 0));
+    animation: m-breathe 3.6s ease-in-out .8s infinite alternate;
+  }
+  .badge > img:first-child { animation: m-spin 28s linear infinite; }
+  .badge > img:nth-child(2) { animation: m-ring .9s var(--m-ease) .35s both; }
+  .badge__check { animation: m-check-glow 3.6s ease-in-out 1s infinite alternate; }
+  .badge__check img { animation: m-check .55s var(--m-ease) .55s both; }
+  .ready { isolation: isolate; }
+  .ready::before {
+    content: ''; position: absolute; left: 50%; top: 40px; width: 760px; height: 520px; margin-left: -380px; z-index: -1;
+    background: radial-gradient(closest-side, rgba(143, 139, 246, .12), rgba(143, 139, 246, 0));
+    pointer-events: none; animation: m-breathe 5s ease-in-out infinite alternate;
+  }
+  .m-confetti { animation: m-confetti 1.4s var(--m-ease) both; animation-delay: var(--d, 0ms); }
+  @keyframes m-breathe { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
+  @keyframes m-spin { to { transform: rotate(360deg); } }
+  @keyframes m-ring { from { opacity: 0; transform: scale(.7); } }
+  @keyframes m-check { from { opacity: 0; transform: scale(.4) rotate(-12deg); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+  @keyframes m-check-glow { from { box-shadow: var(--shadow-success); } to { box-shadow: 0 6px 26px rgba(143, 140, 245, .65); } }
+  @keyframes m-confetti { from { opacity: 0; transform: translate3d(0, -16px, 0) scale(.98); } }
+}

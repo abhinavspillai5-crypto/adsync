@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Splash from './screens/Splash.jsx'
 import Welcome from './screens/Welcome.jsx'
 import StepAccount from './screens/StepAccount.jsx'
@@ -7,7 +7,9 @@ import StepPreferences from './screens/StepPreferences.jsx'
 import StepTeam from './screens/StepTeam.jsx'
 import StepReview from './screens/StepReview.jsx'
 import Ready from './screens/Ready.jsx'
+import Ambient from './components/Ambient.jsx'
 import { initialData } from './data.js'
+import { LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
 // Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
 const ORDER = ['welcome', 'account', 'workspace', 'preferences', 'team', 'review', 'ready']
@@ -37,17 +39,45 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState('')
   const toastTimer = useRef()
 
-  const go = useCallback((r) => {
+  const routeRef = useRef(route)
+  const leaveTimer = useRef()
+  const sceneSwap = useRef(false)
+
+  const swap = useCallback((r) => {
+    routeRef.current = r
     setRoute(r)
     if (r !== 'splash' && window.location.hash !== `#${r}`) window.location.hash = r
     window.scrollTo({ top: 0 })
   }, [])
 
+  // Same navigation as before; when motion is allowed the current content
+  // fades out first (data-phase on <body>), then the next step mounts.
+  const go = useCallback((r) => {
+    const from = routeRef.current
+    const body = document.body
+    body.dataset.dir = ORDER.indexOf(r) >= ORDER.indexOf(from) ? '1' : '-1'
+    sceneSwap.current = from !== 'splash' && sceneOf(from) !== sceneOf(r)
+    clearTimeout(leaveTimer.current)
+    if (from === 'splash' || r === from || !motionAllowed()) { swap(r); return }
+    body.dataset.phase = 'leave'
+    body.dataset.scene = sceneSwap.current ? 'swap' : ''
+    leaveTimer.current = setTimeout(() => swap(r), LEAVE_MS)
+  }, [swap])
+
   useEffect(() => {
-    const on = () => { const h = readHash(); if (h) setRoute(h) }
+    const on = () => { const h = readHash(); if (h && h !== routeRef.current) go(h) }
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
-  }, [])
+  }, [go])
+
+  // Before paint: clear the leave state and stagger the new screen in.
+  useLayoutEffect(() => {
+    delete document.body.dataset.phase
+    delete document.body.dataset.scene
+    if (route === 'splash') return
+    playEntrance(document.getElementById('root'), { wholeScene: sceneSwap.current })
+    sceneSwap.current = false
+  }, [route])
 
   // Move focus to each screen's heading so screen readers announce the new step
   useEffect(() => {
@@ -94,6 +124,7 @@ export default function App() {
 
   return (
     <>
+      {route !== 'splash' && <Ambient />}
       {screen}
       {confirmReset && (
         <div className="scrim" onClick={() => setConfirmReset(false)} onKeyDown={(e) => e.key === 'Escape' && setConfirmReset(false)}>

@@ -66,6 +66,18 @@ src/App.jsx             hash routing, draft saved to localStorage (never passwor
 23. Usability test of onboarding and create-project with 3–5 agency staff, then iterate.
 24. Write the case study: problem → research → IA → flows → UI → prototype → learnings.
 
+## Motion (onboarding only)
+Inspired by the reference video. It only adds motion; nothing in the layout, copy or styling changes.
+- `src/styles/motion.css` holds every animation, inside `@media (prefers-reduced-motion: no-preference)`. With reduced motion on, the onboarding renders pixel-for-pixel the same as before.
+- `src/motion.js` runs the transitions:
+  - **Leaving a step:** the content fades out and slides about 24px (`body[data-phase="leave"]`), then the next step mounts.
+  - **Entering a step**, staggered: heading (blur-in reveal) and description → fields and cards → supporting content → navigation.
+- `src/components/Ambient.jsx` adds slow radial light and floating particles behind the card, using the brand violet, pink and blue tokens.
+- **Selection:** chips and tabs glow violet, scale up slightly and get a light sweep. Focused fields and the panel glow softly. Switches squish when toggled.
+- **Progress:** only the bars that change fill or empty, and the current bar shimmers.
+- **Buttons:** soft hover glow and press feedback.
+- **Ready screen:** the badge gets a blur-in, a breathing halo, a slowly rotating ring and a check reveal. The confetti drifts in gently.
+
 ## Notes for the Figma file
 - Copy fixes made in code: "Send  Invitaions" → "Send invitations", "Account  Manager" → "Account Manager", and "Agency Operation Manager" → "Agency Operations Manager" (to match the Review screen and the PRD).
 - Progress on the Review step: Figma shows 4 of 5 bars filled on step 5, but the code fills 5 of 5.
