@@ -33,6 +33,8 @@ const ADMIN = [
 ]
 const slug = (label) => (label === 'Dashboard' ? '' : label.toLowerCase().replace(/\s+/g, '-'))
 
+const CAL_VIEW = { month: 'Month', week: 'Week', day: 'Day' }
+
 const FRAME_W = 1127
 
 export const DASH_ENTER_MS = 1300 // staged entrance length (styles/dashboard.css)
@@ -108,8 +110,11 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
     if (window.location.hash !== next) window.location.hash = next
   }, [])
   const first = useRef(true)
+  const lastPage = useRef(sub.page)
   useEffect(() => {
-    if (first.current) { first.current = false; return }
+    const samePage = lastPage.current === sub.page && sub.page === 'content-calendar'
+    lastPage.current = sub.page
+    if (first.current || samePage) { first.current = false; return }
     window.scrollTo({ top: 0 })
     requestAnimationFrame(() => document.getElementById('step-title')?.focus({ preventScroll: true }))
   }, [sub.page, sub.id])
@@ -132,9 +137,9 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
       setMenu((m) => (m?.key === key ? null : { key, top: r.bottom + window.scrollY + 6, left: r.left + window.scrollX }))
       return
     }
-    if (el?.closest('.dz--h-schedule')) return go('content-calendar')
+    if (el?.closest('.dz--h-schedule')) return go('content-calendar/day')
     if (el?.closest('.dz--h-workload')) return go('team')
-    if (el?.closest('.dz--schedule')) return go('content-calendar')
+    if (el?.closest('.dz--schedule')) return go('content-calendar/day')
     if (el?.closest('.dz--campaigns')) {
       const i = [...el.closest('.dz--campaigns').querySelectorAll('.dz-card')].indexOf(el.closest('.dz-card'))
       return go(`advertising/${CAMPAIGNS[Math.max(0, i)].id}`)
@@ -250,7 +255,11 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
       </div>
 
       <aside className="dash-side" aria-label="Main navigation">
-        <p className="dash-crumb">Adsync &gt; <span>{sub.page ? active : 'Dashborad'}</span></p>
+        <p className="dash-crumb">
+          Adsync &gt; {sub.page === 'content-calendar'
+            ? <>{active} &gt; <span key={sub.id || 'month'} className="dash-crumb__view">{CAL_VIEW[sub.id] || 'Month'}</span></>
+            : <span>{sub.page ? active : 'Dashborad'}</span>}
+        </p>
         <p className="dash-hello">Welcome Back,<br />{name}</p>
         <img className="dash-divider" src={D('divider.svg')} alt="" />
         <h2 className="dash-heading">Menu</h2>
@@ -258,7 +267,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
           {MENU.map(([label, icon]) => (
             <button
               key={label}
-              className={`dash-nav__item${active === label ? ' is-active' : ''}${label === 'Dashboard' ? ' dash-nav__item--main' : ''}`}
+              className={`dash-nav__item${active === label ? ' is-active dash-nav__item--main' : ''}`}
               aria-current={active === label ? 'page' : undefined}
               onClick={() => go(slug(label))}
             >
@@ -286,7 +295,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
 
       <main className="dash-main" ref={mainRef}>
         {sub.page ? (
-          <DemoPage key={`${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => setPanel('new')} />
+          <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => setPanel('new')} />
         ) : (
           <div className="dash-frame-wrap">
             <DashboardContent onNav={onHome} filters={demo.filters} />

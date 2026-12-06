@@ -3,6 +3,7 @@ import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES, PUBLISHING, REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
   byId, client, inr, num, person, project,
 } from './data.js'
+import Calendar from './Calendar.jsx'
 import { useDemo } from './store.jsx'
 
 // Release-2 screens for the public demo. They reuse the dashboard's own vocabulary:
@@ -433,28 +434,9 @@ function Member({ id, go }) {
   )
 }
 
-// ---------- Calendar / schedule ----------
-function Calendar({ go }) {
-  const [tab, setTab] = useState('All')
-  const list = SCHEDULE.filter((e) => tab === 'All' || (tab === 'My events' ? e.kind === 'mine' : e.kind === 'client'))
-  return (
-    <Page title="Content Calendar" sub={`Today · ${TODAY}`}>
-      <div className="dp-grid dp-grid--2-1">
-        <Card title="Today’s schedule">
-          <Tabs label="Event filter" value={tab} options={['All', 'My events', 'Clients']} onChange={setTab} />
-          {list.map((e) => (
-            <div key={e.id} className={`dp-event dp-event--${e.tone}`}><b>{e.title}</b><small>{e.time} · {e.who}</small></div>
-          ))}
-        </Card>
-        <Card title="Publishing this week" link={{ label: 'Publishing', go: () => go('publishing') }}>
-          {PUBLISHING.map((q) => (
-            <div key={q.id} className="dp-line"><span className="dp-line__main"><b>{q.title}</b><small>{q.channel} · {q.when}</small></span></div>
-          ))}
-        </Card>
-      </div>
-    </Page>
-  )
-}
+// ---------- Calendar (Month / Week / Day) lives in ./Calendar.jsx ----------
+const CalendarPage = ({ focus, go, notify }) => <Calendar view={focus} go={go} notify={notify} />
+
 function Publishing() {
   const { match, control } = useClientFilter()
   const list = PUBLISHING.filter((q) => match(q.client))
@@ -675,7 +657,7 @@ export function NewProject({ onClose, go }) {
 // ---------- router ----------
 const PAGES = {
   clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
-  'content-calendar': [Calendar], approvals: [Approvals], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
+  'content-calendar': [CalendarPage], approvals: [Approvals], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
   analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings],
 }
 export const hasPage = (page) => !!PAGES[page]

@@ -8,6 +8,7 @@ import './styles/liquid.css'
 import './styles/motion.css'
 import './styles/dashboard.css'
 import './styles/demo.css'
+import './styles/calendar.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
