@@ -91,3 +91,25 @@ Inspired by the reference video. It only adds motion; nothing in the layout, cop
   - the `ADSYNC/Gradient/*` paint styles and `ADSYNC/*` Gilroy text styles
   - the effect styles
   - the main components: Button, Input, Chip, Toggle, Progress, Segmented control, Accordion, Toggle row, Summary card, Defaults note, Next step card, Empty state, Success badge and Card header
+
+## Dashboard (release 2 preview)
+
+`#dashboard` is the agency workspace from the Figma section "dashboard working" (" dashbord home", 1246:2696), built as real React components: no screenshots, no Tailwind.
+
+- `src/screens/Dashboard.jsx`: sidebar, top bar and the responsive shell.
+- `src/screens/dashboard/Content.jsx`: the content frame, converted from the Figma code with each card's exact geometry.
+- `public/assets/dash/`: the icons, avatars and vector shapes downloaded from Figma.
+- Layout: ≥1200px is the 1440 frame, with the content fitted to the column using CSS zoom. From 760 to 1199px the sidebar becomes a drawer. Below 760px the sections stack and card rows scroll sideways.
+- Figma's brand gradients ignore their white stop; the code uses the corrected stops (`-13%, 55%, 144%`) so pills, tiles and progress bars match the frame.
+
+**Ready → dashboard handoff** (timeline in `src/motion.js`, styles in `motion.css` and `dashboard.css`):
+
+| Time | What happens |
+| --- | --- |
+| 0–300ms | The button presses in, its glow grows and a spinner replaces the arrow |
+| 300–700ms | The check pulses, the action cards rise away in turn, and the text and particles fade |
+| 700ms → | A pastel light sweeps across under a soft white layer, with a slight zoom |
+| ~960ms | The dashboard mounts under the light |
+| ~1–2.1s | Staged reveal: frame, sidebar, top bar, hero, KPIs, campaigns, tasks, then schedule and workload |
+
+The handoff can only start once, and the overlay blocks clicks until the reveal begins. With reduced motion the button goes straight to the dashboard.

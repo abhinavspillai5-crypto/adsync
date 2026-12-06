@@ -304,6 +304,23 @@ img { display: block; }
 .next-step__text b { display: block; font-weight: 700; font-size: 16px; color: var(--adsync-ink); }
 .next-step__text span { display: block; margin-top: 1px; font-size: 13px; color: var(--adsync-mute); }
 .ready__actions { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; }
+/* Ready polish: the dashboard button leads, the cards answer the pointer */
+.badge__wave, .badge__burst, .floater, .btn-go__spinner { display: none; }
+.next-step:hover {
+  border-color: transparent;
+  background: linear-gradient(rgba(255, 255, 255, .96), rgba(255, 255, 255, .96)) padding-box, var(--grad-btn-line) border-box;
+  box-shadow: 0 12px 28px -10px rgba(115, 89, 229, .28);
+}
+.next-step__chev { flex: none; }
+.btn-go {
+  position: relative; isolation: isolate;
+  min-height: 52px; padding: 12px 26px 12px 32px; gap: 10px;
+  font-weight: 600; font-size: 18px;
+  border: 1.5px solid transparent;
+  background: var(--grad-dashboard-btn) padding-box, linear-gradient(120deg, #8f8bf6, #faa4ff 50%, #6e99ff) border-box;
+  box-shadow: 0 10px 24px -12px rgba(143, 139, 246, .7);
+}
+.btn-go__arrow { flex: none; }
 
 /* ---------- Welcome ---------- */
 .welcome { position: relative; z-index: 1; display: grid; grid-template-columns: 42.71% 1fr; min-height: 100%; }

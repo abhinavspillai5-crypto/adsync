@@ -5,6 +5,7 @@ import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/app.css'
 import './styles/motion.css'
+import './styles/dashboard.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

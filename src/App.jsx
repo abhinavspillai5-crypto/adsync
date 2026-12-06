@@ -7,17 +7,21 @@ import StepPreferences from './screens/StepPreferences.jsx'
 import StepTeam from './screens/StepTeam.jsx'
 import StepReview from './screens/StepReview.jsx'
 import Ready from './screens/Ready.jsx'
+import Dashboard from './screens/Dashboard.jsx'
 import Ambient from './components/Ambient.jsx'
 import { initialData } from './data.js'
-import { LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
+import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_SWAP, HANDOFF_SWEEP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
 // Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
 const ORDER = ['welcome', 'account', 'workspace', 'preferences', 'team', 'review', 'ready']
 const KEY = 'adsync-onboarding-draft'
 
+// The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
+const DASH = 'dashboard'
+
 function readHash() {
   const h = window.location.hash.slice(1)
-  return ORDER.includes(h) ? h : null
+  return ORDER.includes(h) || h === DASH ? h : null
 }
 function loadDraft() {
   try {
@@ -43,6 +47,13 @@ export default function App() {
   const leaveTimer = useRef()
   const sceneSwap = useRef(false)
 
+  // Ready → dashboard handoff: press (0–300ms), exit (300–700ms), sweep (700ms→),
+  // the dashboard mounts under the light at HANDOFF_SWAP and reveals itself by ~2s.
+  const [handoff, setHandoff] = useState(null)
+  const handoffBusy = useRef(false)
+  const handoffTimers = useRef([])
+  const [dashEntering, setDashEntering] = useState(() => readHash() === DASH && motionAllowed())
+
   const swap = useCallback((r) => {
     routeRef.current = r
     setRoute(r)
@@ -55,9 +66,11 @@ export default function App() {
   const go = useCallback((r) => {
     const from = routeRef.current
     const body = document.body
-    body.dataset.dir = ORDER.indexOf(r) >= ORDER.indexOf(from) ? '1' : '-1'
+    const idx = (x) => (x === DASH ? ORDER.length : ORDER.indexOf(x))
+    body.dataset.dir = idx(r) >= idx(from) ? '1' : '-1'
     sceneSwap.current = from !== 'splash' && sceneOf(from) !== sceneOf(r)
     clearTimeout(leaveTimer.current)
+    if (r === DASH) setDashEntering(motionAllowed())
     if (from === 'splash' || r === from || !motionAllowed()) { swap(r); return }
     body.dataset.phase = 'leave'
     body.dataset.scene = sceneSwap.current ? 'swap' : ''
@@ -70,11 +83,30 @@ export default function App() {
     return () => window.removeEventListener('hashchange', on)
   }, [go])
 
+  const enterDashboard = useCallback(() => {
+    if (handoffBusy.current || routeRef.current !== 'ready') return // one handoff at a time
+    if (!motionAllowed()) { swap(DASH); return }
+    handoffBusy.current = true
+    const at = (ms, fn) => handoffTimers.current.push(setTimeout(fn, ms))
+    setHandoff('press')
+    at(HANDOFF_EXIT, () => setHandoff('exit'))
+    at(HANDOFF_SWEEP, () => setHandoff('sweep'))
+    at(HANDOFF_SWAP, () => { setDashEntering(true); swap(DASH); setHandoff('reveal') })
+    at(HANDOFF_END, () => { setHandoff(null); handoffBusy.current = false })
+  }, [swap])
+  useEffect(() => () => handoffTimers.current.forEach(clearTimeout), [])
+
+  // The Ready screen's exit is styled from <body data-handoff>.
+  useLayoutEffect(() => {
+    if (handoff) document.body.dataset.handoff = handoff
+    else delete document.body.dataset.handoff
+  }, [handoff])
+
   // Before paint: clear the leave state and stagger the new screen in.
   useLayoutEffect(() => {
     delete document.body.dataset.phase
     delete document.body.dataset.scene
-    if (route === 'splash') return
+    if (route === 'splash' || route === DASH) return
     playEntrance(document.getElementById('root'), { wholeScene: sceneSwap.current })
     sceneSwap.current = false
   }, [route])
@@ -84,6 +116,7 @@ export default function App() {
     if (route === 'splash') return
     requestAnimationFrame(() => document.getElementById('step-title')?.focus({ preventScroll: true }))
     document.title = route === 'welcome' ? 'ADSYNC Onboarding' : `ADSYNC · ${route[0].toUpperCase()}${route.slice(1)}`
+    if (route === DASH) document.title = 'ADSYNC · Agency Workspace'
   }, [route])
 
   useEffect(() => {
@@ -119,13 +152,29 @@ export default function App() {
     case 'preferences': screen = <StepPreferences {...common} onBack={() => back('preferences')} onNext={() => next('preferences')} />; break
     case 'team': screen = <StepTeam {...common} onBack={() => back('team')} onNext={() => next('team')} />; break
     case 'review': screen = <StepReview {...common} go={go} onBack={() => back('review')} onLaunch={() => go('ready')} />; break
-    default: screen = <Ready {...common} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
+    case DASH:
+      screen = (
+        <Dashboard
+          name={data.account.name.trim().split(/\s+/)[0] || 'Abhi'}
+          entering={dashEntering}
+          onEntered={() => setDashEntering(false)}
+          onNav={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)}
+        />
+      )
+      break
+    default: screen = <Ready {...common} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
   }
 
   return (
     <>
-      {route !== 'splash' && <Ambient />}
+      {route !== 'splash' && route !== DASH && <Ambient />}
       {screen}
+      {(handoff === 'sweep' || handoff === 'reveal') && (
+        <div className={`handoff handoff--${handoff}`} aria-hidden="true">
+          <span className="handoff__glass" />
+          <span className="handoff__sweep" />
+        </div>
+      )}
       {confirmReset && (
         <div className="scrim" onClick={() => setConfirmReset(false)} onKeyDown={(e) => e.key === 'Escape' && setConfirmReset(false)}>
           <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-desc" onClick={(e) => e.stopPropagation()}>

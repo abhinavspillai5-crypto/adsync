@@ -4,11 +4,19 @@
 
 export const LEAVE_MS = 240
 
+// Ready → dashboard handoff timeline (ms from the click). The CSS in motion.css and
+// dashboard-motion.css is timed to match.
+export const HANDOFF_EXIT = 300 // button pressed; content starts to leave
+export const HANDOFF_SWEEP = 700 // pastel light sweeps across, white glass layer rises
+export const HANDOFF_SWAP = 960 // dashboard mounts under the light
+export const HANDOFF_END = 2100 // dashboard entrance finished; overlay removed
+
 export const motionAllowed = () =>
   typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Which backdrop a route uses. Crossing between them fades the whole scene.
-export const sceneOf = (route) => (route === 'welcome' ? 'welcome' : route === 'splash' ? 'splash' : 'steps')
+export const sceneOf = (route) =>
+  route === 'welcome' ? 'welcome' : route === 'splash' ? 'splash' : route === 'dashboard' ? 'dashboard' : 'steps'
 
 function animate(el, cls, delay = 0) {
   if (!el) return

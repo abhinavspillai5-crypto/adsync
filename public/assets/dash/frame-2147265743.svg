@@ -1,0 +1,28 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="3.94002" height="14.4468" viewBox="0 0 3.94002 14.4468" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame 2147265743">
+<g clip-path="url(#clip0_0_225)">
+<path d="M0 1.97001C0 0.882006 0.882004 0 1.97001 0V0C3.05802 0 3.94002 0.882005 3.94002 1.97001V14.4468H0V1.97001Z" fill="url(#paint0_linear_0_225)"/>
+<g id="Ellipse 1" opacity="0.7" filter="url(#filter0_f_0_225)">
+<ellipse cx="1.97001" cy="9.85006" rx="0.656671" ry="7.22338" fill="url(#paint1_linear_0_225)"/>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_0_225" x="-1.31334" y="0" width="6.56671" height="19.7001" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="1.31334" result="effect1_foregroundBlur_0_225"/>
+</filter>
+<linearGradient id="paint0_linear_0_225" x1="1.97001" y1="-3.39924" x2="1.97001" y2="14.4468" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FF001C" stop-opacity="0"/>
+<stop offset="1" stop-color="#FF7700"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_225" x1="1.97001" y1="-0.772554" x2="1.97001" y2="17.0734" gradientUnits="userSpaceOnUse">
+<stop stop-color="white" stop-opacity="0"/>
+<stop offset="1" stop-color="#D7FFFA"/>
+</linearGradient>
+<clipPath id="clip0_0_225">
+<path d="M0 1.97001C0 0.882006 0.882004 0 1.97001 0V0C3.05802 0 3.94002 0.882005 3.94002 1.97001V14.4468H0V1.97001Z" fill="white"/>
+</clipPath>
+</defs>
+</svg>

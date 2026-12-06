@@ -1,0 +1,257 @@
+/* ADSYNC dashboard (release 2 preview), from Figma "dashboard working" › " dashbord home".
+   Desktop (≥1200px) is the 1440 frame: 289px sidebar, 78px top bar, content frame at its
+   exact geometry, fitted to the column with CSS zoom. 760–1199px: the sidebar becomes a
+   drawer. Below 760px the frame's sections stack and card rows scroll sideways. */
+
+.dash {
+  --side-w: 289px;
+  --dash-ink: #4b4b5c;
+  --dash-chip: #e8e8e8;
+  --dash-frame-line: linear-gradient(72deg, #fe8962 0%, #fc96b0 24%, #faa1f2 48%, #c99fff 72%, #849bff 100%);
+  --dash-nav-active: linear-gradient(199.79deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%);
+  --dash-logo: linear-gradient(45deg, #fd8a7e 0%, #fba2f0 45%, #c8a0ff 70%, #959dff 100%);
+
+  position: relative; z-index: 1;
+  max-width: 1600px; margin: 0 auto;
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: var(--side-w) minmax(0, 1fr);
+  grid-template-rows: 78px auto;
+  grid-template-areas: 'brand top' 'side main';
+  background: #fff;
+  color: #000;
+}
+.dash p, .dash h1, .dash h2 { margin: 0; }
+.dash button { background: none; border: 0; padding: 0; margin: 0; text-align: inherit; }
+
+/* ---------- Brand ---------- */
+.dash-brand { grid-area: brand; position: relative; display: flex; align-items: center; gap: 14px; padding: 0 0 2px 14px; }
+.dash-logo {
+  width: 46px; height: 46px; border-radius: 12px; flex: none;
+  display: grid; place-items: center;
+  background: var(--dash-logo);
+}
+.dash-brand__text { display: flex; flex-direction: column; gap: 4px; }
+.dash-brand__text strong { font-weight: 700; font-size: 18px; line-height: 18px; color: #111827; }
+.dash-brand__text span { font-weight: 400; font-size: 16px; line-height: 14.35px; color: rgba(0, 0, 0, .6); }
+.dash-burger { display: none; }
+
+/* ---------- Top bar ---------- */
+.dash-topbar { grid-area: top; display: flex; align-items: center; padding: 0 26px 0 140px; gap: 12px; }
+.dash-topbar__space { flex: 1; }
+.dash-search {
+  width: 334px; height: 40px; flex: 0 1 334px;
+  display: flex; align-items: center; gap: 8px; padding: 0 14px;
+  border-radius: 24px; background: var(--dash-chip); cursor: text;
+  transition: box-shadow .2s ease, background-color .2s ease;
+}
+.dash-search img { flex: none; }
+.dash-search input {
+  flex: 1; border: 0; outline: 0; background: none; padding: 0;
+  font-family: 'Urbanist', var(--font); font-weight: 400; font-size: 14px; line-height: 21px; color: #14141f;
+}
+.dash-search input::placeholder { color: #656576; opacity: 1; }
+.dash-search:focus-within { background: #fff; box-shadow: 0 0 0 2px #c9b8ff, 0 6px 18px rgba(110, 90, 255, .12); }
+.dash-icon-btn { width: 40px; height: 40px; flex: none; border-radius: 24px; background: var(--dash-chip) !important; display: grid; place-items: center; }
+.dash-theme { flex: none; width: 80px; height: 40px; border-radius: 24px; background: var(--dash-chip); display: flex; align-items: center; gap: 2px; padding: 2px 3px; }
+.dash-theme button { width: 36px; height: 36px; border-radius: 24px; display: grid; place-items: center; }
+.dash-theme button.is-on { background: #000 !important; }
+.dash-bell { margin-left: -4px; }
+.dash-team { position: relative; flex: none; width: 120px; height: 40px; border-radius: 24px; background: var(--dash-chip); overflow: hidden; margin-left: 64px; }
+.dash-team__face { position: absolute; top: 2px; width: 36px; height: 36px; border-radius: 24px; overflow: hidden; background: #000; }
+.dash-team__face + .dash-team__face { border: 2px solid var(--dash-chip); }
+.dash-team__face img { width: 100%; height: 100%; }
+.dash-team b { position: absolute; left: 92px; top: 10px; font-weight: 500; font-size: 16px; line-height: 19.93px; }
+.dash-invite {
+  flex: none; width: 96px; height: 40px; border-radius: 24px; background: #000 !important; color: #fff;
+  display: flex; align-items: center; gap: 8px; padding: 2px 4px !important;
+  font-weight: 500; font-size: 16px; line-height: 19.93px;
+}
+.dash-invite__icon { width: 32px; height: 32px; border-radius: 24px; display: grid; place-items: center; background: rgba(255, 255, 255, .1); box-shadow: inset -1px -2px 3.3px rgba(255, 255, 255, .25); }
+
+/* ---------- Sidebar ---------- */
+.dash-side { grid-area: side; position: relative; padding: 13px 0 40px 12px; }
+.dash-crumb { font-weight: 400; font-size: 12px; line-height: 18px; color: #666; padding-left: 2px; }
+.dash-crumb span { color: #000; }
+.dash-hello { margin-top: 33px !important; font-weight: 700; font-size: 22px; line-height: 27px; }
+.dash-hello::first-line { line-height: 27px; }
+.dash-divider { width: 251px; height: 1px; margin: 27px 0 0 -3px; }
+.dash-heading { margin-top: 15px !important; font-weight: 700; font-size: 16px; line-height: 20px; text-transform: uppercase; }
+.dash-heading--admin { margin-top: 28px !important; }
+.dash-nav { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; }
+.dash-nav__item {
+  position: relative; display: flex; align-items: center; gap: 10.521px;
+  width: 200px; height: 35px; padding: 0 10.521px !important; border-radius: 7.014px;
+  font-weight: 400; font-size: 12px; color: var(--dash-ink);
+  transition: background-color .2s ease, color .2s ease, transform .2s ease;
+}
+.dash-nav__item img { width: 17.535px; height: 17.535px; flex: none; }
+.dash-nav--admin { margin-top: 9px; }
+.dash-nav--admin .dash-nav__item { gap: 12px; padding: 0 12px !important; border-radius: 8px; }
+.dash-nav--admin .dash-nav__item img { width: 20px; height: 20px; }
+.dash-nav__item--main { width: 251px; height: 40px; gap: 12px; padding: 0 12px !important; border-radius: 18px; font-weight: 700; font-size: 18px; color: var(--dash-ink); }
+.dash-nav__item--main img { width: 20px; height: 20px; }
+.dash-nav__item.dash-nav__item--main.is-active,
+.dash-nav__item--main.is-active { color: #fff; background: var(--dash-nav-active); box-shadow: inset -8px 1px 9.2px -3px rgba(255, 255, 255, .2); }
+.dash-nav__item.is-active:not(.dash-nav__item--main) { background: #f1eefc; color: #14141f; }
+.dash-nav__item:hover:not(.is-active) { background: #f5f3fd; color: #14141f; }
+.dash-nav__item:active { transform: scale(.98); }
+.dash-scrim { display: none; }
+
+/* ---------- Content frame ---------- */
+.dash-main { grid-area: main; padding: 0 24px 21px 0; min-width: 0; }
+.dash-frame-wrap { width: 100%; }
+.dz-frame {
+  position: relative; overflow: hidden;
+  width: 1127px; height: 1506px;
+  border: 4px solid transparent; border-radius: 24px;
+  background: linear-gradient(#f7f7f7, #f7f7f7) padding-box, var(--dash-frame-line) border-box;
+  zoom: var(--frame-z, 1);
+  font-family: var(--font);
+}
+.dz-frame button { font: inherit; }
+.dz-tasks > button { padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; }
+
+/* ---------- Interaction states ---------- */
+.dz-pill, .dz-link, .dz-kpi, .dz-card, .dz-tasks > button, .dz--banner [data-name^='Button'] { cursor: pointer; }
+.dz-pill { transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease; }
+.dz-pill:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(20, 20, 31, .18); }
+.dz-pill:active { transform: scale(.97); }
+.dz-link { border-radius: 8px; transition: opacity .2s ease; }
+.dz-link > div:last-child { transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+.dz-link:hover > div:last-child { transform: translateX(3px); }
+.dz-link:hover p { text-decoration: underline; text-underline-offset: 3px; }
+.dz-kpi, .dz-card { transition: transform .28s cubic-bezier(.2, .8, .2, 1), filter .28s ease; }
+.dz-kpi:hover, .dz-card:hover { transform: translateY(-3px); filter: drop-shadow(0 10px 18px rgba(120, 90, 220, .14)); }
+.dz-kpi:active, .dz-card:active { transform: translateY(-1px) scale(.99); }
+.dz-tasks > button { transition: box-shadow .25s ease, filter .25s ease; }
+.dz-tasks > button:hover { z-index: 2; box-shadow: 0 8px 22px rgba(20, 20, 31, .08); filter: saturate(1.05); }
+.dz--banner [data-name^='Button'] { transition: transform .2s ease, box-shadow .2s ease; }
+.dz--banner [data-name^='Button']:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0, 0, 0, .2); }
+.dz--schedule [data-name^='Event'] { transition: transform .2s ease, box-shadow .2s ease; cursor: pointer; }
+.dz--schedule [data-name^='Event']:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(20, 20, 31, .08); }
+.dash-icon-btn, .dash-theme button, .dash-invite, .dash-team { transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease; }
+.dash-icon-btn:hover, .dash-invite:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(20, 20, 31, .12); }
+.dash-icon-btn:active, .dash-invite:active, .dash-theme button:active { transform: scale(.95); }
+.dz-pill:focus-visible, .dz-link:focus-visible, .dz-tasks > button:focus-visible { box-shadow: var(--focus); outline: none; }
+
+/* ---------- 760–1199px: sidebar becomes a drawer ---------- */
+@media (max-width: 1199px) {
+  .dash { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'brand top' 'main main'; }
+  .dash-brand { padding-left: 12px; gap: 12px; }
+  .dash-burger {
+    display: grid; align-content: center; justify-items: center; gap: 4px;
+    width: 40px; height: 40px; border-radius: 24px; background: var(--dash-chip) !important; flex: none;
+  }
+  .dash-burger span { width: 16px; height: 2px; border-radius: 2px; background: #14141f; }
+  .dash-topbar { padding: 0 24px 0 32px; }
+  .dash-team { margin-left: 4px; }
+  .dash-main { padding: 0 24px 24px; }
+  .dash-side {
+    position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: var(--side-w);
+    overflow-y: auto; background: #fff; padding-top: 20px;
+    box-shadow: 0 0 40px rgba(20, 20, 31, .12);
+    transform: translateX(-105%); visibility: hidden;
+    transition: transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .35s;
+  }
+  .dash--drawer .dash-side { transform: none; visibility: visible; transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+  .dash-scrim {
+    display: block; position: fixed; inset: 0; z-index: 29; background: rgba(20, 20, 31, .25) !important;
+    opacity: 0; pointer-events: none; transition: opacity .3s ease;
+  }
+  .dash--drawer .dash-scrim { opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 999px) {
+  .dash-theme, .dash-team { display: none; }
+}
+
+/* ---------- Below 760px: sections stack ---------- */
+@media (max-width: 759px) {
+  .dash { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: 'brand' 'top' 'main'; }
+  .dash-brand { padding: 12px 16px 4px; }
+  .dash-topbar { padding: 8px 16px 12px; gap: 8px; }
+  .dash-search { flex: 1 1 auto; width: auto; }
+  .dash-topbar__space { display: none; }
+  .dash-main { padding: 0 12px 24px; }
+
+  .dz-frame {
+    zoom: 1; width: auto; height: auto;
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 14px; border-width: 3px;
+    --inner: calc(var(--main-w, 351) - 34);
+  }
+  .dz-frame .dz { position: relative !important; left: auto !important; top: auto !important; transform: none !important; }
+  .dz--heroglow { display: none !important; }
+  .dz--hero {
+    height: auto !important; width: auto !important; padding: 18px 16px;
+    background: var(--hero-glow) center / 115% 260% no-repeat !important;
+  }
+  .dz--hero :is(h1, p) { position: static !important; white-space: normal; }
+  .dz--hero h1 { font-size: 26px !important; line-height: 30px !important; }
+  .dz--hero p { margin-top: 6px !important; font-size: 14px !important; line-height: 20px !important; }
+  .dz--hero > div:last-child { position: static !important; flex-wrap: wrap; margin-top: 14px; }
+
+  .dz--kpis, .dz--campaigns, .dz--assets {
+    width: auto !important; padding: 4px 14px 10px !important; margin: 0 -14px;
+    overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 14px;
+    scrollbar-width: none; gap: 12px !important; align-items: flex-start !important;
+  }
+  .dz--kpis::-webkit-scrollbar, .dz--campaigns::-webkit-scrollbar, .dz--assets::-webkit-scrollbar { display: none; }
+  .dz-kpi, .dz-card { scroll-snap-align: start; flex: none !important; }
+
+  .dz--h-campaigns, .dz--h-tasks, .dz--h-assets, .dz--h-schedule, .dz--h-workload { width: auto !important; justify-content: space-between !important; margin-top: 6px; }
+  .dz--h-schedule [data-name='spacer'], .dz--h-workload [data-name='spacer'] { flex: 1 !important; }
+
+  .dz--tasks {
+    --tz: min(1, calc(var(--inner) / 420));
+    zoom: var(--tz);
+    width: calc(var(--inner) / var(--tz) * 1px) !important;
+  }
+  .dz--banner { width: auto !important; flex-wrap: wrap; gap: 12px; padding: 18px !important; }
+  .dz--banner > div:first-child { white-space: normal !important; flex-shrink: 1 !important; }
+  .dz--schedule, .dz--workload { zoom: min(1.15, calc(var(--inner) / 367)); align-self: center; }
+}
+
+/* ---------- Staged entrance (after the Ready handoff, or on a direct visit) ----------
+   Uses the individual translate / scale properties so it never fights the cards' own
+   transforms, and fill-mode backwards so nothing lingers once each piece has landed.
+   Order: frame → sidebar → top bar + search → hero → KPIs → campaigns → tasks →
+   schedule and workload. */
+@media (prefers-reduced-motion: no-preference) {
+  .dash--enter {
+    --dz-ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  .dash--enter :is(.dz-frame, .dash-side, .dash-brand, .dash-topbar, .dz--hero, .dz--heroglow, .dz-kpi,
+    .dz--h-campaigns, .dz--campaigns .dz-card, .dz--h-tasks, .dz--tasks, .dz--h-assets, .dz--banner, .dz--assets .dz-card,
+    .dz--h-schedule, .dz--schedule, .dz--h-workload, .dz--workload) {
+    animation: dz-up .5s var(--dz-ease) var(--dz-d, 0ms) backwards;
+  }
+  .dash--enter .dz-frame { animation-name: dz-frame; animation-duration: .55s; --dz-d: 0ms; }
+  .dash--enter :is(.dash-side, .dash-brand) { animation-name: dz-left; animation-duration: .6s; --dz-d: 70ms; }
+  .dash--enter .dash-topbar { animation-name: dz-down; --dz-d: 140ms; }
+  .dash--enter :is(.dz--hero, .dz--heroglow) { animation-name: dz-scale; animation-duration: .6s; --dz-d: 180ms; }
+  .dash--enter .dz-kpi:nth-child(1) { --dz-d: 250ms; }
+  .dash--enter .dz-kpi:nth-child(2) { --dz-d: 300ms; }
+  .dash--enter .dz-kpi:nth-child(3) { --dz-d: 350ms; }
+  .dash--enter .dz-kpi:nth-child(4) { --dz-d: 400ms; }
+  .dash--enter .dz--h-campaigns { animation-name: dz-fade; --dz-d: 380ms; }
+  .dash--enter .dz--campaigns .dz-card:nth-child(1) { --dz-d: 410ms; }
+  .dash--enter .dz--campaigns .dz-card:nth-child(2) { --dz-d: 470ms; }
+  .dash--enter .dz--campaigns .dz-card:nth-child(3) { --dz-d: 530ms; }
+  .dash--enter .dz--h-tasks { animation-name: dz-fade; --dz-d: 540ms; }
+  .dash--enter .dz--tasks { --dz-d: 570ms; }
+  .dash--enter .dz--h-schedule { animation-name: dz-fade; --dz-d: 560ms; }
+  .dash--enter .dz--schedule { --dz-d: 600ms; }
+  .dash--enter .dz--h-workload { animation-name: dz-fade; --dz-d: 640ms; }
+  .dash--enter .dz--workload { --dz-d: 670ms; }
+  .dash--enter .dz--h-assets { animation-name: dz-fade; --dz-d: 620ms; }
+  .dash--enter .dz--banner { --dz-d: 650ms; }
+  .dash--enter .dz--assets .dz-card { --dz-d: 690ms; }
+
+  @keyframes dz-frame { from { opacity: 0; scale: .985; } }
+  @keyframes dz-left { from { opacity: 0; translate: -32px 0; } }
+  @keyframes dz-down { from { opacity: 0; translate: 0 -8px; } }
+  @keyframes dz-scale { from { opacity: 0; scale: .965; } }
+  @keyframes dz-up { from { opacity: 0; translate: 0 16px; } }
+  @keyframes dz-fade { from { opacity: 0; } }
+}
