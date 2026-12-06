@@ -72,4 +72,10 @@ src/App.jsx             hash routing, draft saved to localStorage (never passwor
 - Selected states for chips, size options and services aren't in Figma. They use the "Invite by email" selected style (pink→lavender fill with a violet border).
 - Notification and Dashboard preference contents aren't designed, so they are filled with plausible defaults.
 - The "onboarding" section has 13 earlier frames (onboarding 11–22). This build follows "onboarding final" 1–7.
-- Gilroy is a paid font. The prototype uses Gilroy if it is installed and falls back to Urbanist, a free Google Font.
+- **Fonts:** the Figma frames use Gilroy-Light (300), Gilroy-Medium (500), Gilroy-SemiBold (600) and Gilroy-Bold (700). `src/styles/fonts.css` maps those to `font-family: 'Gilroy'`. Gilroy is a licensed font, so it isn't committed. Put the `.woff2` files in `public/fonts/` and they're used everywhere; a copy installed on the computer is picked up as well. Until then the page falls back to Urbanist.
+- **Colors:** `src/styles/tokens.css` uses the exact Figma values. Each gradient is converted from its Figma paint (gradientTransform and stops) at the element's Figma size, so angles and stop positions match the canvas.
+- **Design system in Figma:** the section "ADSYNC design system" (right of "onboarding final") contains:
+  - the color variables (ADSYNC Tokens collection, with CSS code syntax)
+  - the `ADSYNC/Gradient/*` paint styles and `ADSYNC/*` Gilroy text styles
+  - the effect styles
+  - the main components: Button, Input, Chip, Toggle, Progress, Segmented control, Accordion, Toggle row, Summary card, Defaults note, Next step card, Empty state, Success badge and Card header
