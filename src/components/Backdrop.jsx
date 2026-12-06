@@ -19,10 +19,11 @@ export function useFrameScale(mode = 'cover') {
 }
 
 // A blurred glow ellipse: outer box from Figma, image overflowing by the blur margin.
-function Glow({ src, box, inset, blend }) {
+// `liquid liquid--N` gives each glow its own slow drift and morph (styles/liquid.css).
+function Glow({ src, box, inset, blend, n }) {
   return (
-    <div className={`abs${blend ? ' soft-light' : ''}`} style={box}>
-      <img alt="" src={A(src)} className="abs" style={{ inset, maxWidth: 'none', width: 'auto', height: 'auto' }} />
+    <div className={`abs liquid liquid--${n}${blend ? ' soft-light' : ''}`} style={box}>
+      <img alt="" src={A(src)} className="abs liquid__blob" style={{ inset, maxWidth: 'none', width: 'auto', height: 'auto' }} />
     </div>
   )
 }
@@ -66,21 +67,21 @@ export default function Backdrop({ variant = 'steps' }) {
       <div className="frame" style={{ '--cover': s }}>
         {variant === 'splash' ? (
           <>
-            <Glow {...SPLASH_GLOWS[0]} />
-            <Glow {...SPLASH_GLOWS[1]} />
+            <Glow {...SPLASH_GLOWS[0]} n={1} />
+            <Glow {...SPLASH_GLOWS[1]} n={2} />
             <div className="abs soft-light" style={{ left: -410, top: -445, width: 1026, height: 1026 }}>
               <img alt="" src={A('splash-group-1')} className="abs" style={{ inset: '-3.36%', width: '106.72%', height: '106.72%', maxWidth: 'none' }} />
             </div>
             <div className="abs soft-light" style={{ left: 555 + (1336 - 1026) / 2, top: 359 + (1336 - 1026) / 2, width: 1026, height: 1026, transform: 'rotate(22deg)' }}>
               <img alt="" src={A('splash-group-2')} className="abs" style={{ inset: '-3.36%', width: '106.72%', height: '106.72%', maxWidth: 'none' }} />
             </div>
-            <Glow {...SPLASH_GLOWS[2]} />
-            <Glow {...SPLASH_GLOWS[3]} />
+            <Glow {...SPLASH_GLOWS[2]} n={3} />
+            <Glow {...SPLASH_GLOWS[3]} n={4} />
             <Stars src="splash-stars" blend={false} />
           </>
         ) : (
           <>
-            {STEP_GLOWS.map((g) => <Glow key={g.src} {...g} />)}
+            {STEP_GLOWS.map((g, i) => <Glow key={g.src} {...g} n={i + 1} />)}
             {variant === 'welcome' ? (
               <>
                 <Shape src="welcome-shape" left={939} top={687} size={600} />

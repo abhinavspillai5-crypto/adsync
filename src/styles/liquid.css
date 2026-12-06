@@ -1,0 +1,71 @@
+/* Liquid gradient: animates the existing Figma glow layers in <Backdrop> (orange, pink,
+   blue and the soft-light wash), so the colours and composition stay the brand's own.
+   Each glow gets two independent loops on prime-ish durations, so the combined motion
+   never visibly repeats:
+     .liquid        drift   slow travel, rotation, gentle scale and a soft opacity breath
+     .liquid__blob  morph   non-uniform scale + counter-rotation, so each blurred ellipse
+                            stretches and squashes instead of reading as a moving circle.
+   Only transform and opacity animate, so the browser composites the already-blurred
+   layers on the GPU: no repaint, no re-blur, no layout. Distances are in Figma-frame
+   pixels; the frame is scaled to cover the viewport, so motion scales with screen size. */
+
+.liquid, .liquid__blob { will-change: transform; backface-visibility: hidden; }
+.liquid { transform-origin: 50% 50%; animation: var(--drift) var(--drift-t) ease-in-out var(--drift-d) infinite alternate both; }
+.liquid__blob { transform-origin: 50% 50%; animation: var(--morph) var(--morph-t) ease-in-out var(--morph-d) infinite alternate both; }
+
+/* Negative delays start every loop mid-flow, so there is no "start" frame on load. */
+.liquid--1 { --drift: liquid-drift-a; --drift-t: 38s; --drift-d: -11s; --morph: liquid-morph-a; --morph-t: 23s; --morph-d: -7s; }
+.liquid--2 { --drift: liquid-drift-b; --drift-t: 44s; --drift-d: -26s; --morph: liquid-morph-b; --morph-t: 29s; --morph-d: -13s; }
+.liquid--3 { --drift: liquid-drift-c; --drift-t: 52s; --drift-d: -5s;  --morph: liquid-morph-a; --morph-t: 31s; --morph-d: -19s; }
+.liquid--4 { --drift: liquid-drift-d; --drift-t: 47s; --drift-d: -33s; --morph: liquid-morph-b; --morph-t: 37s; --morph-d: -4s; }
+
+/* Drift paths circle the glow's original Figma position (they pass through 0,0 and
+   balance out), so on average the composition is exactly the designed one. */
+@keyframes liquid-drift-a {
+  0%   { transform: translate3d(-90px, -60px, 0) rotate(-5deg) scale(1.02); opacity: .92; }
+  35%  { transform: translate3d(100px, 50px, 0) rotate(4deg) scale(1.06); opacity: 1; }
+  70%  { transform: translate3d(20px, -100px, 0) rotate(8deg) scale(.96); opacity: .88; }
+  100% { transform: translate3d(-110px, 80px, 0) rotate(-2deg) scale(1.03); opacity: 1; }
+}
+@keyframes liquid-drift-b {
+  0%   { transform: translate3d(110px, -40px, 0) rotate(6deg) scale(.97); opacity: 1; }
+  30%  { transform: translate3d(-80px, 90px, 0) rotate(-4deg) scale(1.05); opacity: .9; }
+  65%  { transform: translate3d(-120px, -70px, 0) rotate(-9deg) scale(1); opacity: 1; }
+  100% { transform: translate3d(70px, 60px, 0) rotate(3deg) scale(1.06); opacity: .86; }
+}
+@keyframes liquid-drift-c {
+  0%   { transform: translate3d(-60px, 100px, 0) rotate(-7deg) scale(1.04); opacity: .95; }
+  40%  { transform: translate3d(120px, -30px, 0) rotate(5deg) scale(.96); opacity: 1; }
+  75%  { transform: translate3d(40px, -110px, 0) rotate(10deg) scale(1.05); opacity: .9; }
+  100% { transform: translate3d(-110px, -20px, 0) rotate(-3deg) scale(.98); opacity: 1; }
+}
+@keyframes liquid-drift-d {
+  0%   { transform: translate3d(130px, 50px, 0) rotate(4deg) scale(1); opacity: 1; }
+  33%  { transform: translate3d(-60px, -90px, 0) rotate(-6deg) scale(1.06); opacity: .86; }
+  66%  { transform: translate3d(-140px, 60px, 0) rotate(7deg) scale(.95); opacity: 1; }
+  100% { transform: translate3d(50px, -50px, 0) rotate(-8deg) scale(1.03); opacity: .9; }
+}
+@keyframes liquid-morph-a {
+  0%   { transform: rotate(0deg) scale(1, 1); }
+  30%  { transform: rotate(14deg) scale(1.12, .9); }
+  60%  { transform: rotate(-6deg) scale(.92, 1.1); }
+  100% { transform: rotate(20deg) scale(1.1, .94); }
+}
+@keyframes liquid-morph-b {
+  0%   { transform: rotate(0deg) scale(1, 1); }
+  35%  { transform: rotate(-16deg) scale(.9, 1.12); }
+  70%  { transform: rotate(8deg) scale(1.1, .92); }
+  100% { transform: rotate(-22deg) scale(.96, 1.08); }
+}
+
+/* Phones get shorter travel (the frame is scaled up there, so the same distance would
+   read as much faster) and stay fully composited. */
+@media (max-width: 759px) {
+  .liquid--1 { --drift-t: 46s; } .liquid--2 { --drift-t: 54s; }
+  .liquid--3 { --drift-t: 60s; } .liquid--4 { --drift-t: 56s; }
+}
+
+/* Reduced motion: the static Figma composition, exactly as before. */
+@media (prefers-reduced-motion: reduce) {
+  .liquid, .liquid__blob { animation: none; will-change: auto; }
+}
