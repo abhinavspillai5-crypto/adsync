@@ -1,0 +1,56 @@
+/* ADSYNC design tokens, taken from the Figma variables (adsync/*) and the onboarding frames */
+:root {
+  /* Ink & text */
+  --adsync-ink: #14173a;
+  --adsync-mute: #5b5f7a;
+  --adsync-hint: #9b9bb4;
+  --adsync-black: #000;
+
+  /* Surfaces & lines */
+  --adsync-paper: #f7f6f3;
+  --adsync-surface: #ffffff;
+  --adsync-field: #f6f6fe;
+  --adsync-line: #e8e8fa;
+  --adsync-line-soft: #e5e3f5;
+  --adsync-divider: #d8d8e2;
+  --adsync-track: #eceae5;
+  --adsync-panel-border: rgba(229, 231, 255, 0.6);
+
+  /* Accent */
+  --adsync-violet: #6c5ce7;
+  --adsync-violet-soft: #ede9ff;
+  --adsync-violet-line: #8f8bf6;
+  --adsync-link: #0050ff;
+  --adsync-orange: #ff7700;
+  --adsync-blue: #6e99ff;
+  --adsync-pink: #faa4ff;
+
+  /* Status (PRD) */
+  --adsync-success: #1b7f5c;
+  --adsync-success-bg: #e6f6ef;
+  --adsync-warning: #f2a65a;
+  --adsync-risk: #d6455f;
+  --adsync-risk-soft: #e5677d;
+
+  /* Brand gradients (Figma stops sorted into ascending order) */
+  --adsync-spectrum: var(--adsync-blue) 10.7%, var(--adsync-pink) 59.4%, #fff 79%, var(--adsync-orange) 123.4%;
+  --grad-progress: linear-gradient(90deg, #ff8fb1 0%, #faa4ff 45%, #8e8bff 100%);
+  --grad-selected: linear-gradient(162.93deg, #ffe0ec 0%, #e3ddff 71.43%);
+  --grad-soft-button: linear-gradient(158.41deg, #fff 0%, #f5f0ff 71.43%);
+  --grad-note: linear-gradient(169.68deg, #fff0f6 0%, #eee9ff 71.43%);
+  --grad-icon-chip: linear-gradient(126.87deg, #ffe5ee 0%, #e9e4ff 71.43%);
+  --grad-success: linear-gradient(126.87deg, #ff8fb1 0%, #8e8bff 71.43%);
+  --grad-header: rgba(110, 100, 245, 0.16);
+
+  /* Type: Gilroy first, Urbanist as the free fallback */
+  --font: 'Gilroy', 'Urbanist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Radius (8pt grid) */
+  --r-field: 18px;
+  --r-btn: 24px;
+  --r-card: 24px;
+  --r-pill: 999px;
+
+  --shadow-card: 0 6px 20px rgba(115, 89, 229, 0.08);
+  --focus: 0 0 0 3px rgba(108, 92, 231, 0.45);
+}

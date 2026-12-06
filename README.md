@@ -1,0 +1,75 @@
+# ADSYNC — clickable prototype
+
+Built from the Figma page "claude b2b". This repository holds **Release 1: splash and onboarding**.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # static build in dist/
+```
+
+Each screen can be linked directly: `#welcome`, `#account`, `#workspace`, `#preferences`, `#team`, `#review`, `#ready`.
+Opening the page with no hash plays the splash.
+
+## Project structure
+
+```
+public/assets/          SVGs exported from Figma (glows, waves, stars, logo, icons, toggles, confetti)
+src/styles/tokens.css   design tokens (ink, mute, field, line, violet, gradients, radii, font)
+src/styles/app.css      layout and components; desktop 1440 → tablet → 390 mobile
+src/components/         Backdrop (scaled Figma frame), OnboardingCard (shared step shell), ui (Field, ChipGroup, Switch…)
+src/screens/            Splash, Welcome, StepAccount … StepReview, Ready
+src/data.js             options, validation, password strength
+src/App.jsx             hash routing, draft saved to localStorage (never passwords), Start over dialog, toasts
+```
+
+## Step-by-step build plan
+
+### Release 0: foundations (done)
+1. Audit the Figma page and list its sections: splash, onboarding final 1–7, dashboard empty/working, pages, mobile, hero.
+2. Pull design context and assets with the Figma MCP, export every SVG and store it locally.
+3. Turn the Figma variables into CSS tokens (`adsync/ink`, `mute`, `hint`, `field`, `line`) and add the brand gradients.
+4. Build the shared shell: a scaled 1440×1024 backdrop, the card with header and Start over, progress, the form panel and the action bar.
+
+### Release 1: splash + onboarding (done, this build)
+5. Splash: the 5.6s timeline from the Figma motion data. It can be skipped by click, key press or the Skip button, and is shortened under reduced motion.
+6. Welcome (onboarding 1): the connected-workspace hub, with Get Started and Sign In.
+7. Steps 1–5:
+   - Account: inline validation, a password strength meter and the job role.
+   - Workspace: agency size, services (multi-select), region auto-detected from the time zone.
+   - Preferences: three accordions with toggles and selects.
+   - Invite team: email, share link or CSV import, plus a removable list.
+   - Review: live summary of what was entered, Edit links back to each step, and a launch button that is blocked until required steps are done.
+8. Ready (onboarding 7): confetti, next-step cards and Go to dashboard. These currently show a "release 2" toast.
+9. Accessibility: labelled controls, `aria-invalid` with error text, focus moves to the first error and to each new screen's heading, switches use `role=switch`, status is never shown by colour alone, and touch targets are 44px.
+10. Responsive: the layout is two columns on desktop and stacks below 1000px. The phone order is progress → title → form → actions.
+
+### Release 2: workspace home
+11. Build the Empty dashboard (section "dashboard empty") as the destination of "Go to dashboard".
+12. Build the Agency Operations Dashboard (section "dashboard working"): KPI tiles, pending approvals, schedule, workload.
+13. Add the sidebar navigation from the PRD's information architecture: Dashboard, Clients, Projects, Tasks, Content & Campaigns, Approvals, Team, Reports, Finance, Assets, Settings.
+14. Design and build Sign in, Forgot password and Verify email. These are in the user flow but not yet in Figma.
+
+### Release 3: core P0 workflow
+15. Clients: list and profile (PRD FR-05 to FR-08).
+16. Projects: the Empty/New project frame, a create-project wizard and Campaign detail (FR-09 to FR-12).
+17. Tasks: the Tasks frame, with task details, assignment and status (FR-13 to FR-17).
+18. Approvals: quality-check queue, client review, revisions and history (FR-18 to FR-23).
+
+### Release 4: visibility
+19. Calendar month, week and day (frames "calendar month", "calendar week" and "calendar day").
+20. Team workload, notifications and assets.
+
+### Release 5: mobile + launch polish
+21. Mobile app screens (section "moblie ui", 7 frames) and the final mobile onboarding (the current reference set is marked "not final").
+22. Hero / marketing page (section "herosection").
+23. Usability test of onboarding and create-project with 3–5 agency staff, then iterate.
+24. Write the case study: problem → research → IA → flows → UI → prototype → learnings.
+
+## Notes for the Figma file
+- Copy fixes made in code: "Send  Invitaions" → "Send invitations", "Account  Manager" → "Account Manager", and "Agency Operation Manager" → "Agency Operations Manager" (to match the Review screen and the PRD).
+- Progress on the Review step: Figma shows 4 of 5 bars filled on step 5, but the code fills 5 of 5.
+- Selected states for chips, size options and services aren't in Figma. They use the "Invite by email" selected style (pink→lavender fill with a violet border).
+- Notification and Dashboard preference contents aren't designed, so they are filled with plausible defaults.
+- The "onboarding" section has 13 earlier frames (onboarding 11–22). This build follows "onboarding final" 1–7.
+- Gilroy is a paid font. The prototype uses Gilroy if it is installed and falls back to Urbanist, a free Google Font.
