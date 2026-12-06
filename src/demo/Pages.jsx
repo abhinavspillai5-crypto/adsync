@@ -1,0 +1,688 @@
+import { useMemo, useState } from 'react'
+import {
+  ASSETS, CAMPAIGNS, CLIENTS, INVOICES, PUBLISHING, REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
+  byId, client, inr, num, person, project,
+} from './data.js'
+import { useDemo } from './store.jsx'
+
+// Release-2 screens for the public demo. They reuse the dashboard's own vocabulary:
+// white 18–24px cards on the soft #f7f7f7 panel, black filter pills, blue links,
+// the brand gradient for progress, and the status colours from the Figma frame.
+
+const D = (f) => `./assets/dash/${f}`
+const face = (id) => {
+  const p = person(id)
+  return p ? D(`${p.avatar}.png`) : D('avatar-b.png')
+}
+
+// ---------- building blocks ----------
+function Page({ title, sub, actions, children, back }) {
+  return (
+    <section className="dp" aria-labelledby="step-title">
+      {back && <button className="dp-back" onClick={back.go}>← {back.label}</button>}
+      <header className="dp-head">
+        <div>
+          <h1 id="step-title" tabIndex={-1}>{title}</h1>
+          {sub && <p>{sub}</p>}
+        </div>
+        {actions && <div className="dp-head__actions">{actions}</div>}
+      </header>
+      {children}
+    </section>
+  )
+}
+const Card = ({ title, link, children, className = '' }) => (
+  <div className={`dp-card ${className}`}>
+    {(title || link) && (
+      <div className="dp-card__head">
+        {title && <h2>{title}</h2>}
+        {link && <button className="dp-link" onClick={link.go}>{link.label} <span aria-hidden="true">→</span></button>}
+      </div>
+    )}
+    {children}
+  </div>
+)
+const TONE = {
+  Live: 'green', Approved: 'green', Paid: 'green', Done: 'green', Sent: 'green', 'On track': 'green', Completed: 'green', Scheduled: 'blue',
+  'In review': 'orange', 'Client review': 'orange', 'Internal review': 'violet', 'In progress': 'blue', Planning: 'violet', Draft: 'grey',
+  'To do': 'grey', Due: 'blue', 'Waiting approval': 'orange', 'Needs attention': 'orange', 'At risk': 'red', Overdue: 'red',
+  'Changes requested': 'red', High: 'red', Medium: 'orange', Low: 'grey',
+}
+export const Badge = ({ children }) => <span className={`dp-badge dp-badge--${TONE[children] || 'grey'}`}>{children}</span>
+const Faces = ({ ids, max = 4 }) => (
+  <span className="dp-faces">
+    {ids.slice(0, max).map((id) => <img key={id} src={face(id)} alt={person(id)?.name || ''} title={person(id)?.name} />)}
+    {ids.length > max && <b>+{ids.length - max}</b>}
+  </span>
+)
+const Bar = ({ value, tone }) => (
+  <span className={`dp-bar${tone ? ` dp-bar--${tone}` : ''}`} role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+    <i style={{ width: `${Math.min(100, value)}%` }} />
+  </span>
+)
+const Stat = ({ label, value, note, tone }) => (
+  <div className="dp-stat">
+    <span>{label}</span>
+    <strong>{value}</strong>
+    {note && <small className={tone ? `is-${tone}` : ''}>{note}</small>}
+  </div>
+)
+function Tabs({ value, options, onChange, label }) {
+  return (
+    <div className="dp-tabs" role="tablist" aria-label={label}>
+      {options.map((o) => (
+        <button key={o} role="tab" aria-selected={value === o} className={value === o ? 'is-on' : ''} onClick={() => onChange(o)}>{o}</button>
+      ))}
+    </div>
+  )
+}
+function Select({ value, options, onChange, label }) {
+  return (
+    <label className="dp-select">
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o}>{o}</option>)}
+      </select>
+    </label>
+  )
+}
+const Empty = ({ children }) => <p className="dp-empty">{children}</p>
+const Locked = ({ children = 'Disabled in the public demo' }) => <span className="dp-locked">🔒 {children}</span>
+
+// Filters shared with the dashboard's hero pills
+function useClientFilter() {
+  const { filters, setFilter } = useDemo()
+  const names = ['All clients', ...CLIENTS.map((c) => c.name)]
+  const match = (clientId) => filters.client === 'All clients' || client(clientId)?.name === filters.client
+  const control = <Select label="Client" value={filters.client} options={names} onChange={(v) => setFilter('client', v)} />
+  return { match, control }
+}
+
+// ---------- Clients ----------
+function Clients({ go }) {
+  const { projects } = useDemo()
+  const [q, setQ] = useState('')
+  const list = CLIENTS.filter((c) => `${c.name} ${c.industry} ${c.city}`.toLowerCase().includes(q.toLowerCase()))
+  return (
+    <Page title="Clients" sub={`${CLIENTS.length} active clients · sample data`}
+      actions={<input className="dp-search" type="search" placeholder="Filter clients…" aria-label="Filter clients" value={q} onChange={(e) => setQ(e.target.value)} />}>
+      <div className="dp-grid dp-grid--3">
+        {list.map((c) => {
+          const ps = projects.filter((p) => p.client === c.id && p.status !== 'Completed')
+          return (
+            <button key={c.id} className="dp-card dp-card--click" onClick={() => go(`clients/${c.id}`)}>
+              <span className="dp-client">
+                <span className="dp-mono" style={{ background: c.color }}>{c.name[0]}</span>
+                <span><b>{c.name}</b><small>{c.industry} · {c.city}</small></span>
+              </span>
+              <span className="dp-row"><span>Active projects</span><b>{ps.length}</b></span>
+              <span className="dp-row"><span>Monthly retainer</span><b>{inr(c.retainer)}</b></span>
+              <span className="dp-row"><span>Health</span><Badge>{c.health}</Badge></span>
+            </button>
+          )
+        })}
+        {!list.length && <Empty>No clients match “{q}”.</Empty>}
+      </div>
+    </Page>
+  )
+}
+function ClientDetail({ id, go }) {
+  const { projects, tasks } = useDemo()
+  const c = client(id)
+  if (!c) return <NotFound go={go} />
+  const ps = projects.filter((p) => p.client === c.id)
+  const cs = CAMPAIGNS.filter((x) => x.client === c.id)
+  const inv = INVOICES.filter((i) => i.client === c.id)
+  const open = tasks.filter((t) => project(t.project)?.client === c.id && t.status !== 'Done')
+  return (
+    <Page title={c.name} sub={`${c.industry} · ${c.city} · client since ${c.since}`} back={{ label: 'Clients', go: () => go('clients') }}
+      actions={<Badge>{c.health}</Badge>}>
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Projects" value={ps.length} note={`${ps.filter((p) => p.status !== 'Completed').length} active`} />
+        <Stat label="Campaigns" value={cs.length} note={`${cs.filter((x) => x.status === 'Live').length} live`} tone="green" />
+        <Stat label="Retainer" value={inr(c.retainer)} note="per month" />
+        <Stat label="Open tasks" value={open.length} note={`${open.filter((t) => t.priority === 'High').length} high priority`} tone="red" />
+      </div>
+      <div className="dp-grid dp-grid--2-1">
+        <Card title="Projects">
+          {ps.map((p) => <ProjectRow key={p.id} p={p} go={go} />)}
+        </Card>
+        <Card title="Contact">
+          <div className="dp-kv"><span>Name</span><b>{c.contact}</b></div>
+          <div className="dp-kv"><span>Role</span><b>{c.role}</b></div>
+          <div className="dp-kv"><span>Email</span><b>{c.email}</b></div>
+          <div className="dp-kv"><span>Account lead</span><b>{person(c.owner).name}</b></div>
+          <p className="dp-note">Contact details are fictional demo data.</p>
+        </Card>
+      </div>
+      <div className="dp-grid dp-grid--2">
+        <Card title="Campaigns">
+          {cs.length ? cs.map((x) => <CampaignRow key={x.id} c={x} go={go} />) : <Empty>No campaigns yet.</Empty>}
+        </Card>
+        <Card title="Invoices" link={{ label: 'Finance', go: () => go('invoices') }}>
+          {inv.map((i) => (
+            <div key={i.id} className="dp-line"><b>{i.id}</b><span>{i.issued}</span><span>{inr(i.amount)}</span><Badge>{i.status}</Badge></div>
+          ))}
+        </Card>
+      </div>
+    </Page>
+  )
+}
+
+// ---------- Projects ----------
+function ProjectRow({ p, go }) {
+  return (
+    <button className="dp-line dp-line--click" onClick={() => go(`projects/${p.id}`)}>
+      <span className="dp-line__main"><b>{p.name}</b><small>{client(p.client).name} · due {p.due}</small></span>
+      <span className="dp-line__bar"><Bar value={p.progress} /><small>{p.progress}%</small></span>
+      <Badge>{p.status}</Badge>
+    </button>
+  )
+}
+const STATUSES = ['All', 'Live', 'In progress', 'In review', 'Planning', 'At risk', 'Completed']
+function Projects({ go, openNew }) {
+  const { projects } = useDemo()
+  const [tab, setTab] = useState('All')
+  const { match, control } = useClientFilter()
+  const list = projects.filter((p) => (tab === 'All' || p.status === tab) && match(p.client))
+  return (
+    <Page title="Projects" sub={`${projects.filter((p) => p.status !== 'Completed').length} active · ${projects.filter((p) => p.status === 'At risk').length} at risk`}
+      actions={<>{control}<button className="dp-pill dp-pill--light" onClick={openNew}>New Project +</button></>}>
+      <Tabs label="Project status" value={tab} options={STATUSES} onChange={setTab} />
+      <Card>
+        {list.map((p) => <ProjectRow key={p.id} p={p} go={go} />)}
+        {!list.length && <Empty>No projects match these filters.</Empty>}
+      </Card>
+    </Page>
+  )
+}
+function ProjectDetail({ id, go }) {
+  const { projects, tasks, setTaskStatus } = useDemo()
+  const p = byId(projects, id)
+  if (!p) return <NotFound go={go} />
+  const ts = tasks.filter((t) => t.project === p.id)
+  const cs = CAMPAIGNS.filter((c) => c.project === p.id)
+  return (
+    <Page title={p.name} sub={`${client(p.client).name} · ${p.start} – ${p.due}`} back={{ label: 'Projects', go: () => go('projects') }}
+      actions={<Badge>{p.status}</Badge>}>
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Progress" value={`${p.progress}%`} note={<Bar value={p.progress} />} />
+        <Stat label="Budget" value={inr(p.budget)} note={`${inr(p.spent)} spent`} />
+        <Stat label="Tasks open" value={ts.filter((t) => t.status !== 'Done').length} note={`${ts.length} in total`} />
+        <Stat label="Lead" value={person(p.lead).name.split(' ')[0]} note={person(p.lead).role} />
+      </div>
+      <div className="dp-grid dp-grid--2-1">
+        <Card title="Tasks" link={{ label: 'Open board', go: () => go('tasks') }}>
+          {ts.length ? ts.map((t) => <TaskLine key={t.id} t={t} onDone={() => setTaskStatus(t.id, t.status === 'Done' ? 'To do' : 'Done')} />) : <Empty>{p.demo ? 'New demo project: no tasks yet.' : 'No tasks.'}</Empty>}
+        </Card>
+        <Card title="Team">
+          {p.team.map((pid) => (
+            <button key={pid} className="dp-person dp-line--click" onClick={() => go(`team/${pid}`)}>
+              <img src={face(pid)} alt="" /><span><b>{person(pid).name}</b><small>{person(pid).role}</small></span>
+            </button>
+          ))}
+        </Card>
+      </div>
+      {!!cs.length && <Card title="Campaigns">{cs.map((c) => <CampaignRow key={c.id} c={c} go={go} />)}</Card>}
+    </Page>
+  )
+}
+
+// ---------- Campaigns (Advertising) ----------
+function CampaignRow({ c, go }) {
+  return (
+    <button className="dp-line dp-line--click" onClick={() => go(`advertising/${c.id}`)}>
+      <span className="dp-line__main"><b>{c.name}</b><small>{c.channel} · {c.start} – {c.end}</small></span>
+      <span className="dp-line__bar"><Bar value={Math.round((c.spend / c.budget) * 100)} /><small>{inr(c.spend)} of {inr(c.budget)}</small></span>
+      <Badge>{c.status}</Badge>
+    </button>
+  )
+}
+function Advertising({ go }) {
+  const [tab, setTab] = useState('All')
+  const { match, control } = useClientFilter()
+  const list = CAMPAIGNS.filter((c) => (tab === 'All' || c.status === tab) && match(c.client))
+  const live = CAMPAIGNS.filter((c) => c.status === 'Live')
+  const spend = CAMPAIGNS.reduce((s, c) => s + c.spend, 0)
+  return (
+    <Page title="Advertising" sub="Campaigns across every client and channel" actions={control}>
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Live campaigns" value={live.length} note="+2 vs. previous month" tone="green" />
+        <Stat label="Spend this month" value={inr(spend)} note="74% of plan" />
+        <Stat label="Avg. ROAS" value="3.2×" note="+10.4% vs. previous month" tone="green" />
+        <Stat label="At risk" value={CAMPAIGNS.filter((c) => c.status === 'At risk').length} note="Over 85% of budget" tone="red" />
+      </div>
+      <Tabs label="Campaign status" value={tab} options={['All', 'Live', 'In review', 'Scheduled', 'At risk']} onChange={setTab} />
+      <Card>
+        {list.map((c) => <CampaignRow key={c.id} c={c} go={go} />)}
+        {!list.length && <Empty>No campaigns match these filters.</Empty>}
+      </Card>
+    </Page>
+  )
+}
+function CampaignDetail({ id, go }) {
+  const c = byId(CAMPAIGNS, id)
+  if (!c) return <NotFound go={go} />
+  const used = Math.round((c.spend / c.budget) * 100)
+  return (
+    <Page title={`${c.name} · ${c.channel}`} sub={`${client(c.client).name} · ${c.start} – ${c.end}`} back={{ label: 'Advertising', go: () => go('advertising') }}
+      actions={<Badge>{c.status}</Badge>}>
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Reach" value={num(c.reach)} />
+        <Stat label="Clicks" value={num(c.clicks)} note={`${c.ctr}% CTR`} />
+        <Stat label="Conversions" value={num(c.conversions)} />
+        <Stat label="ROAS" value={c.roas ? `${c.roas}×` : '—'} tone={c.roas >= 3 ? 'green' : 'red'} note={c.roas ? (c.roas >= 3 ? 'Above target' : 'Below 3× target') : 'Not started'} />
+      </div>
+      <div className="dp-grid dp-grid--2">
+        <Card title="Budget">
+          <div className="dp-kv"><span>Spent</span><b>{inr(c.spend)} of {inr(c.budget)}</b></div>
+          <Bar value={used} tone={used > 85 ? 'red' : undefined} />
+          <div className="dp-kv"><span>Timeline</span><b>{c.progress}% through</b></div>
+          <Bar value={c.progress} />
+        </Card>
+        <Card title="Next step">
+          <p className="dp-big">{c.next}</p>
+          <p className="dp-muted">Due {c.nextDue} · part of <button className="dp-inline" onClick={() => go(`projects/${c.project}`)}>{project(c.project).name}</button></p>
+        </Card>
+      </div>
+      <Card title="Daily clicks · last 14 days">
+        <Spark seed={c.clicks} />
+      </Card>
+    </Page>
+  )
+}
+function Spark({ seed }) {
+  const vals = useMemo(() => Array.from({ length: 14 }, (_, i) => 30 + ((Math.sin(i * 1.7 + seed) + 1) * 30) + i * 2), [seed])
+  return (
+    <div className="dp-spark" aria-hidden="true">
+      {vals.map((v, i) => <i key={i} style={{ height: `${v}%` }} />)}
+    </div>
+  )
+}
+
+// ---------- Tasks ----------
+const COLS = ['To do', 'In progress', 'In review', 'Done']
+function TaskLine({ t, onDone }) {
+  return (
+    <div className="dp-line">
+      <label className="dp-check">
+        <input type="checkbox" checked={t.status === 'Done'} onChange={onDone} />
+        <span className={t.status === 'Done' ? 'is-done' : ''}><b>{t.title}</b><small className={t.dueKey === 0 ? 'is-red' : ''}>{t.due}</small></span>
+      </label>
+      <Faces ids={t.people} max={3} />
+      <Badge>{t.status}</Badge>
+    </div>
+  )
+}
+function Tasks({ go, focus }) {
+  const { tasks, setTaskStatus } = useDemo()
+  const { match, control } = useClientFilter()
+  const [mine, setMine] = useState('All tasks')
+  const list = tasks.filter((t) => match(project(t.project)?.client) && (mine === 'All tasks' || t.people.includes('abhi')))
+  const move = (t, dir) => setTaskStatus(t.id, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
+  return (
+    <Page title="Tasks" sub={`${tasks.filter((t) => t.status !== 'Done').length} open · ${tasks.filter((t) => t.dueKey === 0 && t.status !== 'Done').length} due today`}
+      actions={<>{control}<Select label="Whose tasks" value={mine} options={['All tasks', 'My tasks']} onChange={setMine} /></>}>
+      <div className="dp-board">
+        {COLS.map((col) => (
+          <div key={col} className="dp-col">
+            <h2>{col} <span>{list.filter((t) => t.status === col).length}</span></h2>
+            {list.filter((t) => t.status === col).map((t) => (
+              <div key={t.id} className={`dp-task${focus === t.id ? ' is-focus' : ''}`}>
+                <b>{t.title}</b>
+                <button className="dp-inline" onClick={() => go(`projects/${t.project}`)}>{project(t.project).name}</button>
+                <small className={t.dueKey === 0 ? 'is-red' : t.dueKey < 0 ? 'is-muted' : ''}>{t.due}</small>
+                <span className="dp-task__foot">
+                  <Faces ids={t.people} max={3} />
+                  <Badge>{t.priority}</Badge>
+                </span>
+                <span className="dp-task__moves">
+                  <button disabled={col === COLS[0]} onClick={() => move(t, -1)} aria-label={`Move ${t.title} back`}>←</button>
+                  <button disabled={col === COLS[3]} onClick={() => move(t, 1)} aria-label={`Move ${t.title} forward`}>→</button>
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </Page>
+  )
+}
+
+// ---------- Approvals ----------
+function Approvals({ go }) {
+  const { approvals, decide } = useDemo()
+  const [tab, setTab] = useState('Waiting')
+  const list = approvals.filter((a) => (tab === 'Waiting' ? !a.decision : !!a.decision))
+  return (
+    <Page title="Approvals" sub={`${approvals.filter((a) => !a.decision).length} waiting · decisions here are demo-only and reset on reload`}>
+      <Tabs label="Approval state" value={tab} options={['Waiting', 'Decided']} onChange={setTab} />
+      <div className="dp-grid dp-grid--2">
+        {list.map((a) => (
+          <div key={a.id} className="dp-card">
+            <div className="dp-card__head"><h2>{a.title}</h2><Badge>{a.decision || a.stage}</Badge></div>
+            <p className="dp-muted">{a.kind} · {a.version} · {client(a.client).name} · requested {a.requested} by {person(a.from).name}</p>
+            <p>{a.note}</p>
+            <div className="dp-actions">
+              {a.decision ? (
+                <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, null)}>Undo</button>
+              ) : (
+                <>
+                  <button className="dp-pill" onClick={() => decide(a.id, 'Approved')}>Approve</button>
+                  <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, 'Changes requested')}>Request changes</button>
+                </>
+              )}
+              <button className="dp-link" onClick={() => go(`projects/${a.project}`)}>View project →</button>
+            </div>
+          </div>
+        ))}
+        {!list.length && <Empty>{tab === 'Waiting' ? 'All caught up. Nothing waiting for approval.' : 'No decisions yet.'}</Empty>}
+      </div>
+    </Page>
+  )
+}
+
+// ---------- Team ----------
+function Team({ go }) {
+  const [q, setQ] = useState('')
+  const list = TEAM.filter((p) => `${p.name} ${p.role}`.toLowerCase().includes(q.toLowerCase()))
+  return (
+    <Page title="Team" sub={`${TEAM.length} people · overall utilization 78%`}
+      actions={<input className="dp-search" type="search" placeholder="Filter people…" aria-label="Filter people" value={q} onChange={(e) => setQ(e.target.value)} />}>
+      <div className="dp-grid dp-grid--2-1">
+        <Card title="Members">
+          {list.map((p) => (
+            <button key={p.id} className="dp-line dp-line--click" onClick={() => go(`team/${p.id}`)}>
+              <span className="dp-person"><img src={face(p.id)} alt="" /><span><b>{p.name}</b><small>{p.role}</small></span></span>
+              <span className="dp-line__bar"><Bar value={p.load} tone={p.load > 90 ? 'red' : undefined} /><small>{p.load}%</small></span>
+            </button>
+          ))}
+          {!list.length && <Empty>No one matches “{q}”.</Empty>}
+        </Card>
+        <Card title="Workload by role">
+          {WORKLOAD.map((w) => (
+            <div key={w.team} className="dp-kv dp-kv--bar"><span>{w.team}</span><Bar value={w.value} tone={w.value > 90 ? 'red' : undefined} /><b>{w.value}%</b></div>
+          ))}
+          <p className="dp-callout">Designers are above 90% capacity. Check assignments before adding work.</p>
+        </Card>
+      </div>
+    </Page>
+  )
+}
+function Member({ id, go }) {
+  const { tasks, projects } = useDemo()
+  const p = person(id)
+  if (!p) return <NotFound go={go} />
+  const ts = tasks.filter((t) => t.people.includes(p.id))
+  const ps = projects.filter((x) => x.team.includes(p.id))
+  return (
+    <Page title={p.name} sub={`${p.role} · ${p.team}`} back={{ label: 'Team', go: () => go('team') }}
+      actions={<img className="dp-hero-face" src={face(p.id)} alt="" />}>
+      <div className="dp-grid dp-grid--3">
+        <Stat label="Utilization" value={`${p.load}%`} note={<Bar value={p.load} tone={p.load > 90 ? 'red' : undefined} />} />
+        <Stat label="Projects" value={ps.length} />
+        <Stat label="Open tasks" value={ts.filter((t) => t.status !== 'Done').length} />
+      </div>
+      <div className="dp-grid dp-grid--2">
+        <Card title="Tasks">{ts.map((t) => (
+          <div key={t.id} className="dp-line"><span className="dp-line__main"><b>{t.title}</b><small>{t.due}</small></span><Badge>{t.status}</Badge></div>
+        ))}</Card>
+        <Card title="Projects">{ps.map((x) => <ProjectRow key={x.id} p={x} go={go} />)}</Card>
+      </div>
+    </Page>
+  )
+}
+
+// ---------- Calendar / schedule ----------
+function Calendar({ go }) {
+  const [tab, setTab] = useState('All')
+  const list = SCHEDULE.filter((e) => tab === 'All' || (tab === 'My events' ? e.kind === 'mine' : e.kind === 'client'))
+  return (
+    <Page title="Content Calendar" sub={`Today · ${TODAY}`}>
+      <div className="dp-grid dp-grid--2-1">
+        <Card title="Today’s schedule">
+          <Tabs label="Event filter" value={tab} options={['All', 'My events', 'Clients']} onChange={setTab} />
+          {list.map((e) => (
+            <div key={e.id} className={`dp-event dp-event--${e.tone}`}><b>{e.title}</b><small>{e.time} · {e.who}</small></div>
+          ))}
+        </Card>
+        <Card title="Publishing this week" link={{ label: 'Publishing', go: () => go('publishing') }}>
+          {PUBLISHING.map((q) => (
+            <div key={q.id} className="dp-line"><span className="dp-line__main"><b>{q.title}</b><small>{q.channel} · {q.when}</small></span></div>
+          ))}
+        </Card>
+      </div>
+    </Page>
+  )
+}
+function Publishing() {
+  const { match, control } = useClientFilter()
+  const list = PUBLISHING.filter((q) => match(q.client))
+  return (
+    <Page title="Publishing" sub="Scheduled posts across channels" actions={control}>
+      <Card>
+        {list.map((q) => (
+          <div key={q.id} className="dp-line">
+            <span className="dp-line__main"><b>{q.title}</b><small>{client(q.client).name} · {q.channel}</small></span>
+            <span className="dp-muted">{q.when}</span>
+            <Badge>{q.status}</Badge>
+          </div>
+        ))}
+        {!list.length && <Empty>Nothing scheduled for this client.</Empty>}
+        <p className="dp-note">Publishing to real social accounts is turned off in the demo.</p>
+      </Card>
+    </Page>
+  )
+}
+
+// ---------- Strategy ----------
+function Strategy({ go }) {
+  return (
+    <Page title="Strategy" sub="Positioning and goals for each client">
+      <div className="dp-grid dp-grid--2">
+        {STRATEGY.map((s) => (
+          <button key={s.id} className="dp-card dp-card--click" onClick={() => go(`clients/${s.client}`)}>
+            <span className="dp-card__head"><h2>{s.title}</h2><Badge>{s.status}</Badge></span>
+            <span className="dp-muted">{client(s.client).name} · {s.pillar}</span>
+            <span className="dp-big">{s.goal}</span>
+          </button>
+        ))}
+      </div>
+    </Page>
+  )
+}
+
+// ---------- Analytics / reports ----------
+function Analytics({ go }) {
+  const max = Math.max(...REVENUE.map((r) => r.value))
+  return (
+    <Page title="Analytics" sub="Agency performance · last 6 months">
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Monthly revenue" value="₹15L" note="+10.4% vs. previous month" tone="green" />
+        <Stat label="Active projects" value="12" note="10 on track, 2 at risk" />
+        <Stat label="On-time delivery" value="91%" note="+4 pts this quarter" tone="green" />
+        <Stat label="Client NPS" value="62" note="Sample survey of 6 clients" />
+      </div>
+      <div className="dp-grid dp-grid--2">
+        <Card title="Revenue (₹ lakh)">
+          <div className="dp-chart">
+            {REVENUE.map((r) => (
+              <span key={r.month}><i style={{ height: `${(r.value / max) * 100}%` }} title={`₹${r.value}L`} /><small>{r.month}</small></span>
+            ))}
+          </div>
+        </Card>
+        <Card title="Top campaigns by ROAS" link={{ label: 'Advertising', go: () => go('advertising') }}>
+          {[...CAMPAIGNS].filter((c) => c.roas).sort((a, b) => b.roas - a.roas).slice(0, 5).map((c) => (
+            <button key={c.id} className="dp-kv dp-kv--bar dp-line--click" onClick={() => go(`advertising/${c.id}`)}>
+              <span>{c.name} · {c.channel}</span><Bar value={(c.roas / 5.5) * 100} /><b>{c.roas}×</b>
+            </button>
+          ))}
+        </Card>
+      </div>
+    </Page>
+  )
+}
+function Reports({ go, notify }) {
+  return (
+    <Page title="Reports" sub="Client reports built from campaign data">
+      <Card>
+        {REPORTS.map((r) => (
+          <button key={r.id} className="dp-line dp-line--click" onClick={() => go(`reports/${r.id}`)}>
+            <span className="dp-line__main"><b>{r.title}</b><small>{r.period} · updated {r.updated}</small></span>
+            <Badge>{r.status}</Badge>
+          </button>
+        ))}
+      </Card>
+      <p className="dp-note">Exports are generated from sample data. <button className="dp-inline" onClick={() => notify('Report exports are turned off in the public demo')}>Export all</button></p>
+    </Page>
+  )
+}
+function ReportDetail({ id, go, notify }) {
+  const r = byId(REPORTS, id)
+  if (!r) return <NotFound go={go} />
+  const cs = CAMPAIGNS.filter((c) => c.client === r.client)
+  const spend = cs.reduce((s, c) => s + c.spend, 0)
+  const conv = cs.reduce((s, c) => s + c.conversions, 0)
+  return (
+    <Page title={r.title} sub={`${client(r.client).name} · ${r.period}`} back={{ label: 'Reports', go: () => go('reports') }}
+      actions={<><Badge>{r.status}</Badge><button className="dp-pill" onClick={() => notify('Sending reports to clients is turned off in the public demo')}>Send to client</button></>}>
+      <div className="dp-grid dp-grid--3">
+        <Stat label="Spend" value={inr(spend)} />
+        <Stat label="Conversions" value={num(conv)} />
+        <Stat label="Cost per conversion" value={conv ? inr(Math.round(spend / conv)) : '—'} />
+      </div>
+      <Card title="Campaigns in this report">{cs.map((c) => <CampaignRow key={c.id} c={c} go={go} />)}</Card>
+    </Page>
+  )
+}
+
+// ---------- Assets ----------
+function Assets() {
+  const [tab, setTab] = useState('All')
+  const { match, control } = useClientFilter()
+  const list = ASSETS.filter((a) => (tab === 'All' || a.status === tab) && match(a.client))
+  return (
+    <Page title="Assets" sub="Creative files across clients" actions={control}>
+      <Tabs label="Asset status" value={tab} options={['All', 'Approved', 'Client review', 'In review', 'Draft']} onChange={setTab} />
+      <div className="dp-grid dp-grid--3">
+        {list.map((a) => (
+          <div key={a.id} className="dp-card dp-asset">
+            <span className="dp-asset__art" style={{ background: a.tone }} />
+            <b>{a.title}</b>
+            <small>{a.kind} - {a.version} - {a.date}</small>
+            <Badge>{a.status}</Badge>
+          </div>
+        ))}
+        {!list.length && <Empty>No assets match these filters.</Empty>}
+      </div>
+    </Page>
+  )
+}
+
+// ---------- Finance ----------
+function Invoices({ go, notify }) {
+  const [tab, setTab] = useState('All')
+  const list = INVOICES.filter((i) => tab === 'All' || i.status === tab)
+  const total = (s) => INVOICES.filter((i) => i.status === s).reduce((n, i) => n + i.amount, 0)
+  return (
+    <Page title="Invoices" sub="Finance overview · sample figures">
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Monthly revenue" value="₹15L" note="+10.4% vs. previous month" tone="green" />
+        <Stat label="Outstanding" value={inr(total('Due'))} note="2 invoices due 15 Nov" />
+        <Stat label="Overdue" value={inr(total('Overdue'))} note="Kite Finance · 12 days" tone="red" />
+        <Stat label="Collected (Oct)" value={inr(total('Paid'))} tone="green" />
+      </div>
+      <Tabs label="Invoice status" value={tab} options={['All', 'Due', 'Overdue', 'Paid']} onChange={setTab} />
+      <Card>
+        {list.map((i) => (
+          <div key={i.id} className="dp-line">
+            <span className="dp-line__main"><b>{i.id}</b><small>Issued {i.issued} · due {i.due}</small></span>
+            <button className="dp-inline" onClick={() => go(`clients/${i.client}`)}>{client(i.client).name}</button>
+            <b>{inr(i.amount)}</b>
+            <Badge>{i.status}</Badge>
+          </div>
+        ))}
+        <div className="dp-actions">
+          <button className="dp-pill dp-pill--light" onClick={() => notify('Payment reminders are turned off in the public demo')}>Send reminders</button>
+          <Locked>Payments and payouts are disabled in the demo</Locked>
+        </div>
+      </Card>
+    </Page>
+  )
+}
+
+// ---------- Settings (administration stays locked) ----------
+function Settings() {
+  return (
+    <Page title="Settings" sub="Workspace administration">
+      <div className="dp-grid dp-grid--2">
+        <Card title="Workspace">
+          <div className="dp-kv"><span>Name</span><b>Adsync Creative Agency</b></div>
+          <div className="dp-kv"><span>Region</span><b>India · Asia/Kolkata · INR</b></div>
+          <div className="dp-kv"><span>Plan</span><b>Demo</b></div>
+        </Card>
+        <Card title="Administration">
+          <p className="dp-muted">Billing, roles, integrations, data export and deletion are protected. In the public demo they’re read-only.</p>
+          <div className="dp-actions">
+            <button className="dp-pill dp-pill--light" disabled>Manage roles</button>
+            <button className="dp-pill dp-pill--light" disabled>Delete workspace</button>
+          </div>
+          <Locked />
+        </Card>
+      </div>
+    </Page>
+  )
+}
+
+function NotFound({ go }) {
+  return (
+    <Page title="Not found" sub="That item isn’t in the demo data." back={{ label: 'Dashboard', go: () => go('') }} />
+  )
+}
+
+// ---------- New project (demo-only, kept in memory) ----------
+export function NewProject({ onClose, go }) {
+  const { addProject, filters } = useDemo()
+  const preset = CLIENTS.find((c) => c.name === filters.client)?.id || CLIENTS[0].id
+  const [name, setName] = useState('')
+  const [cl, setCl] = useState(preset)
+  const create = (e) => {
+    e.preventDefault()
+    if (!name.trim()) return
+    const id = `p-demo-${Date.now()}`
+    addProject({ id, name: name.trim(), client: cl, status: 'Planning', due: '15 Dec 2026', start: '11 Nov 2026', progress: 0, budget: 100000, spent: 0, lead: 'abhi', team: ['abhi'] })
+    onClose()
+    go(`projects/${id}`)
+  }
+  return (
+    <div className="scrim" onClick={onClose}>
+      <form className="dialog dp-dialog" role="dialog" aria-modal="true" aria-labelledby="np-title" onClick={(e) => e.stopPropagation()} onSubmit={create}>
+        <h2 id="np-title">New project</h2>
+        <p>Demo only: it stays in this browser tab and disappears on reload.</p>
+        <label className="dp-field"><span>Project name</span><input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Diwali Gift Guide" maxLength={60} /></label>
+        <label className="dp-field"><span>Client</span>
+          <select value={cl} onChange={(e) => setCl(e.target.value)}>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+        </label>
+        <div className="dialog__actions">
+          <button type="button" className="btn btn--back btn--small" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn btn--pill" disabled={!name.trim()}>Create project</button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+// ---------- router ----------
+const PAGES = {
+  clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
+  'content-calendar': [Calendar], approvals: [Approvals], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
+  analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings],
+}
+export const hasPage = (page) => !!PAGES[page]
+
+export default function DemoPage({ page, id, go, notify, openNew }) {
+  const [List, Detail] = PAGES[page] || []
+  if (!List) return <NotFound go={go} />
+  if (id && Detail) return <Detail id={id} go={go} notify={notify} />
+  return <List go={go} notify={notify} openNew={openNew} focus={id} />
+}

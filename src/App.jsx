@@ -21,7 +21,8 @@ const DASH = 'dashboard'
 
 function readHash() {
   const h = window.location.hash.slice(1)
-  return ORDER.includes(h) || h === DASH ? h : null
+  if (h === DASH || h.startsWith(`${DASH}/`)) return DASH // #dashboard/clients/… are dashboard sub-pages
+  return ORDER.includes(h) ? h : null
 }
 function loadDraft() {
   try {
@@ -57,7 +58,7 @@ export default function App() {
   const swap = useCallback((r) => {
     routeRef.current = r
     setRoute(r)
-    if (r !== 'splash' && window.location.hash !== `#${r}`) window.location.hash = r
+    if (r !== 'splash' && readHash() !== r) window.location.hash = r
     window.scrollTo({ top: 0 })
   }, [])
 
@@ -146,7 +147,7 @@ export default function App() {
   let screen
   switch (route) {
     case 'splash': screen = <Splash onDone={() => go('welcome')} />; break
-    case 'welcome': screen = <Welcome onStart={() => go('account')} onSignIn={() => toast('Sign in arrives with the dashboard in release 2')} />; break
+    case 'welcome': screen = <Welcome onStart={() => go('account')} onSignIn={() => go(DASH)} />; break
     case 'account': screen = <StepAccount {...common} onBack={() => back('account')} onNext={() => next('account')} />; break
     case 'workspace': screen = <StepWorkspace {...common} onBack={() => back('workspace')} onNext={() => next('workspace')} />; break
     case 'preferences': screen = <StepPreferences {...common} onBack={() => back('preferences')} onNext={() => next('preferences')} />; break
@@ -158,7 +159,7 @@ export default function App() {
           name={data.account.name.trim().split(/\s+/)[0] || 'Abhi'}
           entering={dashEntering}
           onEntered={() => setDashEntering(false)}
-          onNav={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)}
+          onNav={(what, raw) => toast(raw ? what : `${what} opens in release 2 · Agency Operations Dashboard`)}
         />
       )
       break

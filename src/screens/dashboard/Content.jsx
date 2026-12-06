@@ -118,10 +118,10 @@ const labelOf = (el) => {
   return text[0] || 'This view'
 }
 
-export default function DashboardContent({ onNav }) {
+export default function DashboardContent({ onNav, filters = {} }) {
   const act = (e) => {
     const el = e.target.closest(ACTIONABLE)
-    if (el) onNav?.(labelOf(el))
+    if (el) onNav?.(labelOf(el), el)
   }
   const key = (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="link"], [role="button"]')) {
@@ -150,7 +150,7 @@ export default function DashboardContent({ onNav }) {
         <div style={{ position: "absolute", display: "flex", gap: 4, alignItems: "center", left: 580, top: 38 }}>
           <div className="dz-pill" role="button" tabIndex={0} style={{ backgroundColor: "black", borderWidth: 2, borderStyle: "solid", borderColor: "#fff", display: "flex", gap: 6, height: 35, alignItems: "center", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, position: "relative", borderRadius: 24, flexShrink: 0 }}>
             <div style={{ wordBreak: "break-word", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 700, justifyContent: "center", lineHeight: "0", position: "relative", flexShrink: 0, fontSize: 12, color: "#fff", whiteSpace: "nowrap" }}>
-              <p style={{ lineHeight: "normal" }}>Last 30 days</p>
+              <p style={{ lineHeight: "normal" }}>{filters.range || "Last 30 days"}</p>
             </div>
             <div style={{ position: "relative", flexShrink: 0, width: 16, height: 16 }} data-name="Iconly/Regular/Light/Arrow - Down 2">
               <div style={{ position: "absolute", top: "35.42%", right: "20.83%", bottom: "35.41%", left: "20.83%" }} data-name="Arrow - Down 2">
@@ -162,7 +162,7 @@ export default function DashboardContent({ onNav }) {
           </div>
           <div className="dz-pill" role="button" tabIndex={0} style={{ backgroundColor: "#000", borderWidth: 2, borderStyle: "solid", borderColor: "#fff", display: "flex", gap: 6, height: 35, alignItems: "center", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, position: "relative", borderRadius: 24, flexShrink: 0 }}>
             <div style={{ wordBreak: "break-word", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 700, justifyContent: "center", lineHeight: "0", position: "relative", flexShrink: 0, fontSize: 12, color: "#fff", whiteSpace: "nowrap" }}>
-              <p style={{ lineHeight: "normal" }}>All clients</p>
+              <p style={{ lineHeight: "normal" }}>{filters.client || "All clients"}</p>
             </div>
             <div style={{ position: "relative", flexShrink: 0, width: 16, height: 16 }} data-name="Iconly/Regular/Light/Arrow - Down 2">
               <div style={{ position: "absolute", top: "35.42%", right: "20.83%", bottom: "35.41%", left: "20.83%" }} data-name="Arrow - Down 2">
@@ -174,7 +174,7 @@ export default function DashboardContent({ onNav }) {
           </div>
           <div className="dz-pill" role="button" tabIndex={0} style={{ backgroundColor: "black", borderWidth: 2, borderStyle: "solid", borderColor: "#fff", display: "flex", gap: 6, height: 35, alignItems: "center", paddingLeft: 12, paddingRight: 12, paddingTop: 6, paddingBottom: 6, position: "relative", borderRadius: 24, flexShrink: 0 }}>
             <div style={{ wordBreak: "break-word", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 700, justifyContent: "center", lineHeight: "0", position: "relative", flexShrink: 0, fontSize: 12, color: "#fff", whiteSpace: "nowrap" }}>
-              <p style={{ lineHeight: "normal" }}>All projects</p>
+              <p style={{ lineHeight: "normal" }}>{filters.project || "All projects"}</p>
             </div>
             <div style={{ position: "relative", flexShrink: 0, width: 16, height: 16 }} data-name="Iconly/Regular/Light/Arrow - Down 2">
               <div style={{ position: "absolute", top: "35.42%", right: "20.83%", bottom: "35.41%", left: "20.83%" }} data-name="Arrow - Down 2">

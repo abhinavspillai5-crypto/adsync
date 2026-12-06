@@ -1,10 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import DashboardContent from './dashboard/Content.jsx'
+import DemoPage, { NewProject, hasPage } from '../demo/Pages.jsx'
+import { DemoProvider, useDemo } from '../demo/store.jsx'
+import { CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
 
 // ADSYNC dashboard (Figma "dashboard working" › " dashbord home", 1246:2696).
 // Sidebar and top bar are written by hand from the Figma values; the content frame
 // (1246:2697) keeps each card's exact Figma geometry and is fitted to the space with
-// CSS zoom (see styles/dashboard.css).
+// CSS zoom (see styles/dashboard.css). In the public demo every sidebar item opens a
+// page filled with sample data (src/demo); routes live in the hash: #dashboard/clients/lumen.
 
 const D = (f) => `./assets/dash/${f}`
 
@@ -27,15 +31,47 @@ const ADMIN = [
   ['Invoices', 'nav-invoices'],
   ['Settings', 'nav-settings'],
 ]
+const slug = (label) => (label === 'Dashboard' ? '' : label.toLowerCase().replace(/\s+/g, '-'))
 
 const FRAME_W = 1127
 
 export const DASH_ENTER_MS = 1300 // staged entrance length (styles/dashboard.css)
 
-export default function Dashboard({ name = 'Abhi', entering = false, onEntered, onNav }) {
-  const [active, setActive] = useState('Dashboard')
+const readSub = () => {
+  const [, page = '', id = ''] = window.location.hash.slice(1).split('/')
+  return { page: hasPage(page) ? page : '', id: decodeURIComponent(id) }
+}
+
+// What each link on the dashboard home opens
+const HOME_LINKS = {
+  'View projects': 'projects', 'View campaigns': 'advertising', 'View approvals': 'approvals', 'View reports': 'reports',
+  'See more': 'advertising', 'Open board': 'tasks', 'Open gallery': 'assets', 'Review assets': 'approvals',
+  'Active Projects': 'projects', 'Active Campaigns': 'advertising', 'Pending Approvals': 'approvals', 'Monthly revenue': 'invoices',
+}
+const FILTERS = {
+  range: ['Last 7 days', 'Last 30 days', 'This quarter', 'This year'],
+  client: ['All clients', ...CLIENTS.map((c) => c.name)],
+  project: ['All projects', ...PROJECTS.map((p) => p.name)],
+}
+
+export default function Dashboard(props) {
+  return (
+    <DemoProvider>
+      <DashboardShell {...props} />
+    </DemoProvider>
+  )
+}
+
+function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
+  const demo = useDemo()
+  const [sub, setSub] = useState(readSub)
   const [drawer, setDrawer] = useState(false)
+  const [menu, setMenu] = useState(null) // { key, rect } for the hero filter pills
+  const [panel, setPanel] = useState(null) // 'bell' | 'invite' | 'new'
+  const [query, setQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const mainRef = useRef(null)
+  const notify = useCallback((msg) => onNav?.(msg, true), [onNav])
 
   // Fit the fixed-geometry frame to the space it has. Set before paint, so nothing jumps.
   useLayoutEffect(() => {
@@ -60,15 +96,80 @@ export default function Dashboard({ name = 'Abhi', entering = false, onEntered, 
     return () => clearTimeout(t)
   }, [entering, onEntered])
 
-  const pick = (label) => {
-    setActive(label)
-    setDrawer(false)
-    if (label !== 'Dashboard') onNav?.(label)
+  // Sub-pages live in the hash so they can be shared and the back button works
+  useEffect(() => {
+    const on = () => setSub(readSub())
+    window.addEventListener('hashchange', on)
+    return () => window.removeEventListener('hashchange', on)
+  }, [])
+  const go = useCallback((path) => {
+    setDrawer(false); setMenu(null); setPanel(null); setSearchOpen(false)
+    const next = `#dashboard${path ? `/${path}` : ''}`
+    if (window.location.hash !== next) window.location.hash = next
+  }, [])
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    window.scrollTo({ top: 0 })
+    requestAnimationFrame(() => document.getElementById('step-title')?.focus({ preventScroll: true }))
+  }, [sub.page, sub.id])
+
+  // Close popovers on Escape
+  useEffect(() => {
+    const on = (e) => { if (e.key === 'Escape') { setMenu(null); setPanel(null); setSearchOpen(false); setDrawer(false) } }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [])
+
+  const active = MENU.concat(ADMIN).find(([label]) => slug(label) === sub.page)?.[0] || 'Dashboard'
+
+  // Clicks inside the Figma content frame
+  const onHome = (label, el) => {
+    if (el?.closest('.dz-pill')) {
+      if (label === 'New Project') { setPanel('new'); return }
+      const key = label === demo.filters.range ? 'range' : label === demo.filters.client ? 'client' : 'project'
+      const r = el.getBoundingClientRect()
+      setMenu((m) => (m?.key === key ? null : { key, top: r.bottom + window.scrollY + 6, left: r.left + window.scrollX }))
+      return
+    }
+    if (el?.closest('.dz--h-schedule')) return go('content-calendar')
+    if (el?.closest('.dz--h-workload')) return go('team')
+    if (el?.closest('.dz--schedule')) return go('content-calendar')
+    if (el?.closest('.dz--campaigns')) {
+      const i = [...el.closest('.dz--campaigns').querySelectorAll('.dz-card')].indexOf(el.closest('.dz-card'))
+      return go(`advertising/${CAMPAIGNS[Math.max(0, i)].id}`)
+    }
+    if (el?.closest('.dz--assets')) return go('assets')
+    if (el?.closest('.dz-tasks')) {
+      const t = TASKS.find((x) => x.title === label)
+      return go(t ? `tasks/${t.id}` : 'tasks')
+    }
+    const kpi = el?.closest('.dz-kpi')
+    if (kpi && !HOME_LINKS[label]) {
+      const title = [...kpi.querySelectorAll('p')].map((p) => p.textContent.trim()).find((s) => HOME_LINKS[s])
+      return go(HOME_LINKS[title] || 'projects')
+    }
+    return go(HOME_LINKS[label] || 'projects')
   }
+
+  // Global search across the sample data
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (q.length < 2) return []
+    const hit = (s) => s.toLowerCase().includes(q)
+    return [
+      ...CLIENTS.filter((c) => hit(`${c.name} ${c.industry}`)).map((c) => ({ kind: 'Client', label: c.name, path: `clients/${c.id}` })),
+      ...demo.projects.filter((p) => hit(p.name)).map((p) => ({ kind: 'Project', label: p.name, sub: client(p.client)?.name, path: `projects/${p.id}` })),
+      ...CAMPAIGNS.filter((c) => hit(`${c.name} ${c.channel}`)).map((c) => ({ kind: 'Campaign', label: `${c.name} · ${c.channel}`, path: `advertising/${c.id}` })),
+      ...demo.tasks.filter((t) => hit(t.title)).map((t) => ({ kind: 'Task', label: t.title, path: `tasks/${t.id}` })),
+      ...TEAM.filter((p) => hit(`${p.name} ${p.role}`)).map((p) => ({ kind: 'Team', label: p.name, sub: p.role, path: `team/${p.id}` })),
+    ].slice(0, 8)
+  }, [query, demo.projects, demo.tasks])
+  const runSearch = (r) => { setQuery(''); go(r.path) }
 
   return (
     <div
-      className={`dash${drawer ? ' dash--drawer' : ''}${entering ? ' dash--enter' : ''}`}
+      className={`dash${drawer ? ' dash--drawer' : ''}${entering && !sub.page ? ' dash--enter' : ''}`}
       style={{ '--hero-glow': `url(${D('frame-2147265694.svg')})` }}
     >
       <header className="dash-brand">
@@ -85,11 +186,33 @@ export default function Dashboard({ name = 'Abhi', entering = false, onEntered, 
       </header>
 
       <div className="dash-topbar">
-        <label className="dash-search">
-          <img src={D('search.svg')} alt="" width="18" height="18" />
-          <input type="search" placeholder="Search clients, projects, tasks…" aria-label="Search clients, projects, tasks" />
-        </label>
-        <button className="dash-icon-btn dash-filter" aria-label="Filters" onClick={() => onNav?.('Filters')}>
+        <div className="dash-search-wrap">
+          <label className="dash-search">
+            <img src={D('search.svg')} alt="" width="18" height="18" />
+            <input
+              type="search" placeholder="Search clients, projects, tasks…" aria-label="Search clients, projects, tasks"
+              value={query} role="combobox" aria-expanded={searchOpen && results.length > 0} aria-controls="dash-results"
+              onChange={(e) => { setQuery(e.target.value); setSearchOpen(true) }}
+              onFocus={() => setSearchOpen(true)}
+              onBlur={() => setTimeout(() => setSearchOpen(false), 150)}
+              onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) runSearch(results[0]) }}
+            />
+          </label>
+          {searchOpen && query.trim().length >= 2 && (
+            <div className="dash-pop dash-results" id="dash-results" role="listbox">
+              {results.map((r) => (
+                <button key={r.kind + r.path} role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => runSearch(r)}>
+                  <span className="dash-results__kind">{r.kind}</span><b>{r.label}</b>{r.sub && <small>{r.sub}</small>}
+                </button>
+              ))}
+              {!results.length && <p className="dash-pop__empty">No matches for “{query}” in the demo data.</p>}
+            </div>
+          )}
+        </div>
+        <button className="dash-icon-btn dash-filter" aria-label="Filters" aria-expanded={menu?.key === 'client'} onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          setMenu((m) => (m ? null : { key: 'client', top: r.bottom + window.scrollY + 6, left: r.left + window.scrollX }))
+        }}>
           <img src={D('filter.svg')} alt="" width="24" height="24" />
         </button>
         <span className="dash-topbar__space" />
@@ -97,29 +220,37 @@ export default function Dashboard({ name = 'Abhi', entering = false, onEntered, 
           <button className="is-on" aria-pressed="true" aria-label="Light">
             <img src={D('sun.svg')} alt="" width="24" height="24" />
           </button>
-          <button aria-pressed="false" aria-label="Dark" onClick={() => onNav?.('Dark mode')}>
+          <button aria-pressed="false" aria-label="Dark" onClick={() => notify('Dark mode isn’t part of the demo yet')}>
             <img src={D('moon.svg')} alt="" width="24" height="24" />
           </button>
         </div>
-        <button className="dash-icon-btn dash-bell" aria-label="Notifications" onClick={() => onNav?.('Notifications')}>
-          <img src={D('bell.svg')} alt="" width="24" height="24" />
-        </button>
-        <div className="dash-team" aria-label="6 more teammates">
+        <div className="dash-bell-wrap">
+          <button className="dash-icon-btn dash-bell" aria-label="Notifications" aria-expanded={panel === 'bell'} onClick={() => setPanel((p) => (p === 'bell' ? null : 'bell'))}>
+            <img src={D('bell.svg')} alt="" width="24" height="24" />
+            <span className="dash-dot" aria-hidden="true" />
+          </button>
+          {panel === 'bell' && (
+            <div className="dash-pop dash-notes" role="dialog" aria-label="Notifications">
+              {NOTIFICATIONS.map((n) => <p key={n.id}><b>{n.text}</b><small>{n.when}</small></p>)}
+            </div>
+          )}
+        </div>
+        <button className="dash-team" aria-label="Team: 6 more teammates" onClick={() => go('team')}>
           {['avatar-a', 'avatar-b', 'avatar-c'].map((a, i) => (
             <span key={a} className="dash-team__face" style={{ left: [3, 25, 50][i] }}>
               <img src={D(`${a}.png`)} alt="" width="36" height="36" />
             </span>
           ))}
           <b>6+</b>
-        </div>
-        <button className="dash-invite" onClick={() => onNav?.('Invite')}>
+        </button>
+        <button className="dash-invite" onClick={() => setPanel('invite')}>
           <span className="dash-invite__icon"><img src={D('users-round-white.svg')} alt="" width="20" height="20" /></span>
           Invite
         </button>
       </div>
 
       <aside className="dash-side" aria-label="Main navigation">
-        <p className="dash-crumb">Adsync &gt; <span>Dashborad</span></p>
+        <p className="dash-crumb">Adsync &gt; <span>{sub.page ? active : 'Dashborad'}</span></p>
         <p className="dash-hello">Welcome Back,<br />{name}</p>
         <img className="dash-divider" src={D('divider.svg')} alt="" />
         <h2 className="dash-heading">Menu</h2>
@@ -129,7 +260,7 @@ export default function Dashboard({ name = 'Abhi', entering = false, onEntered, 
               key={label}
               className={`dash-nav__item${active === label ? ' is-active' : ''}${label === 'Dashboard' ? ' dash-nav__item--main' : ''}`}
               aria-current={active === label ? 'page' : undefined}
-              onClick={() => pick(label)}
+              onClick={() => go(slug(label))}
             >
               <img src={D(`${icon}.svg`)} alt="" />
               <span>{label}</span>
@@ -139,20 +270,67 @@ export default function Dashboard({ name = 'Abhi', entering = false, onEntered, 
         <h2 className="dash-heading dash-heading--admin">Administration</h2>
         <nav className="dash-nav dash-nav--admin">
           {ADMIN.map(([label, icon]) => (
-            <button key={label} className={`dash-nav__item${active === label ? ' is-active' : ''}`} onClick={() => pick(label)}>
+            <button key={label} className={`dash-nav__item${active === label ? ' is-active' : ''}`} aria-current={active === label ? 'page' : undefined} onClick={() => go(slug(label))}>
               <img src={D(`${icon}.svg`)} alt="" />
               <span>{label}</span>
             </button>
           ))}
         </nav>
+        <div className="dash-demo">
+          <b>Public demo</b>
+          <span>Sample data only. Changes reset when you reload.</span>
+          <button onClick={() => { demo.reset(); notify('Demo data reset') }}>Reset demo</button>
+        </div>
       </aside>
       <button className="dash-scrim" aria-label="Close menu" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} />
 
       <main className="dash-main" ref={mainRef}>
-        <div className="dash-frame-wrap">
-          <DashboardContent onNav={onNav} />
-        </div>
+        {sub.page ? (
+          <DemoPage key={`${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => setPanel('new')} />
+        ) : (
+          <div className="dash-frame-wrap">
+            <DashboardContent onNav={onHome} filters={demo.filters} />
+          </div>
+        )}
       </main>
+
+      {menu && (
+        <>
+          <button className="dash-pop-scrim" aria-label="Close menu" onClick={() => setMenu(null)} />
+          <div className="dash-pop dash-menu" role="menu" style={{ top: menu.top, left: menu.left }}>
+            {FILTERS[menu.key].map((o) => (
+              <button key={o} role="menuitemradio" aria-checked={demo.filters[menu.key] === o} className={demo.filters[menu.key] === o ? 'is-on' : ''}
+                onClick={() => { demo.setFilter(menu.key, o); setMenu(null) }}>
+                {o}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {panel === 'new' && <NewProject onClose={() => setPanel(null)} go={go} />}
+      {panel === 'invite' && <Invite onClose={() => setPanel(null)} notify={notify} />}
+    </div>
+  )
+}
+
+function Invite({ onClose, notify }) {
+  const [email, setEmail] = useState('')
+  const send = (e) => {
+    e.preventDefault()
+    onClose()
+    notify('Demo: no invitation was sent. Real invites are turned off in the public demo')
+  }
+  return (
+    <div className="scrim" onClick={onClose}>
+      <form className="dialog dp-dialog" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={(e) => e.stopPropagation()} onSubmit={send}>
+        <h2 id="inv-title">Invite a teammate</h2>
+        <p>In the public demo nothing is emailed: this only shows the flow.</p>
+        <label className="dp-field"><span>Work email</span><input autoFocus type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@agency.com" /></label>
+        <div className="dialog__actions">
+          <button type="button" className="btn btn--back btn--small" onClick={onClose}>Cancel</button>
+          <button type="submit" className="btn btn--pill">Send invite</button>
+        </div>
+      </form>
     </div>
   )
 }

@@ -6,6 +6,7 @@ import './styles/tokens.css'
 import './styles/app.css'
 import './styles/motion.css'
 import './styles/dashboard.css'
+import './styles/demo.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

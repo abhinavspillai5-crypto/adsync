@@ -113,3 +113,23 @@ Inspired by the reference video. It only adds motion; nothing in the layout, cop
 | ~1–2.1s | Staged reveal: frame, sidebar, top bar, hero, KPIs, campaigns, tasks, then schedule and workload |
 
 The handoff can only start once, and the overlay blocks clicks until the reveal begins. With reduced motion the button goes straight to the dashboard.
+
+## Public demo
+
+Anyone with the link can explore the dashboard with sample data. There is no sign-up, approval, invitation or waiting screen.
+
+- **Production URL:** https://adsync-flax.vercel.app. Share `https://adsync-flax.vercel.app/#dashboard` to skip onboarding and open the dashboard. The **Sign In** button on the welcome screen opens it too.
+- **Deep links:** every page has its own link, for example `#dashboard/clients/monsoon`, `#dashboard/tasks`, `#dashboard/approvals` or `#dashboard/advertising/c-monsoon-ig`.
+- **Data:** all sample data is fictional and lives in `src/demo/data.js`. Changes visitors make are kept in React state only (`src/demo/store.jsx`) and are lost on reload or "Reset demo". These include approving, moving tasks, adding a project and filters. Nothing is written to a server or database.
+- **No secrets:** the app is a static Vite build with no backend, API calls, environment variables or keys. Passwords typed during onboarding are never stored. Only the onboarding draft (name, workspace, preferences) goes to `localStorage`, on the visitor's own device.
+- **Protected actions:** these are disabled in the demo and only show a notice:
+  - sending invitations, publishing, exporting or sending reports, and sending invoice reminders
+  - payments, role management and deleting the workspace
+
+### Hosting settings (Vercel)
+
+The "request access" screen came from Vercel, not from the app. Under **Project → Settings → Deployment Protection**, *Vercel Authentication* was set to **All Deployments except Custom Domains**, which put a Vercel login in front of every `*.vercel.app` URL, production included.
+
+To make the demo public, set Vercel Authentication to **Only Preview Deployments** (this is now set), or turn it off. Production URLs then load for anyone, while preview builds stay private to the team. *Password Protection* and *Trusted IPs* must stay off for production. Changing application code cannot remove this restriction.
+
+To deploy: push to `main`, and Vercel builds and promotes it to production. You can also run `vercel --prod` from the repo root.
