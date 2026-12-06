@@ -1,0 +1,12 @@
+/* Gilroy, exactly as used in Figma (families Gilroy-Light / -Medium / -SemiBold / -Bold).
+   Gilroy is a licensed font and isn't bundled here. Put your licensed files in public/fonts/
+   (Gilroy-Light.woff2, Gilroy-Medium.woff2, Gilroy-SemiBold.woff2, Gilroy-Bold.woff2).
+   A copy installed on the computer is picked up first through local(). */
+@font-face { font-family: 'Gilroy'; font-weight: 300; font-style: normal; font-display: swap;
+  src: local('Gilroy-Light'), local('Gilroy Light'), url('/fonts/Gilroy-Light.woff2') format('woff2'); }
+@font-face { font-family: 'Gilroy'; font-weight: 500; font-style: normal; font-display: swap;
+  src: local('Gilroy-Medium'), local('Gilroy Medium'), url('/fonts/Gilroy-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Gilroy'; font-weight: 600; font-style: normal; font-display: swap;
+  src: local('Gilroy-SemiBold'), local('Gilroy SemiBold'), url('/fonts/Gilroy-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'Gilroy'; font-weight: 700; font-style: normal; font-display: swap;
+  src: local('Gilroy-Bold'), local('Gilroy Bold'), url('/fonts/Gilroy-Bold.woff2') format('woff2'); }

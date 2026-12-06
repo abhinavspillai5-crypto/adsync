@@ -32,17 +32,38 @@
   --adsync-risk: #d6455f;
   --adsync-risk-soft: #e5677d;
 
-  /* Brand gradients (Figma stops sorted into ascending order) */
-  --adsync-spectrum: var(--adsync-blue) 10.7%, var(--adsync-pink) 59.4%, #fff 79%, var(--adsync-orange) 123.4%;
-  --grad-progress: linear-gradient(90deg, #ff8fb1 0%, #faa4ff 45%, #8e8bff 100%);
+  --adsync-lav: #e5e5ff;              /* Figma variable adsync/lav */
+  --adsync-blue-strong: #0a4dff;      /* Figma variable adsync/blue */
+  --adsync-input-bg: rgba(231, 231, 255, 0.3);   /* #E7E7FF @30% */
+  --adsync-input-line: rgba(32, 98, 255, 0.12);  /* #2062FF @12% */
+  --adsync-chip-line: rgba(0, 0, 0, 0.24);
+  --adsync-chip-line-pill: #d4d4dc;
+  --adsync-soft-line: #d9d6f5;
+  --adsync-card-line: #eee9fc;
+  --adsync-toggle-off: #d7d7de;
+
+  /* Brand gradients. These are exact conversions of the Figma paints (gradientTransform + stops)
+     at each element's Figma size. Spectrum stops are white, #6E99FF, #FAA4FF, #FF7700. */
+  --grad-progress: linear-gradient(199.87deg, #ffffff -79%, #6e99ff -10.72%, #faa4ff 59.36%, #ff7700 123.4%);
+  --grad-header: linear-gradient(181.26deg, rgba(255,255,255,.24) -951.79%, rgba(110,153,255,.24) -164.97%, rgba(250,164,255,.24) 489.73%, rgba(255,119,0,.24) 1270.71%);
+  --grad-header-welcome: linear-gradient(182.06deg, rgba(255,255,255,.24) -951.79%, rgba(110,153,255,.24) -164.97%, rgba(250,164,255,.24) 489.73%, rgba(255,119,0,.24) 1270.71%);
+  --grad-btn-back-line: linear-gradient(212.75deg, rgba(255,255,255,.6) -123.18%, rgba(110,153,255,.6) 25.33%, rgba(250,164,255,.6) 148.9%, rgba(255,119,0,.6) 297.7%);
+  --grad-btn-line: linear-gradient(213.14deg, rgba(255,255,255,.6) -195.37%, rgba(110,153,255,.6) -26.93%, rgba(250,164,255,.6) 113.23%, rgba(255,119,0,.6) 282.01%);
+  --grad-welcome-bg: linear-gradient(182.83deg, #ff7700 3.25%, #ffffff 92.22%);
+  --grad-agency-text: linear-gradient(206.01deg, #ffffff -79%, #6e99ff -10.72%, #faa4ff 59.36%, #ff7700 123.4%);
+  --grad-hero-fill: linear-gradient(217.32deg, rgba(255,255,255,.21) -79%, rgba(110,153,255,.21) -10.72%, rgba(250,164,255,.21) 59.36%, rgba(255,119,0,.21) 123.4%);
+  --grad-hero-line: linear-gradient(219.94deg, #ffffff -141.59%, #6e99ff -14.52%, #faa4ff 91.22%, #ff7700 218.54%);
+  --grad-hero-ghost-line: linear-gradient(231.38deg, rgba(255,255,255,.28) -141.59%, rgba(110,153,255,.28) -14.52%, rgba(250,164,255,.28) 91.22%, rgba(255,119,0,.28) 218.54%);
+  --grad-tile: linear-gradient(246.11deg, #ffffff -79%, #6e99ff -19.2%, #faa4ff 59.36%, #ff7700 123.4%);
   --grad-selected: linear-gradient(162.93deg, #ffe0ec 0%, #e3ddff 71.43%);
+  --grad-dashboard-btn: linear-gradient(162.79deg, #ffe0ec 0%, #e3ddff 71.43%);
   --grad-soft-button: linear-gradient(158.41deg, #fff 0%, #f5f0ff 71.43%);
   --grad-note: linear-gradient(169.68deg, #fff0f6 0%, #eee9ff 71.43%);
   --grad-icon-chip: linear-gradient(126.87deg, #ffe5ee 0%, #e9e4ff 71.43%);
   --grad-success: linear-gradient(126.87deg, #ff8fb1 0%, #8e8bff 71.43%);
-  --grad-header: rgba(110, 100, 245, 0.16);
 
-  /* Type: Gilroy first, Urbanist as the free fallback */
+  /* Type: Gilroy (Figma: Gilroy-Light 300, Gilroy-Medium 500, Gilroy-SemiBold 600, Gilroy-Bold 700).
+     See fonts.css. Urbanist is the free fallback. */
   --font: 'Gilroy', 'Urbanist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Radius (8pt grid) */
@@ -51,6 +72,7 @@
   --r-card: 24px;
   --r-pill: 999px;
 
-  --shadow-card: 0 6px 20px rgba(115, 89, 229, 0.08);
+  --shadow-card: 0 6px 20px rgba(115, 89, 229, 0.08);   /* #7359E5 @8% */
+  --shadow-success: 0 6px 18px rgba(143, 140, 245, 0.4); /* #8F8CF5 @40% */
   --focus: 0 0 0 3px rgba(108, 92, 231, 0.45);
 }
