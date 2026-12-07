@@ -27,6 +27,28 @@ function insetToSize(inset) {
   return { top: `${t}%`, left: `${l}%`, width: `${100 - l - r}%`, height: `${100 - t - b}%` }
 }
 
+// Pointer-driven 3D tilt for the workspace tile. The tile's wrapper is rotated 90deg, so the
+// screen-space tilt axis (-dy, dx) becomes (dx, dy) in the image's own coordinates.
+function tiltHandlers() {
+  const set = (el, axis, deg, moving) => {
+    el.style.setProperty('--tilt-axis', axis)
+    el.style.setProperty('--tilt', `${deg}deg`)
+    el.classList.toggle('is-tilting', moving)
+  }
+  return {
+    onPointerMove: (e) => {
+      if (e.pointerType !== 'mouse') return
+      const r = e.currentTarget.getBoundingClientRect()
+      const dx = ((e.clientX - r.left) / r.width - 0.5) * 2
+      const dy = ((e.clientY - r.top) / r.height - 0.5) * 2
+      const mag = Math.min(1, Math.hypot(dx, dy))
+      if (mag < 0.01) return
+      set(e.currentTarget, `${dx.toFixed(3)} ${dy.toFixed(3)} 0`, (mag * 14).toFixed(2), true)
+    },
+    onPointerLeave: (e) => set(e.currentTarget, '0 0 1', 0, false),
+  }
+}
+
 function Hub() {
   const ref = useRef(null)
   const [scale, setScale] = useState(1)
@@ -54,7 +76,7 @@ function Hub() {
             {l.text}
           </div>
         ))}
-        <div className="abs" style={{ left: '40.85%', width: 151, height: 151, top: 'calc(50% - 12.5px)', transform: 'translateY(-50%) rotate(90deg)' }}>
+        <div className="abs" {...tiltHandlers()} style={{ left: '40.85%', width: 151, height: 151, top: 'calc(50% - 12.5px)', transform: 'translateY(-50%) rotate(90deg)' }}>
           <img alt="" src={asset('workspace-icon')} className="abs" style={{ left: '-16.16%', top: '-16.16%', width: '132.32%', height: '132.32%', maxWidth: 'none' }} />
         </div>
       </div>

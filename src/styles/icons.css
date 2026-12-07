@@ -1,0 +1,136 @@
+/* ADSYNC onboarding icon motion.
+   Only the icons that already exist in the onboarding flow are touched; nothing here changes
+   size, position or layout. Animations use transform / opacity / filter (plus the individual
+   `scale`, `rotate`, `translate` properties so they compose with the existing keyframes),
+   and everything sits inside prefers-reduced-motion: no-preference. */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --ic-ease: cubic-bezier(.22, 1, .36, 1);
+    --ic-spring: cubic-bezier(.34, 1.45, .64, 1);
+  }
+
+  /* ---------- Workspace icon (welcome hub tile) ---------- */
+  /* scale-in on load (replaces the plain fade), pointer-driven 3D tilt, light sweep on hover */
+  .hub > .abs { perspective: 700px; }
+  .hub > .abs.m-hub-in { animation: m-hub-in 1s var(--ic-spring) both; animation-delay: var(--d, 0ms); }
+  @keyframes m-hub-in {
+    from { opacity: 0; scale: .72; filter: blur(6px); }
+    55% { filter: blur(0); }
+    to { opacity: 1; scale: 1; }
+  }
+  .hub > .abs > img {
+    rotate: var(--tilt-axis, 0 0 1) var(--tilt, 0deg);
+    scale: var(--tilt-scale, 1);
+    transition: rotate .5s var(--ic-ease), scale .5s var(--ic-ease), filter .5s var(--ic-ease);
+  }
+  .hub > .abs.is-tilting > img { transition-duration: .12s, .5s, .5s; }
+  .hub > .abs::after {
+    content: ''; position: absolute; inset: 3%; border-radius: 31%; pointer-events: none;
+    background: linear-gradient(115deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .55) 50%, rgba(255, 255, 255, 0) 62%) no-repeat;
+    background-size: 260% 100%; background-position: 140% 0; opacity: 0;
+    mix-blend-mode: soft-light;
+  }
+  @media (hover: hover) {
+    .hub > .abs:hover > img { --tilt-scale: 1.04; filter: drop-shadow(0 18px 34px rgba(143, 139, 246, .35)); }
+    .hub > .abs:hover::after { animation: ic-sweep 1.1s var(--ic-ease) both; }
+  }
+  .hub > .abs:active > img { --tilt-scale: .97; transition-duration: .12s; }
+  @keyframes ic-sweep { from { opacity: 1; background-position: 140% 0; } to { opacity: 1; background-position: -40% 0; } }
+
+  /* ---------- Preferences: accordion chevrons turn instead of swapping ---------- */
+  .accordion img { transition: scale .3s var(--ic-ease); }
+  .accordion[aria-expanded="true"] .acc-chev { animation: ic-chev-open .45s var(--ic-spring) both; }
+  .accordion[aria-expanded="false"] .acc-chev { animation: ic-chev-close .45s var(--ic-spring) both; }
+  @keyframes ic-chev-open { from { rotate: -90deg; } }
+  @keyframes ic-chev-close { from { rotate: 90deg; } }
+  .accordion:hover img { scale: 1.12; }
+  .accordion:active img { scale: .9; transition-duration: .08s; }
+
+  /* toggle icons: soft glow on hover, knob already squishes (motion.css) */
+  .switch img { transition: filter .3s var(--ic-ease), scale .3s var(--ic-ease); }
+  @media (hover: hover) {
+    .switch:hover img { scale: 1.05; filter: drop-shadow(0 4px 10px rgba(143, 139, 246, .35)); }
+  }
+
+  /* ---------- Preferences sparkle ("Smart defaults applied") ---------- */
+  .defaults-note { position: relative; }
+  .defaults-note > img {
+    animation: ic-pop .7s var(--ic-spring) .35s both, ic-twinkle 5s ease-in-out 1.2s infinite;
+    transition: scale .4s var(--ic-ease), filter .4s var(--ic-ease);
+  }
+  /* a few tiny sparks around the star, only on hover */
+  .defaults-note::after {
+    content: ''; position: absolute; left: 27px; top: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%;
+    background: #faa4ff; pointer-events: none; opacity: 0; scale: .4;
+    box-shadow: -13px -12px 0 -.5px #8f8bf6, 14px -11px 0 0 #6e99ff, 12px 13px 0 -.5px #faa4ff, -12px 12px 0 -1px #8f8bf6;
+    transition: opacity .3s ease, scale .45s var(--ic-spring);
+  }
+  @media (hover: hover) {
+    .defaults-note:hover > img { scale: 1.12; filter: drop-shadow(0 0 6px rgba(143, 139, 246, .55)); }
+    .defaults-note:hover::after { opacity: 1; scale: 1; animation: ic-sparks 1.6s ease-in-out .3s infinite alternate; }
+  }
+  @keyframes ic-pop { from { opacity: 0; scale: .4; rotate: -40deg; } }
+  @keyframes ic-twinkle { 0%, 70%, 100% { rotate: 0deg; } 80% { rotate: 14deg; } 90% { rotate: -6deg; } }
+  @keyframes ic-sparks { to { opacity: .45; scale: 1.15; } }
+
+  /* ---------- Team: avatars ---------- */
+  .invite-list .avatar {
+    animation: ic-avatar .6s var(--ic-spring) both;
+    animation-delay: calc(120ms + var(--av, 0) * 70ms);
+    transition: translate .35s var(--ic-ease), rotate .35s var(--ic-ease), box-shadow .35s var(--ic-ease);
+  }
+  .invite-list li:nth-child(2) .avatar { --av: 1; }
+  .invite-list li:nth-child(3) .avatar { --av: 2; }
+  .invite-list li:nth-child(4) .avatar { --av: 3; }
+  .invite-list li:nth-child(n + 5) .avatar { --av: 4; }
+  @media (hover: hover) {
+    .invite-list li:hover .avatar { translate: 0 -2px; rotate: -6deg; box-shadow: 0 6px 14px -6px rgba(143, 139, 246, .7); }
+  }
+  @keyframes ic-avatar {
+    from { opacity: 0; scale: .3; translate: 0 6px; }
+    60% { opacity: 1; scale: 1.08; translate: 0 -1px; }
+    to { scale: 1; translate: 0 0; }
+  }
+
+  /* ---------- Review & Launch: the success check ---------- */
+  .status:not(.status--warn) { position: relative; }
+  .status:not(.status--warn) > img { animation: ic-draw .6s var(--ic-ease) .35s both, ic-pulse .6s var(--ic-ease) .95s; }
+  /* a soft ring that expands once from the check */
+  .status:not(.status--warn)::before {
+    content: ''; position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%;
+    border: 1.5px solid rgba(27, 127, 92, .45); box-shadow: 0 0 10px rgba(76, 175, 142, .4);
+    pointer-events: none; opacity: 0;
+    animation: ic-ring 1.1s cubic-bezier(.2, .7, .3, 1) .9s both;
+  }
+  @media (hover: hover) {
+    .status:not(.status--warn):hover::before { animation: ic-ring-hover 1s cubic-bezier(.2, .7, .3, 1) both; }
+  }
+  @keyframes ic-draw { from { opacity: 0; clip-path: inset(0 100% 0 0); scale: .7; } 40% { opacity: 1; } to { opacity: 1; clip-path: inset(0 0 0 0); scale: 1; } }
+  @keyframes ic-pulse { 45% { scale: 1.25; filter: drop-shadow(0 0 4px rgba(76, 175, 142, .7)); } }
+  @keyframes ic-ring { from { opacity: .9; scale: .8; } to { opacity: 0; scale: 2.6; } }
+  @keyframes ic-ring-hover { from { opacity: .7; scale: .9; } to { opacity: 0; scale: 2.3; } }
+
+  /* the Ready badge (completion) already has its spring, wave and burst in motion.css;
+     the check gets a gentle response on hover and press */
+  .badge__check img { transition: scale .4s var(--ic-spring); }
+  @media (hover: hover) {
+    .badge:hover .badge__check img { scale: 1.1; }
+  }
+
+  /* ---------- Ready: next-step icons ---------- */
+  .next-step__icon img { animation: ic-pop .6s var(--ic-spring) both; animation-delay: calc(700ms + var(--ni, 0) * 90ms); transition: scale .35s var(--ic-spring), rotate .35s var(--ic-ease); }
+  .next-step:nth-child(2) .next-step__icon img { --ni: 1; }
+  .next-step:nth-child(3) .next-step__icon img { --ni: 2; }
+  @media (hover: hover) {
+    .next-step:hover .next-step__icon img { scale: 1.1; }
+    .next-step:nth-child(3):hover .next-step__icon img { rotate: 0deg; animation: ic-wave .7s var(--ic-ease); }
+  }
+  .next-step:active .next-step__icon img { scale: .88; transition-duration: .08s; }
+  @keyframes ic-wave { 30% { rotate: -10deg; } 65% { rotate: 6deg; } }
+
+  /* ---------- Arrows on Back ---------- */
+  .btn--back img { transition: translate .35s var(--ic-ease); }
+  @media (hover: hover) { .btn--back:hover img { translate: -3px 0; } }
+  .btn--back:active img { translate: -5px 0; transition-duration: .1s; }
+}

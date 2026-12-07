@@ -1,14 +1,18 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import OnboardingCard from '../components/OnboardingCard.jsx'
 import { BackButton, Select, ToggleRow, asset } from '../components/ui.jsx'
 import { ASSIGNMENT, DASH_VIEWS, DIGEST } from '../data.js'
 
 function Section({ title, open, onToggle, children }) {
   const id = `acc-${title.replace(/\s+/g, '-').toLowerCase()}`
+  // The chevron turns only after this section has opened or closed, never on page load.
+  const last = useRef(open)
+  const turned = useRef(false)
+  if (last.current !== open) { last.current = open; turned.current = true }
   return (
     <>
       <button type="button" className="accordion" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-        <img alt="" src={asset(open ? 'icon-chevron-down' : 'icon-chevron-right')} width="18" height="18" />
+        <img key={String(open)} className={turned.current ? 'acc-chev' : undefined} alt="" src={asset(open ? 'icon-chevron-down' : 'icon-chevron-right')} width="18" height="18" />
         {title}
       </button>
       {open && <div className="acc-body" id={id}>{children}</div>}

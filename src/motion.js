@@ -72,7 +72,7 @@ export function playEntrance(root, { wholeScene = false } = {}) {
   t += support.length ? 60 + support.length * 70 : 0
   root.querySelectorAll('.connector').forEach((el, i) => animate(el, 'm-fade', 220 + i * 60))
   root.querySelectorAll('.hub-label').forEach((el, i) => animate(el, 'm-label', 360 + i * 70))
-  animate(root.querySelector('.hub > .abs'), 'm-fade', 160)
+  animate(root.querySelector('.hub > .abs'), 'm-hub-in', 160)
   animate(root.querySelector('.confetti'), 'm-confetti', 420)
 
   // 4. navigation
