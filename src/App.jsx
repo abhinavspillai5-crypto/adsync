@@ -10,7 +10,7 @@ import Ready from './screens/Ready.jsx'
 import Dashboard from './screens/Dashboard.jsx'
 import Ambient from './components/Ambient.jsx'
 import { initialData } from './data.js'
-import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_SWAP, HANDOFF_SWEEP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
+import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_IRIS, HANDOFF_SWAP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
 // Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
 const ORDER = ['welcome', 'account', 'workspace', 'preferences', 'team', 'review', 'ready']
@@ -48,9 +48,11 @@ export default function App() {
   const leaveTimer = useRef()
   const sceneSwap = useRef(false)
 
-  // Ready → dashboard handoff: press (0–300ms), exit (300–700ms), sweep (700ms→),
-  // the dashboard mounts under the light at HANDOFF_SWAP and reveals itself by ~2s.
+  // Ready → dashboard handoff: press (0–300ms), exit (300ms→), an iris opens from the button
+  // (HANDOFF_IRIS), the dashboard mounts under it (HANDOFF_SWAP), the iris dissolves and the
+  // dashboard's staged entrance plays (HANDOFF_END removes the overlay).
   const [handoff, setHandoff] = useState(null)
+  const [iris, setIris] = useState(null) // { x, y, r }: the button centre and the radius that covers the screen
   const handoffBusy = useRef(false)
   const handoffTimers = useRef([])
   const [dashEntering, setDashEntering] = useState(() => readHash() === DASH && motionAllowed())
@@ -84,14 +86,21 @@ export default function App() {
     return () => window.removeEventListener('hashchange', on)
   }, [go])
 
-  const enterDashboard = useCallback(() => {
+  const enterDashboard = useCallback((e) => {
     if (handoffBusy.current || routeRef.current !== 'ready') return // one handoff at a time
     if (!motionAllowed()) { swap(DASH); return }
     handoffBusy.current = true
+    const btn = e?.currentTarget ?? document.querySelector('.btn-go')
+    const box = btn?.getBoundingClientRect()
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const x = box ? box.left + box.width / 2 : vw / 2
+    const y = box ? box.top + box.height / 2 : vh / 2
+    setIris({ x, y, r: Math.ceil(Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y))) + 40 })
     const at = (ms, fn) => handoffTimers.current.push(setTimeout(fn, ms))
     setHandoff('press')
     at(HANDOFF_EXIT, () => setHandoff('exit'))
-    at(HANDOFF_SWEEP, () => setHandoff('sweep'))
+    at(HANDOFF_IRIS, () => setHandoff('iris'))
     at(HANDOFF_SWAP, () => { setDashEntering(true); swap(DASH); setHandoff('reveal') })
     at(HANDOFF_END, () => { setHandoff(null); handoffBusy.current = false })
   }, [swap])
@@ -170,10 +179,13 @@ export default function App() {
     <>
       {route !== 'splash' && route !== DASH && <Ambient />}
       {screen}
-      {(handoff === 'sweep' || handoff === 'reveal') && (
-        <div className={`handoff handoff--${handoff}`} aria-hidden="true">
+      {(handoff === 'iris' || handoff === 'reveal') && iris && (
+        <div
+          className={`handoff handoff--${handoff}`} aria-hidden="true"
+          style={{ '--ix': `${iris.x}px`, '--iy': `${iris.y}px`, '--ir': `${iris.r}px` }}
+        >
           <span className="handoff__glass" />
-          <span className="handoff__sweep" />
+          <span className="handoff__ring" />
         </div>
       )}
       {confirmReset && (

@@ -4,12 +4,12 @@
 
 export const LEAVE_MS = 240
 
-// Ready → dashboard handoff timeline (ms from the click). The CSS in motion.css and
-// dashboard-motion.css is timed to match.
-export const HANDOFF_EXIT = 300 // button pressed; content starts to leave
-export const HANDOFF_SWEEP = 700 // pastel light sweeps across, white glass layer rises
-export const HANDOFF_SWAP = 960 // dashboard mounts under the light
-export const HANDOFF_END = 2100 // dashboard entrance finished; overlay removed
+// Ready → dashboard handoff timeline (ms from the click). The CSS in motion.css (section 9)
+// and dashboard.css (staged entrance) is timed to match.
+export const HANDOFF_EXIT = 300 // button pressed; Ready content starts to leave
+export const HANDOFF_IRIS = 480 // a pastel iris opens from the button and fills the screen (560ms)
+export const HANDOFF_SWAP = 1060 // screen covered: the dashboard mounts under the iris
+export const HANDOFF_END = 2600 // entrance done (DASH_ENTER_MS after the swap); overlay (invisible since ~1.5s) removed
 
 export const motionAllowed = () =>
   typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches

@@ -221,11 +221,17 @@
   .dash--enter {
     --dz-ease: cubic-bezier(.22, 1, .36, 1);
   }
-  .dash--enter :is(.dz-frame, .dash-side, .dash-brand, .dash-topbar, .dz--hero, .dz--heroglow, .dz-kpi,
+  /* :where() keeps this base rule at one class of specificity, so the per-element animations
+     below (sidebar from the left, top bar down, hero scale, headings fade) actually apply */
+  .dash--enter :where(.dz-frame, .dash-side, .dash-brand, .dash-topbar, .dz--hero, .dz--heroglow, .dz-kpi,
     .dz--h-campaigns, .dz--campaigns .dz-card, .dz--h-tasks, .dz--tasks, .dz--h-assets, .dz--banner, .dz--assets .dz-card,
     .dz--h-schedule, .dz--schedule, .dz--h-workload, .dz--workload) {
-    animation: dz-up .5s var(--dz-ease) var(--dz-d, 0ms) backwards;
+    animation: dz-up .5s var(--dz-ease) calc(var(--dz-base, 0ms) + var(--dz-d, 0ms)) backwards;
   }
+  /* Arriving from the Ready handoff (motion.css §9): the stagger waits for the iris to start
+     clearing, and the frame settles down from a slight zoom, continuing the camera push-in. */
+  body[data-handoff='reveal'] .dash--enter { --dz-base: 140ms; }
+  body[data-handoff='reveal'] .dash--enter .dz-frame { animation-name: dz-settle; animation-duration: .7s; }
   .dash--enter .dz-frame { animation-name: dz-frame; animation-duration: .55s; --dz-d: 0ms; }
   .dash--enter :is(.dash-side, .dash-brand) { animation-name: dz-left; animation-duration: .6s; --dz-d: 70ms; }
   .dash--enter .dash-topbar { animation-name: dz-down; --dz-d: 140ms; }
@@ -249,6 +255,7 @@
   .dash--enter .dz--assets .dz-card { --dz-d: 690ms; }
 
   @keyframes dz-frame { from { opacity: 0; scale: .985; } }
+  @keyframes dz-settle { from { opacity: 0; scale: 1.035; } }
   @keyframes dz-left { from { opacity: 0; translate: -32px 0; } }
   @keyframes dz-down { from { opacity: 0; translate: 0 -8px; } }
   @keyframes dz-scale { from { opacity: 0; scale: .965; } }

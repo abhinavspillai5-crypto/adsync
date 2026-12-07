@@ -37,7 +37,7 @@ const CAL_VIEW = { month: 'Month', week: 'Week', day: 'Day' }
 
 const FRAME_W = 1127
 
-export const DASH_ENTER_MS = 1300 // staged entrance length (styles/dashboard.css)
+export const DASH_ENTER_MS = 1500 // staged entrance length incl. the handoff offset (styles/dashboard.css)
 
 const readSub = () => {
   const [, page = '', id = ''] = window.location.hash.slice(1).split('/')

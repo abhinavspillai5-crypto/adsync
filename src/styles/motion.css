@@ -289,38 +289,45 @@
   @keyframes m-nudge { 0%, 55%, 100% { transform: none; } 25% { transform: translateX(4px); } }
 
   /* ---------- 9. Ready → dashboard handoff (timeline in motion.js) ---------- */
-  /* 300–700ms: the check pulses, cards rise away in turn, words fade, particles go */
-  body[data-handoff='exit'] .badge__wave, body[data-handoff='sweep'] .badge__wave { animation: m-wave-2 .7s cubic-bezier(.2, .7, .3, 1) both; }
-  body[data-handoff='exit'] .badge__check, body[data-handoff='sweep'] .badge__check { animation: m-check-pulse .5s var(--m-ease) both; }
-  body:is([data-handoff='exit'], [data-handoff='sweep']) .next-step { animation: m-away .36s cubic-bezier(.3, 0, .2, 1) forwards; pointer-events: none; }
-  body:is([data-handoff='exit'], [data-handoff='sweep']) .next-step:nth-child(2) { animation-delay: 60ms; }
-  body:is([data-handoff='exit'], [data-handoff='sweep']) .next-step:nth-child(3) { animation-delay: 120ms; }
-  body:is([data-handoff='exit'], [data-handoff='sweep']) :is(.ready h1, .ready > p) { animation: m-fade-out .34s ease 40ms forwards; }
-  body:is([data-handoff='exit'], [data-handoff='sweep']) :is(.floater, .burst, .confetti, .ambient, .ready__actions .link-btn) { animation: m-fade-out .3s ease forwards; }
-  /* 700ms→: a subtle zoom as the light arrives */
-  body[data-handoff='sweep'] .card { animation: m-card-zoom .45s cubic-bezier(.4, 0, .2, 1) forwards; }
+  /* 300ms→: the check pulses, cards rise away in turn, words fade, particles go */
+  body:is([data-handoff='exit'], [data-handoff='iris']) .badge__wave { animation: m-wave-2 .7s cubic-bezier(.2, .7, .3, 1) both; }
+  body:is([data-handoff='exit'], [data-handoff='iris']) .badge__check { animation: m-check-pulse .5s var(--m-ease) both; }
+  body:is([data-handoff='exit'], [data-handoff='iris']) .next-step { animation: m-away .36s cubic-bezier(.3, 0, .2, 1) forwards; pointer-events: none; }
+  body:is([data-handoff='exit'], [data-handoff='iris']) .next-step:nth-child(2) { animation-delay: 60ms; }
+  body:is([data-handoff='exit'], [data-handoff='iris']) .next-step:nth-child(3) { animation-delay: 120ms; }
+  body:is([data-handoff='exit'], [data-handoff='iris']) :is(.ready h1, .ready > p) { animation: m-fade-out .34s ease 40ms forwards; }
+  body:is([data-handoff='exit'], [data-handoff='iris']) :is(.floater, .burst, .confetti, .ambient, .ready__actions .link-btn) { animation: m-fade-out .3s ease forwards; }
+  /* 480ms→: the camera pushes in on the card while the iris opens over it */
+  body[data-handoff='iris'] .card { animation: m-card-zoom .6s cubic-bezier(.5, 0, .3, 1) forwards; }
   @keyframes m-check-pulse { 40% { transform: scale(1.12); box-shadow: 0 0 0 10px rgba(143, 139, 246, .18), 0 8px 30px rgba(143, 140, 245, .7); } }
   @keyframes m-away { to { opacity: 0; transform: translateY(-18px) scale(.98); } }
   @keyframes m-fade-out { to { opacity: 0; } }
-  @keyframes m-card-zoom { to { transform: scale(1.035); opacity: .4; } }
+  @keyframes m-card-zoom { to { transform: scale(1.05); filter: blur(2px); } }
 
-  .handoff__glass { animation: m-glass-in .26s ease-out both; }
-  .handoff--reveal .handoff__glass { animation: m-glass-out .42s cubic-bezier(.4, 0, .2, 1) .04s both; }
-  .handoff__sweep { animation: m-sweep 1.05s cubic-bezier(.45, 0, .2, 1) both; }
-  @keyframes m-glass-in { from { opacity: 0; } }
-  @keyframes m-glass-out { to { opacity: 0; } }
-  @keyframes m-sweep { from { transform: translateX(-100%) skewX(-14deg); } to { transform: translateX(260%) skewX(-14deg); } }
+  /* the iris: white glass clipped to a circle that grows from the button, with a pastel rim */
+  .handoff__glass { animation: m-iris .56s cubic-bezier(.65, 0, .3, 1) both; }
+  .handoff__ring { animation: m-iris-ring .56s cubic-bezier(.65, 0, .3, 1) both; }
+  /* 1060ms→: the dashboard is underneath; the iris dissolves and lifts away */
+  .handoff--reveal .handoff__glass { animation: m-iris-out .44s cubic-bezier(.4, 0, .2, 1) both; }
+  .handoff--reveal .handoff__ring { animation: m-fade-out .2s ease-out both; }
+  @keyframes m-iris { from { clip-path: circle(0 at var(--ix) var(--iy)); } to { clip-path: circle(var(--ir) at var(--ix) var(--iy)); } }
+  @keyframes m-iris-ring { from { transform: scale(0); opacity: 1; } 85% { opacity: 1; } to { transform: scale(1); opacity: 0; } }
+  @keyframes m-iris-out { from { opacity: 1; } to { opacity: 0; transform: scale(1.04); } }
 }
 
-/* The handoff overlay only renders when motion is allowed; it blocks clicks while the light is up. */
+/* The handoff overlay only renders when motion is allowed; it blocks clicks while the iris is up.
+   --ix / --iy / --ir (set in App.jsx): the button centre and a radius that covers the viewport. */
 .handoff { position: fixed; inset: 0; z-index: 100; overflow: hidden; pointer-events: auto; }
 .handoff--reveal { pointer-events: none; }
 .handoff__glass {
   position: absolute; inset: 0;
-  background: radial-gradient(120% 90% at 50% 38%, rgba(255, 255, 255, .97), rgba(252, 250, 255, .93) 60%, rgba(246, 243, 255, .9));
+  background:
+    radial-gradient(circle at var(--ix, 50%) var(--iy, 50%), rgba(255, 255, 255, .98), rgba(252, 250, 255, .96) 45%, rgba(244, 240, 255, .94)),
+    #fff;
 }
-.handoff__sweep {
-  position: absolute; top: -20%; left: 0; width: 60%; height: 140%;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(250, 164, 255, .42) 28%, rgba(143, 139, 246, .38) 50%, rgba(110, 153, 255, .32) 70%, rgba(255, 255, 255, 0));
-  filter: blur(28px); will-change: transform;
+.handoff__ring {
+  position: absolute; left: calc(var(--ix, 50vw) - var(--ir, 100vmax)); top: calc(var(--iy, 50vh) - var(--ir, 100vmax));
+  width: calc(var(--ir, 100vmax) * 2); height: calc(var(--ir, 100vmax) * 2); border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0) 90%, rgba(250, 164, 255, .55) 95%, rgba(143, 139, 246, .5) 97.5%, rgba(110, 153, 255, 0) 100%);
+  filter: blur(6px); will-change: transform; pointer-events: none;
 }
