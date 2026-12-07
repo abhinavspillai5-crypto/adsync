@@ -23,7 +23,7 @@ export default function StepReview({ data, go, onBack, onLaunch, onStartOver }) 
 
   return (
     <OnboardingCard
-      step={5} label="Review & Launch" ink onStartOver={onStartOver}
+      step={5} data={data} label="Review & Launch" ink onStartOver={onStartOver}
       title="Your workspace is almost ready!" sub="Review your setup. You can change anything later in Settings."
       panel={
         <>
@@ -37,7 +37,7 @@ export default function StepReview({ data, go, onBack, onLaunch, onStartOver }) 
           )}
           <Summary
             title="Account" onEdit={() => go('account')}
-            text={[a.name || 'Name missing', a.email || 'email missing', a.role || 'role missing'].join(' · ')}
+            text={[a.name || 'Name missing', a.email || 'email missing', a.role || 'role missing', a.provider && `via ${a.provider === 'google' ? 'Google' : 'Apple'}`].filter(Boolean).join(' · ')}
           />
           <Summary
             title="Workspace" onEdit={() => go('workspace')}

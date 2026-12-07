@@ -28,7 +28,7 @@ export default function StepPreferences({ data, set, onBack, onNext, onStartOver
 
   return (
     <OnboardingCard
-      step={3} label="Preferences" onStartOver={onStartOver} panelTight
+      step={3} data={data} label="Preferences" onStartOver={onStartOver} panelTight
       title="Make ADSYNC work your way."
       sub="Choose how your agency manages everyday operations. Defaults are ready – tweak only what you need."
       panel={
