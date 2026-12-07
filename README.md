@@ -133,3 +133,20 @@ The "request access" screen came from Vercel, not from the app. Under **Project 
 To make the demo public, set Vercel Authentication to **Only Preview Deployments** (this is now set), or turn it off. Production URLs then load for anyone, while preview builds stay private to the team. *Password Protection* and *Trusted IPs* must stay off for production. Changing application code cannot remove this restriction.
 
 To deploy: push to `main`, and Vercel builds and promotes it to production. You can also run `vercel --prod` from the repo root.
+
+## Google & Apple sign-in
+The Account step has **Continue with Google** and **Continue with Apple**. ADSYNC has no auth backend yet, so these use each provider's own browser SDK (popup flow, `src/auth/social.js`).
+- **Not configured:** the buttons stay visible but say so when clicked, and email + password sign-up is used instead.
+- **Configured:** a successful sign-in prefills name and email and replaces the password fields. The user then continues through the normal steps. Cancelled or blocked popups, failures, and an email that differs from one already typed are each handled with a clear message.
+
+Setup (copy `.env.example` to `.env.local` for development; in Vercel, add the same variables under Project → Settings → Environment Variables and redeploy):
+
+| Variable | Where it comes from |
+|---|---|
+| `VITE_GOOGLE_CLIENT_ID` | Google Cloud console → APIs & Services → Credentials → OAuth client ID (type *Web application*). Add every site origin (e.g. `https://adsync-flax.vercel.app`, `http://localhost:5173`) under **Authorized JavaScript origins**. Configure the OAuth consent screen with the `openid`, `email` and `profile` scopes. |
+| `VITE_APPLE_CLIENT_ID` | Apple Developer → Certificates, IDs & Profiles → Identifiers → a **Services ID** with *Sign in with Apple* enabled (requires a paid developer account and a primary App ID). |
+| `VITE_APPLE_REDIRECT_URI` | The **Return URL** registered on that Services ID, on the site's own domain (e.g. `https://adsync-flax.vercel.app/`). Apple also requires the domain to be verified and does not allow `localhost`. |
+
+All three are public identifiers. **No client secret belongs in the front end.** Apple's client secret (a JWT signed with your `.p8` key) and Google's client secret are only needed by a backend.
+
+Before ADSYNC creates real accounts from these sign-ins, a backend must verify the provider token. For Google, check the access token or ID token with Google. For Apple, check the `id_token` signature against Apple's public keys and confirm its `aud` matches your Services ID. Until then, the profile is used only to prefill onboarding. Tokens are never stored; the saved draft keeps only which provider was used.

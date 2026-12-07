@@ -81,22 +81,51 @@ export function BackButton({ onClick }) {
   )
 }
 
+// Eye icon for the password show / hide button (crossed out while the password is visible)
+const EyeIcon = ({ off }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+    {off && <path d="M4 4l16 16" />}
+  </svg>
+)
+
 // Labeled text input with inline validation
 export function Field({ label, optional, error, pill, children, hint, compact, ...input }) {
   const id = useId()
   const errId = `${id}-err`
+  const [shown, setShown] = useState(false) // password fields only
   return (
     <div className={`field${compact ? ' field--compact' : ''}`}>
       <label className={`label${pill ? ' label--bold' : ''}`} htmlFor={id}>
         {label}{optional && <span className="opt"> (optional)</span>}
       </label>
-      <input
-        id={id}
-        className={`input${pill ? ' input--pill' : ''}`}
-        aria-invalid={error ? 'true' : undefined}
-        aria-describedby={error ? errId : undefined}
-        {...input}
-      />
+      {input.type === 'password' ? (
+        <div className="pw-wrap">
+          <input
+            id={id}
+            className={`input${pill ? ' input--pill' : ''}`}
+            aria-invalid={error ? 'true' : undefined}
+            aria-describedby={error ? errId : undefined}
+            {...input}
+            type={shown ? 'text' : 'password'}
+          />
+          <button
+            type="button" className="pw-toggle" onClick={() => setShown((v) => !v)}
+            aria-label={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`} aria-pressed={shown} aria-controls={id}
+          >
+            <EyeIcon off={shown} />
+          </button>
+        </div>
+      ) : (
+        <input
+          id={id}
+          className={`input${pill ? ' input--pill' : ''}`}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? errId : undefined}
+          {...input}
+        />
+      )}
       {hint}
       {error && <p className="error" id={errId}>{error}</p>}
     </div>
