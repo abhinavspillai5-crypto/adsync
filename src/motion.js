@@ -49,8 +49,7 @@ export function playEntrance(root, { wholeScene = false } = {}) {
 
   let t = 70
   // 1. heading + description
-  animate(root.querySelector('.stepper'), 'm-in', 40)
-  animate(root.querySelector('.builder'), 'm-in', 60)
+  animate(root.querySelector('.progress'), 'm-in', 40)
   animate(root.querySelector('.badge'), 'm-badge', 60)
   animate(root.querySelector('#step-title'), 'm-title', t)
   const sub = root.querySelector('.intro p, .welcome__content p, .ready > p')
