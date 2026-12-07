@@ -13,7 +13,7 @@ let lastUnmount = -Infinity
 export default function Stepper({ step }) {
   const listRef = useRef(null)
   const pillRef = useRef(null)
-  const from = useRef(performance.now() - lastUnmount < 1000 ? lastStep : 0)
+  const from = useRef(null)
 
   useLayoutEffect(() => {
     const list = listRef.current
@@ -25,6 +25,9 @@ export default function Stepper({ step }) {
       pill.style.transform = `translateX(${item.offsetLeft}px)`
       return true
     }
+    // Read the previous step here, not during render: the old stepper's cleanup
+    // (which records it) runs in the same commit, just before this effect.
+    if (from.current === null) from.current = performance.now() - lastUnmount < 1000 ? lastStep : 0
     // start on the previous step, then glide to this one
     pill.style.transition = 'none'
     const moved = from.current && from.current !== step && place(from.current)
@@ -37,8 +40,12 @@ export default function Stepper({ step }) {
     const box = list.parentElement
     if (cur && box.scrollWidth > box.clientWidth) box.scrollLeft = cur.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2
 
-    const ro = new ResizeObserver(() => { pill.style.transition = 'none'; place(step); void pill.offsetWidth; pill.style.transition = '' })
+    // re-measure when the web font arrives or any step changes size
+    const snap = () => place(step) // keeps the transition, so it never cuts a glide short
+    const ro = new ResizeObserver(snap)
     ro.observe(list)
+    list.querySelectorAll('.stepper__item').forEach((el) => ro.observe(el))
+    document.fonts?.ready.then(() => { if (list.isConnected) snap() })
     lastStep = step
     return () => { ro.disconnect(); lastUnmount = performance.now() }
   }, [step])
