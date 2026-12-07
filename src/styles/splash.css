@@ -1,0 +1,117 @@
+/* Splash: Figma "onboarding splash" (1246:5662). Stage is the 1440×1024 frame, scaled to fit.
+   Keyframe percentages and easings come from the Figma motion data of each frame:
+   frame 1 = 5.2s, frame 2 = 5.6s, frame 3 = 6s. Figma easeInOut/easeIn/easeOut map to the CSS
+   keywords of the same name. Each property has its own animation so segments compose. */
+
+.splash { position: fixed; inset: 0; z-index: 2; cursor: pointer; overflow: hidden; }
+.splash__stage { position: absolute; left: 50%; top: 50%; width: 1440px; height: 1024px; transform: translate(-50%, -50%) scale(var(--fit, 1)); }
+.splash__skip { position: fixed; right: 24px; bottom: 20px; z-index: 3; background: rgba(255,255,255,.7); border: 1px solid #fff; border-radius: 999px; padding: 10px 18px; font-weight: 600; font-size: 14px; color: var(--adsync-ink); }
+.splash__stage i { display: block; position: absolute; }
+
+/* ---------- Frame 1: "splash for logo" ---------- */
+.sp1-lines { position: absolute; inset: 0; animation: sp1-lines-out 5.2s linear both; }
+.sp1-line { background: #fff; animation: sp-fade-in 5.2s both; }
+.sp1-line--top { left: -275px; top: 477px; width: 2000px; height: 1px; translate: 0 4px; animation-name: sp-fade-in, sp1-top; }
+.sp1-line--bottom { left: -280px; top: 563px; width: 2000px; height: 1px; translate: 0 -20px; animation-name: sp-fade-in, sp1-bottom; }
+.sp1-line--left { left: 674px; top: -242px; width: 1px; height: 1500px; translate: 14px 0; animation-name: sp-fade-in, sp1-left; }
+.sp1-line--right { left: 766px; top: -230px; width: 1px; height: 1500px; translate: -14px 0; animation-name: sp-fade-in, sp1-right; }
+
+.sp1-box {
+  position: absolute; left: 685px; top: 477px; width: 71.17px; height: 70.17px;
+  animation: sp-fade-in 5.2s both, sp1-box-scale 5.2s both, sp-slide-left 5.2s both;
+}
+.sp1-frag { width: 6.17px; height: 6.17px; background: #fff; animation: sp1-frag-out 5.2s both; }
+/* centre fragment: Figma 6.17px square with a .1px border and 1px radius, scaled ×9.96 into the
+   tile. Drawn at 10× and scaled down so the hairline border doesn't round up to 1px first. */
+.sp1-frag--core {
+  left: 4.235px; top: 4.235px; width: 61.7px; height: 61.7px; scale: .1;
+  border: 1px solid #fff; border-radius: 10px; background: var(--grad-tile);
+  animation: sp1-core-grow 5.2s both;
+}
+.sp1-mark {
+  position: absolute; left: 658px; top: 450px; width: 124px; height: 124px;
+  animation: sp-fade-in 5.2s both, sp1-mark-scale 5.2s both, sp-slide-left 5.2s both;
+}
+.sp1-halo {
+  position: absolute; left: 610px; top: 402px; width: 220px; height: 220px;
+  animation: sp1-halo-fade 5.2s both, sp1-halo-scale 5.2s both, sp-slide-left 5.2s both;
+}
+
+@keyframes sp-fade-in { 0% { opacity: 0; animation-timing-function: ease-in-out; } 7.69%, 100% { opacity: 1; } }
+@keyframes sp1-lines-out { 0%, 76.92% { opacity: 1; animation-timing-function: ease-in-out; } 96.15%, 100% { opacity: 0; } }
+@keyframes sp1-top { 0%, 8.13% { translate: 0 4px; animation-timing-function: ease-in-out; } 65.82%, 100% { translate: 0 -28px; } }
+@keyframes sp1-bottom { 0%, 8.13% { translate: 0 -20px; animation-timing-function: ease-in-out; } 65.82%, 100% { translate: 0 12px; } }
+@keyframes sp1-left {
+  0%, 8.13% { translate: 14px 0; animation-timing-function: ease-in-out; }
+  65.82%, 67.21% { translate: -16px 0; animation-timing-function: ease-in-out; }
+  84.52%, 100% { translate: -216px 0; }
+}
+@keyframes sp1-right {
+  0%, 8.13% { translate: -14px 0; animation-timing-function: ease-in-out; }
+  65.82%, 67.21% { translate: 16px 0; animation-timing-function: ease-in-out; }
+  84.52%, 100% { translate: -184px 0; }
+}
+@keyframes sp1-box-scale { 0%, 8.13% { scale: 1; animation-timing-function: ease-in-out; } 65.82%, 100% { scale: 2; } }
+@keyframes sp-slide-left { 0%, 67.21% { translate: 0; animation-timing-function: ease-in-out; } 84.52%, 100% { translate: -200px 0; } }
+@keyframes sp1-frag-out { 0%, 76.92% { opacity: 1; animation-timing-function: ease-in-out; } 96.15%, 100% { opacity: 0; } }
+@keyframes sp1-core-grow { 0%, 78.85% { scale: .1; animation-timing-function: ease-in-out; } 96.15%, 100% { scale: .9957576; } }
+@keyframes sp1-mark-scale {
+  0%, 9.62% { scale: .5; animation-timing-function: ease-in-out; }
+  65.38%, 78.85% { scale: 1; animation-timing-function: ease-in-out; }
+  96.15%, 100% { scale: .6; }
+}
+@keyframes sp1-halo-fade {
+  0% { opacity: .28; animation-timing-function: ease-in-out; }
+  36.54% { opacity: .52; animation-timing-function: ease-in-out; }
+  67.21%, 76.81% { opacity: .3; animation-timing-function: cubic-bezier(.5, 0, .5, 1); }
+  95.43%, 100% { opacity: 0; }
+}
+@keyframes sp1-halo-scale {
+  0% { scale: .94; animation-timing-function: ease-in-out; }
+  36.54% { scale: 1.05; animation-timing-function: ease-in-out; }
+  67.21%, 100% { scale: 1; }
+}
+
+/* ---------- Frame 2: "splash for text" (tile + wordmark) ---------- */
+.splash__tile {
+  position: absolute; left: 456px; top: 50%; width: 128px; height: 128px; margin-top: -64px;
+  animation: sp2-tile-out 5.6s linear both;
+}
+.splash__tile-bg { position: absolute; inset: 0; border-radius: 25px; border: 2px solid #fff; background: var(--grad-tile); }
+.splash__mark { position: absolute; left: 50%; top: 50%; width: 75px; height: 75px; margin: -38px 0 0 -37px; animation: sp2-mark-spin 5.6s both; }
+.splash__word {
+  position: absolute; top: 50%; transform: translateY(-50%); width: 279px;
+  font-weight: 700; font-size: 83px; line-height: 100px; color: #fff; display: flex; white-space: nowrap;
+}
+.splash__word span { display: inline-block; }
+.sp2-word { left: calc(50% - 114px); animation: sp2-word-life 5.6s both; }
+.sp2-word span { animation: sp2-char-in 1.25s cubic-bezier(.22, 1, .36, 1) both; } /* spring m1 k80 c20 */
+
+@keyframes sp2-mark-spin { 0% { rotate: 0deg; animation-timing-function: ease-in; } 21.43%, 100% { rotate: 180deg; } }
+@keyframes sp2-word-life {
+  0% { opacity: 0; animation-timing-function: cubic-bezier(.5, 0, .5, 1); }
+  10.54%, 55.36% { opacity: 1; }
+  55.36% { animation-timing-function: ease-out; }
+  70.89%, 100% { opacity: 0; }
+}
+@keyframes sp2-char-in { from { opacity: .2; scale: 1.2; filter: blur(60px); } to { opacity: 1; scale: 1; filter: blur(0); } }
+@keyframes sp2-tile-out {
+  0%, 55% { transform: translateX(0) scale(1); opacity: 1; animation-timing-function: ease-out; }
+  70.89% { transform: translateX(230px) scale(1); opacity: 1; }
+  71.43% { transform: translateX(230px) scale(1); animation-timing-function: cubic-bezier(.5, 0, .95, .6); }
+  75.89% { opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .5, .9); }
+  98.21%, 100% { transform: translateX(230px) scale(.8); opacity: 0; }
+}
+
+/* ---------- Frame 3: "splash for text" (wordmark alone) ---------- */
+.sp3-word { left: calc(50% - 140px); animation: sp3-word-fade 6s both, sp3-word-scale 6s both; }
+.sp3-word span { animation: sp3-char-in .42s cubic-bezier(.42, 0, 1, 1) both; }
+
+@keyframes sp3-char-in { from { opacity: 0; scale: 2; filter: blur(50px); } to { opacity: 1; scale: 1; filter: blur(0); } }
+@keyframes sp3-word-fade { 0%, 47.23% { opacity: 1; animation-timing-function: cubic-bezier(.6, 0, .5, .9); } 67.52%, 100% { opacity: 0; } }
+@keyframes sp3-word-scale { 0%, 43.25% { scale: 1; animation-timing-function: cubic-bezier(.5, 0, .95, .6); } 67.6%, 100% { scale: .8; } }
+
+/* Reduced motion: the splash shows frame 2 at rest (see Splash.jsx) with no animation. */
+@media (prefers-reduced-motion: reduce) {
+  .splash *, .splash *::before, .splash *::after { animation: none !important; }
+}

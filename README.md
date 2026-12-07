@@ -32,7 +32,7 @@ src/App.jsx             hash routing, draft saved to localStorage (never passwor
 4. Build the shared shell: a scaled 1440×1024 backdrop, the card with header and Start over, progress, the form panel and the action bar.
 
 ### Release 1: splash + onboarding (done, this build)
-5. Splash: the 5.6s timeline from the Figma motion data. It can be skipped by click, key press or the Skip button, and is shortened under reduced motion.
+5. Splash: Figma "onboarding splash" (node 1246:5662), three frames played in order with their Figma motion timelines (logo assembles 5.2s, tile + wordmark 5.6s, wordmark alone 4.1s), then Welcome. It can be skipped by click, key press or the Skip button. Under reduced motion it shows the tile + wordmark frame still for about a second.
 6. Welcome (onboarding 1): the connected-workspace hub, with Get Started and Sign In.
 7. Steps 1–5:
    - Account: inline validation, a password strength meter and the job role.
