@@ -119,7 +119,7 @@
   }
 
   /* ---------- Ready: next-step icons ---------- */
-  .next-step__icon img { animation: ic-pop .6s var(--ic-spring) both; animation-delay: calc(700ms + var(--ni, 0) * 90ms); transition: scale .35s var(--ic-spring), rotate .35s var(--ic-ease); }
+  .next-step__icon img { animation: ic-pop .6s var(--ic-spring) both; animation-delay: calc(760ms + var(--ni, 0) * 70ms); /* 200ms after its card starts (motion.js) */ transition: scale .35s var(--ic-spring), rotate .35s var(--ic-ease); }
   .next-step:nth-child(2) .next-step__icon img { --ni: 1; }
   .next-step:nth-child(3) .next-step__icon img { --ni: 2; }
   @media (hover: hover) {

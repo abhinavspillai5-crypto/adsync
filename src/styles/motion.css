@@ -10,6 +10,15 @@
     --m-ease: cubic-bezier(.22, 1, .36, 1);
     --m-glow: 0 8px 24px -8px rgba(143, 139, 246, .55);
     --m-glow-strong: 0 0 0 3px rgba(143, 139, 246, .16), 0 10px 26px -8px rgba(143, 139, 246, .6);
+    /* springs (Ready screen); cubic-bezier fallbacks for engines without linear() */
+    --m-spring-soft: cubic-bezier(.34, 1.4, .64, 1); /* k220 c19: ~7% overshoot, settles in 630ms */
+    --m-spring-pop: cubic-bezier(.3, 1.8, .55, 1); /* k300 c16: ~19% overshoot, settles in 700ms */
+  }
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root {
+      --m-spring-soft: linear(0, 0.026, 0.09, 0.183, 0.291, 0.401, 0.514, 0.621, 0.715, 0.8, 0.871, 0.931, 0.979, 1.014, 1.04, 1.058, 1.067, 1.072, 1.071, 1.068, 1.062, 1.054, 1.047, 1.038, 1.03, 1.023, 1.017, 1.011, 1.007, 1.003, 1.0, 0.998, 0.996, 0.995, 0.995, 0.995, 0.995, 0.995, 0.996, 0.996, 1);
+      --m-spring-pop: linear(0, 0.043, 0.148, 0.297, 0.465, 0.635, 0.788, 0.925, 1.033, 1.113, 1.163, 1.189, 1.193, 1.182, 1.159, 1.129, 1.095, 1.064, 1.034, 1.009, 0.99, 0.976, 0.967, 0.963, 0.963, 0.966, 0.971, 0.977, 0.983, 0.989, 0.995, 0.999, 1.003, 1.005, 1.007, 1.007, 1.007, 1.006, 1.005, 1.004, 1);
+    }
   }
   body { --dir: 1; }
   body[data-dir="-1"] { --dir: -1; }
@@ -154,43 +163,59 @@
 
   /* ---------- 7. Completion ---------- */
   .badge.pop { animation: none; }
-  .badge.m-badge { animation: m-badge .9s cubic-bezier(.34, 1.4, .64, 1) both; animation-delay: var(--d, 0ms); }
-  @keyframes m-badge { from { opacity: 0; transform: scale(.6); filter: blur(6px); } 60% { filter: blur(0); } }
+  /* Ready timeline (ms from mount): badge 60 → inner ring 200 → check circle 260 → tick 420 →
+     landing 520 (wave, particles, confetti, glow bloom) → title 380, text 500, cards 560–700,
+     card icons 760–900, actions 770 → CTA sheen 1500. Headings follow the celebration. */
+  .badge.m-badge { animation: m-badge .65s var(--m-spring-soft) both, m-unblur .4s ease-out both; animation-delay: var(--d, 0ms); }
+  @keyframes m-badge { from { transform: scale(.6); } }
+  @keyframes m-unblur { from { opacity: 0; filter: blur(6px); } }
   .badge { isolation: isolate; }
   .badge::before {
     content: ''; position: absolute; inset: -60px; z-index: -1; border-radius: 50%;
     background: radial-gradient(closest-side, rgba(143, 139, 246, .32), rgba(250, 164, 255, .14) 55%, rgba(250, 164, 255, 0));
-    animation: m-breathe 3.6s ease-in-out .8s infinite alternate;
+    /* blooms when the check lands, then settles into the breathing loop (no jump at the hand-off) */
+    animation: m-glow-bloom .9s var(--m-ease) .5s both, m-breathe 3.6s ease-in-out 1.4s infinite alternate;
   }
+  @keyframes m-glow-bloom { from { opacity: 0; transform: scale(.5); } 40% { opacity: 1; transform: scale(1.14); } to { opacity: .55; transform: scale(.94); } }
   .badge > img:first-child { animation: m-spin 28s linear infinite; }
-  .badge > img:nth-child(2) { animation: m-ring .9s var(--m-ease) .35s both; }
-  .badge__check { animation: m-check-glow 3.6s ease-in-out 1s infinite alternate; }
-  .badge__check img { animation: m-check .55s var(--m-ease) .55s both; }
+  .badge > img:nth-child(2) { animation: m-ring .65s var(--m-spring-soft) .2s both; }
+  .badge__check { animation: m-check-pop .7s var(--m-spring-pop) .26s both, m-check-glow 3.6s ease-in-out 1.2s infinite alternate; }
+  .badge__check img { animation: m-check .45s var(--m-ease) .42s both; }
   .ready { isolation: isolate; }
   .ready::before {
     content: ''; position: absolute; left: 50%; top: 40px; width: 760px; height: 520px; margin-left: -380px; z-index: -1;
     background: radial-gradient(closest-side, rgba(143, 139, 246, .12), rgba(143, 139, 246, 0));
     pointer-events: none; animation: m-breathe 5s ease-in-out infinite alternate;
   }
-  .m-confetti { animation: m-confetti 1.4s var(--m-ease) both; animation-delay: var(--d, 0ms); }
+  /* confetti: every piece of the Figma confetti bursts from the badge and lands on its own spot */
+  .confetti .cf {
+    transform-box: fill-box; transform-origin: center;
+    animation: m-cf 1.15s cubic-bezier(.12, .8, .3, 1) calc(520ms + var(--i, 0) * 14ms) both;
+  }
+  @keyframes m-cf {
+    from { opacity: 0; transform: translate(var(--sx, 0), var(--sy, 0)) scale(.3) rotate(var(--spin, 0deg)); }
+    10% { opacity: 1; }
+    to { opacity: 1; transform: none; }
+  }
   @keyframes m-breathe { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.06); } }
   @keyframes m-spin { to { transform: rotate(360deg); } }
   @keyframes m-ring { from { opacity: 0; transform: scale(.7); } }
+  @keyframes m-check-pop { from { transform: scale(0); } }
   @keyframes m-check { from { opacity: 0; transform: scale(.4) rotate(-12deg); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
   @keyframes m-check-glow { from { box-shadow: var(--shadow-success); } to { box-shadow: 0 6px 26px rgba(143, 140, 245, .65); } }
-  @keyframes m-confetti { from { opacity: 0; transform: translate3d(0, -16px, 0) scale(.98); } }
 
   /* ---------- 8. Ready polish ---------- */
   .badge__wave, .badge__burst, .floater { display: block; pointer-events: none; }
   .badge__wave {
     position: absolute; left: 50%; top: 50%; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%;
     border: 2px solid rgba(143, 139, 246, .55); box-shadow: 0 0 26px rgba(143, 139, 246, .35), inset 0 0 18px rgba(250, 164, 255, .25);
-    opacity: 0; animation: m-wave 1.25s cubic-bezier(.2, .7, .3, 1) .5s both;
+    opacity: 0; animation: m-wave 1.25s cubic-bezier(.2, .7, .3, 1) .52s both;
   }
   .badge__burst { position: absolute; inset: 0; z-index: 2; }
   .burst {
     position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%;
-    opacity: 0; animation: m-burst 1s cubic-bezier(.12, .8, .3, 1) calc(.55s + var(--bd, 0ms)) both;
+    opacity: 0;
+    animation: m-burst 1s cubic-bezier(.12, .8, .3, 1) calc(.52s + var(--bd, 0ms)) both, m-fall 1s cubic-bezier(.5, 0, .9, .6) calc(.52s + var(--bd, 0ms)) both;
   }
   .burst--bar { width: 4px; height: 10px; margin: -5px 0 0 -2px; border-radius: 2px; }
   .burst--violet { background: #8f8bf6; }
@@ -199,7 +224,7 @@
   .burst--orange { background: #ffb36b; }
   .floater {
     position: absolute; left: 50%; top: 50%; border-radius: 50%; z-index: -1;
-    animation: m-float-in .8s ease 1.1s both, m-float 5.5s ease-in-out infinite alternate;
+    animation: m-float-in .8s ease .9s both, m-float 5.5s ease-in-out infinite alternate;
   }
   .floater--violet { background: rgba(143, 139, 246, .7); }
   .floater--pink { background: rgba(250, 164, 255, .75); }
@@ -212,6 +237,7 @@
     14% { opacity: 1; }
     100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--r))) scale(1) rotate(160deg); }
   }
+  @keyframes m-fall { to { translate: 0 18px; } } /* a touch of gravity, in screen space */
   @keyframes m-float-in { from { opacity: 0; } }
   @keyframes m-float {
     from { transform: translate(var(--x), var(--y)); }
@@ -220,6 +246,8 @@
 
   /* action cards: lift, gradient edge, the icon light drifts, the chevron nudges */
   .next-step { will-change: transform; }
+  .next-step.m-card { animation: m-card .65s var(--m-spring-soft) both, m-fade .35s ease-out both; animation-delay: var(--d, 0ms); }
+  @keyframes m-card { from { transform: translate3d(0, 18px, 0) scale(.96); } }
   .next-step:hover { transform: translateY(-3px); }
   .next-step__icon { background-size: 220% 220%; background-position: 0% 0%; transition: background-position .6s var(--m-ease), transform .35s var(--m-ease); }
   .next-step:hover .next-step__icon { background-position: 100% 100%; transform: scale(1.06) rotate(-4deg); }
@@ -236,6 +264,15 @@
     transition: opacity .35s ease, filter .35s ease, inset .35s ease;
   }
   .btn-go:hover::before { opacity: .8; inset: -6px; }
+  /* one light pass across the pill once it has settled, to point the eye at the next step */
+  .btn-go::after {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(105deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .7) 50%, rgba(255, 255, 255, 0) 62%) no-repeat;
+    background-size: 260% 100%; background-position: 140% 0; opacity: 0;
+    animation: m-go-sheen 1.1s cubic-bezier(.45, 0, .25, 1) 1.5s both;
+  }
+  .btn-go.is-launching::after { display: none; }
+  @keyframes m-go-sheen { from { opacity: 1; background-position: 140% 0; } 90% { opacity: 1; } to { opacity: 0; background-position: -40% 0; } }
   .btn-go:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -12px rgba(143, 139, 246, .85); }
   .btn-go:active { transform: scale(.97); }
   .btn-go__arrow { animation: m-nudge 2.4s var(--m-ease) 1.6s infinite; }

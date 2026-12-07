@@ -47,7 +47,9 @@ export function playEntrance(root, { wholeScene = false } = {}) {
   animate(group, wholeScene ? 'm-scene' : 'm-group')
   if (wholeScene) animate(document.querySelector('.backdrop'), 'm-fade', 0)
 
-  let t = 70
+  // On Ready the celebration leads: the badge lands first (~520ms), then the words follow.
+  const celebrate = Boolean(root.querySelector('.ready'))
+  let t = celebrate ? 380 : 70
   // 1. heading + description
   animate(root.querySelector('.progress'), 'm-in', 40)
   animate(root.querySelector('.badge'), 'm-badge', 60)
@@ -68,12 +70,11 @@ export function playEntrance(root, { wholeScene = false } = {}) {
 
   // 3. supporting content
   const support = [...root.querySelectorAll('.next-step')]
-  support.forEach((el, i) => animate(el, 'm-in', t + 60 + i * 70))
+  support.forEach((el, i) => animate(el, celebrate ? 'm-card' : 'm-in', t + 60 + i * 70))
   t += support.length ? 60 + support.length * 70 : 0
   root.querySelectorAll('.connector').forEach((el, i) => animate(el, 'm-fade', 220 + i * 60))
   root.querySelectorAll('.hub-label').forEach((el, i) => animate(el, 'm-label', 360 + i * 70))
   animate(root.querySelector('.hub > .abs'), 'm-hub-in', 160)
-  animate(root.querySelector('.confetti'), 'm-confetti', 420)
 
   // 4. navigation
   root.querySelectorAll('.actions, .ready__actions, .welcome__actions')

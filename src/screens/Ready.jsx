@@ -1,4 +1,5 @@
 import OnboardingCard from '../components/OnboardingCard.jsx'
+import Confetti from '../components/Confetti.jsx'
 import { asset } from '../components/ui.jsx'
 
 const NEXT = [
@@ -36,7 +37,7 @@ export default function Ready({ data, onStartOver, onNextRelease, onDashboard, l
   const invited = data.team.invites.length
   return (
     <OnboardingCard onStartOver={onStartOver}>
-      <img className="confetti" alt="" aria-hidden="true" src={asset('confetti')} />
+      <Confetti />
       <div className="card__body card__body--center">
         <div className="ready">
           <div className="badge pop" aria-hidden="true">
