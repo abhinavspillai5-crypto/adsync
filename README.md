@@ -107,10 +107,10 @@ Inspired by the reference video. It only adds motion; nothing in the layout, cop
 | Time | What happens |
 | --- | --- |
 | 0–300ms | The button presses in, its glow grows and a spinner replaces the arrow |
-| 300–700ms | The check pulses, the action cards rise away in turn, and the text and particles fade |
-| 700ms → | A pastel light sweeps across under a soft white layer, with a slight zoom |
-| ~960ms | The dashboard mounts under the light |
-| ~1–2.1s | Staged reveal: frame, sidebar, top bar, hero, KPIs, campaigns, tasks, then schedule and workload |
+| 300ms → | The check pulses, the action cards rise away in turn, and the text and particles fade |
+| 480–1040ms | A pastel-rimmed white iris opens from the button and fills the screen while the Ready card pushes in |
+| 1060ms | The dashboard mounts under the iris, which dissolves over 440ms |
+| ~1.2–2.6s | Staged reveal: the frame settles from a slight zoom, then sidebar, top bar, hero, KPIs, campaigns, tasks, schedule and workload |
 
 The handoff can only start once, and the overlay blocks clicks until the reveal begins. With reduced motion the button goes straight to the dashboard.
 
