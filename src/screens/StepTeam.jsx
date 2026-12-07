@@ -49,7 +49,7 @@ export default function StepTeam({ data, set, onBack, onNext, onStartOver, toast
 
   return (
     <OnboardingCard
-      step={4} data={data} label="Invite Team" onStartOver={onStartOver}
+      step={4} label="Invite Team" onStartOver={onStartOver}
       title="Build your dream team." sub="Bring your agency team together and start collaborating."
       panel={
         <>

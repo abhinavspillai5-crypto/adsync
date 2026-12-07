@@ -43,7 +43,7 @@ function detectRegion() {
 export function initialData() {
   const r = detectRegion()
   return {
-    account: { name: '', email: '', password: '', confirm: '', role: '', provider: null },
+    account: { name: '', email: '', password: '', confirm: '', role: '' },
     workspace: { name: '', website: '', size: '', services: [], region: r.index, regionDetected: r.detected },
     prefs: {
       projectApproval: true, clientApproval: true, creativeReview: false, assignment: ASSIGNMENT[0],
@@ -72,12 +72,9 @@ export function validateAccount(a) {
   if (!a.name.trim()) e.name = 'Enter your full name.'
   if (!a.email.trim()) e.email = 'Enter your work email.'
   else if (!EMAIL_RE.test(a.email.trim())) e.email = 'Enter a valid email, like name@agency.com.'
-  // Accounts created with Google or Apple have no ADSYNC password.
-  if (!a.provider) {
-    if (a.password.length < 8 || !/\d/.test(a.password)) e.password = 'Use at least 8 characters, including a number.'
-    if (!a.confirm) e.confirm = 'Repeat your password.'
-    else if (a.confirm !== a.password) e.confirm = 'Passwords don’t match.'
-  }
+  if (a.password.length < 8 || !/\d/.test(a.password)) e.password = 'Use at least 8 characters, including a number.'
+  if (!a.confirm) e.confirm = 'Repeat your password.'
+  else if (a.confirm !== a.password) e.confirm = 'Passwords don’t match.'
   if (!a.role) e.role = 'Choose the role closest to yours.'
   return e
 }

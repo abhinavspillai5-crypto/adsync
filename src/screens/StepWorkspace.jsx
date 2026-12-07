@@ -24,7 +24,7 @@ export default function StepWorkspace({ data, set, onBack, onNext, onStartOver }
 
   return (
     <OnboardingCard
-      step={2} data={data} label="Workspace" ink onStartOver={onStartOver}
+      step={2} label="Workspace" ink onStartOver={onStartOver}
       title="Tell us about your agency." sub="Let’s personalize ADSYNC for your agency."
       panel={
         <form className="dense" noValidate onSubmit={(e) => { e.preventDefault(); submit() }}>
