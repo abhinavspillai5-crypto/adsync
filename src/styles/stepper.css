@@ -1,0 +1,71 @@
+/* Numbered onboarding stepper (replaces the segmented bar) + Medical Prompt Builder */
+.stepper {
+  grid-area: progress; overflow-x: auto; overscroll-behavior-x: contain;
+  scrollbar-width: none; padding: 6px 2px; margin: -6px -2px 0;
+  --st-yellow: #fbc02d; --st-ink: #2a1c0e; --st-mute: #6e5c47; --st-line: #dccfb8; --st-connector: #e8dfcf;
+}
+.stepper::-webkit-scrollbar { display: none; }
+.stepper__list { position: relative; display: flex; align-items: center; width: max-content; margin: 0; padding: 0; list-style: none; }
+.stepper__pill {
+  position: absolute; left: 0; top: 0; bottom: 0; z-index: 0; border-radius: var(--r-pill);
+  background: #fff; box-shadow: 0 6px 22px -8px rgba(80, 56, 20, .22), 0 1px 3px rgba(80, 56, 20, .08);
+  transition: transform .55s cubic-bezier(.22, 1, .36, 1), width .55s cubic-bezier(.22, 1, .36, 1);
+}
+.stepper__item { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; padding: 6px 22px 6px 6px; white-space: nowrap; }
+.stepper__item + .stepper__item { margin-left: 22px; }
+.stepper__item + .stepper__item::before {
+  content: ''; position: absolute; left: -22px; top: 50%; width: 24px; height: 3px; margin-top: -1.5px;
+  border-radius: 3px; background: var(--st-connector);
+}
+.stepper__num {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%;
+  border: 2px solid var(--st-line); background: transparent;
+  font-weight: 600; font-size: 18px; color: var(--st-mute);
+  transition: background-color .35s ease, border-color .35s ease, color .35s ease;
+}
+.stepper__label { font-size: 18px; font-weight: 500; color: var(--st-mute); transition: color .35s ease; }
+.stepper__item.is-done .stepper__num { border-color: var(--st-yellow); color: var(--st-ink); }
+.stepper__item.is-current .stepper__num { border-color: var(--st-yellow); background: var(--st-yellow); color: var(--st-ink); }
+.stepper__item.is-current .stepper__label { font-weight: 700; color: var(--st-ink); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .stepper__item.is-current .stepper__num { animation: st-pop .5s cubic-bezier(.34, 1.45, .64, 1) .2s both; }
+  @keyframes st-pop { from { transform: scale(.7); } }
+}
+@media (prefers-reduced-motion: reduce) { .stepper__pill { transition: none; } }
+
+/* Medical Prompt Builder */
+.builder {
+  grid-area: builder; margin-top: 16px; border-radius: 20px;
+  border: 1px solid var(--adsync-line); background: var(--adsync-field);
+  transition: box-shadow .35s ease, border-color .35s ease;
+}
+.builder.is-open { border-color: var(--adsync-soft-line); box-shadow: var(--shadow-card); }
+.builder__head {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  padding: 14px 20px; border: 0; border-radius: 20px; background: none; text-align: left;
+  font-weight: 700; font-size: 16px; color: var(--adsync-ink);
+}
+.builder__chev { transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+.builder.is-open .builder__chev { transform: rotate(180deg); }
+.builder__body { padding: 0 20px 18px; }
+.builder__body .label { display: block; padding: 0 4px 8px; }
+.builder__text { height: auto; min-height: 96px; resize: vertical; line-height: 1.45; background: #fff; }
+.builder__actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 10px; }
+.builder__actions button:disabled { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) { .builder.is-open .builder__body { animation: m-in .4s cubic-bezier(.22, 1, .36, 1) both; } }
+
+/* tablet: tighter; phone: compact and scrollable */
+@media (max-width: 1100px) {
+  .stepper__item { gap: 10px; padding-right: 16px; }
+  .stepper__item + .stepper__item { margin-left: 16px; }
+  .stepper__item + .stepper__item::before { left: -16px; width: 18px; }
+  .stepper__label { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  .stepper__num { width: 32px; height: 32px; font-size: 15px; }
+  .stepper__label { font-size: 14px; }
+  .stepper__item { gap: 8px; padding: 4px 14px 4px 4px; }
+  .builder__head { padding: 12px 16px; font-size: 15px; }
+  .builder__body { padding: 0 16px 16px; }
+}

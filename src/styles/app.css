@@ -78,8 +78,8 @@ img { display: block; }
   position: relative; flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 590px) minmax(0, 590px);
-  grid-template-rows: auto 1fr auto;
-  grid-template-areas: "progress panel" "intro panel" "actions panel";
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas: "progress progress" "builder builder" "intro panel" "actions panel";
   column-gap: 50px;
   justify-content: space-between;
   padding: 44px 33px 56px 25px;
@@ -424,7 +424,7 @@ img { display: block; }
   .card__body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
-    grid-template-areas: "progress" "intro" "panel" "actions";
+    grid-template-areas: "progress" "builder" "intro" "panel" "actions";
     padding: 20px 20px 28px;
   }
   .intro { padding: 28px 0 24px; }
