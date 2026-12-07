@@ -258,7 +258,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
         <p className="dash-crumb">
           Adsync &gt; {sub.page === 'content-calendar'
             ? <>{active} &gt; <span key={sub.id || 'month'} className="dash-crumb__view">{CAL_VIEW[sub.id] || 'Month'}</span></>
-            : <span>{sub.page ? active : 'Dashborad'}</span>}
+            : <span>{sub.page ? active : 'Dashboard'}</span>}
         </p>
         <p className="dash-hello">Welcome Back,<br />{name}</p>
         <img className="dash-divider" src={D('divider.svg')} alt="" />
