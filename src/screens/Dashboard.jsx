@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
+import ChatBot from '../components/ChatBot.jsx'
 import DemoPage, { hasPage } from '../demo/Pages.jsx'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
@@ -298,6 +299,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
           <button onClick={() => { demo.reset(); notify('Demo data reset') }}>Reset demo</button>
         </div>
       </aside>
+      <ChatBot />
       <button className="dash-scrim" aria-label="Close menu" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} />
 
       <main className="dash-main" ref={mainRef}>
