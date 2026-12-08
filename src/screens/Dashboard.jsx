@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import DashboardContent from './dashboard/Content.jsx'
-import DemoPage, { NewProject, hasPage } from '../demo/Pages.jsx'
+import DemoPage, { hasPage } from '../demo/Pages.jsx'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
 
@@ -131,7 +131,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
   // Clicks inside the Figma content frame
   const onHome = (label, el) => {
     if (el?.closest('.dz-pill')) {
-      if (label === 'New Project') { setPanel('new'); return }
+      if (label === 'New Project') { go('projects/new'); return }
       const key = label === demo.filters.range ? 'range' : label === demo.filters.client ? 'client' : 'project'
       const r = el.getBoundingClientRect()
       setMenu((m) => (m?.key === key ? null : { key, top: r.bottom + window.scrollY + 6, left: r.left + window.scrollX }))
@@ -295,7 +295,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
 
       <main className="dash-main" ref={mainRef}>
         {sub.page ? (
-          <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => setPanel('new')} />
+          <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => go('projects/new')} />
         ) : (
           <div className="dash-frame-wrap">
             <DashboardContent onNav={onHome} filters={demo.filters} />
@@ -316,7 +316,6 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
           </div>
         </>
       )}
-      {panel === 'new' && <NewProject onClose={() => setPanel(null)} go={go} />}
       {panel === 'invite' && <Invite onClose={() => setPanel(null)} notify={notify} />}
     </div>
   )

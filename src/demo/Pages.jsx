@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES, PUBLISHING, REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
   byId, client, inr, num, person, project,
 } from './data.js'
 import Calendar from './Calendar.jsx'
 import { useDemo } from './store.jsx'
+import { CampaignDetailPage, NewProjectPage } from './ProjectPages.jsx'
 
 // Release-2 screens for the public demo. They reuse the dashboard's own vocabulary:
 // white 18–24px cards on the soft #f7f7f7 panel, black filter pills, blue links,
@@ -259,45 +260,6 @@ function Advertising({ go }) {
         {!list.length && <Empty>No campaigns match these filters.</Empty>}
       </Card>
     </Page>
-  )
-}
-function CampaignDetail({ id, go }) {
-  const c = byId(CAMPAIGNS, id)
-  if (!c) return <NotFound go={go} />
-  const used = Math.round((c.spend / c.budget) * 100)
-  return (
-    <Page title={`${c.name} · ${c.channel}`} sub={`${client(c.client).name} · ${c.start} – ${c.end}`} back={{ label: 'Advertising', go: () => go('advertising') }}
-      actions={<Badge>{c.status}</Badge>}>
-      <div className="dp-grid dp-grid--4">
-        <Stat label="Reach" value={num(c.reach)} />
-        <Stat label="Clicks" value={num(c.clicks)} note={`${c.ctr}% CTR`} />
-        <Stat label="Conversions" value={num(c.conversions)} />
-        <Stat label="ROAS" value={c.roas ? `${c.roas}×` : '—'} tone={c.roas >= 3 ? 'green' : 'red'} note={c.roas ? (c.roas >= 3 ? 'Above target' : 'Below 3× target') : 'Not started'} />
-      </div>
-      <div className="dp-grid dp-grid--2">
-        <Card title="Budget">
-          <div className="dp-kv"><span>Spent</span><b>{inr(c.spend)} of {inr(c.budget)}</b></div>
-          <Bar value={used} tone={used > 85 ? 'red' : undefined} />
-          <div className="dp-kv"><span>Timeline</span><b>{c.progress}% through</b></div>
-          <Bar value={c.progress} />
-        </Card>
-        <Card title="Next step">
-          <p className="dp-big">{c.next}</p>
-          <p className="dp-muted">Due {c.nextDue} · part of <button className="dp-inline" onClick={() => go(`projects/${c.project}`)}>{project(c.project).name}</button></p>
-        </Card>
-      </div>
-      <Card title="Daily clicks · last 14 days">
-        <Spark seed={c.clicks} />
-      </Card>
-    </Page>
-  )
-}
-function Spark({ seed }) {
-  const vals = useMemo(() => Array.from({ length: 14 }, (_, i) => 30 + ((Math.sin(i * 1.7 + seed) + 1) * 30) + i * 2), [seed])
-  return (
-    <div className="dp-spark" aria-hidden="true">
-      {vals.map((v, i) => <i key={i} style={{ height: `${v}%` }} />)}
-    </div>
   )
 }
 
@@ -622,37 +584,8 @@ function NotFound({ go }) {
   )
 }
 
-// ---------- New project (demo-only, kept in memory) ----------
-export function NewProject({ onClose, go }) {
-  const { addProject, filters } = useDemo()
-  const preset = CLIENTS.find((c) => c.name === filters.client)?.id || CLIENTS[0].id
-  const [name, setName] = useState('')
-  const [cl, setCl] = useState(preset)
-  const create = (e) => {
-    e.preventDefault()
-    if (!name.trim()) return
-    const id = `p-demo-${Date.now()}`
-    addProject({ id, name: name.trim(), client: cl, status: 'Planning', due: '15 Dec 2026', start: '11 Nov 2026', progress: 0, budget: 100000, spent: 0, lead: 'abhi', team: ['abhi'] })
-    onClose()
-    go(`projects/${id}`)
-  }
-  return (
-    <div className="scrim" onClick={onClose}>
-      <form className="dialog dp-dialog" role="dialog" aria-modal="true" aria-labelledby="np-title" onClick={(e) => e.stopPropagation()} onSubmit={create}>
-        <h2 id="np-title">New project</h2>
-        <p>Demo only: it stays in this browser tab and disappears on reload.</p>
-        <label className="dp-field"><span>Project name</span><input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Diwali Gift Guide" maxLength={60} /></label>
-        <label className="dp-field"><span>Client</span>
-          <select value={cl} onChange={(e) => setCl(e.target.value)}>{CLIENTS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-        </label>
-        <div className="dialog__actions">
-          <button type="button" className="btn btn--back btn--small" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--pill" disabled={!name.trim()}>Create project</button>
-        </div>
-      </form>
-    </div>
-  )
-}
+// Figma "Campaign detail" (src/demo/ProjectPages.jsx), with the demo's not-found page as fallback
+const CampaignDetail = ({ id, go, notify }) => <CampaignDetailPage id={id} go={go} notify={notify} notFound={<NotFound go={go} />} />
 
 // ---------- router ----------
 const PAGES = {
@@ -665,6 +598,7 @@ export const hasPage = (page) => !!PAGES[page]
 export default function DemoPage({ page, id, go, notify, openNew }) {
   const [List, Detail] = PAGES[page] || []
   if (!List) return <NotFound go={go} />
+  if (page === 'projects' && id === 'new') return <NewProjectPage go={go} />
   if (id && Detail) return <Detail id={id} go={go} notify={notify} />
   return <List go={go} notify={notify} openNew={openNew} focus={id} />
 }

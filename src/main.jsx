@@ -11,6 +11,7 @@ import './styles/icons.css'
 import './styles/auth.css'
 import './styles/dashboard.css'
 import './styles/demo.css'
+import './styles/pages.css'
 import './styles/calendar.css'
 
 createRoot(document.getElementById('root')).render(

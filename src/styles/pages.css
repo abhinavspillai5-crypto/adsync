@@ -1,0 +1,132 @@
+/* Figma "Empty / New project" (1246:12384) and "Campaign detail" (1246:12539).
+   Measurements are the Figma ones inside the 1127px main panel; below 1100px the
+   metric cards wrap and the table scrolls sideways. */
+
+.pg { gap: 0; padding: 25px 23px 36px; min-height: 925px; overflow: hidden; }
+/* Positioned so they paint above the hero glow, which spills below the hero as in Figma */
+.pg-empty, .pg-card, .pg-kpis, .pg-section { position: relative; }
+
+/* Hero: translucent card with the header glow behind it */
+.pg-hero {
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  min-height: 116px; padding: 0 30px 0 26px;
+  border: 2px solid #fff; border-radius: 18px;
+  background: rgba(255, 255, 255, .07); box-shadow: 0 0 4.7px rgba(0, 0, 0, .15);
+}
+.pg-hero__glow {
+  position: absolute; z-index: -1; pointer-events: none;
+  left: -18.5px; top: -27.5px; width: calc(100% + 51px); height: 187px; max-width: none;
+}
+.pg-hero__text { display: flex; flex-direction: column; gap: 4px; padding: 20px 0; min-width: 0; }
+.pg-hero h1 { font-weight: 700; font-size: 34px; line-height: normal; color: #111; outline: none; }
+.pg-hero p { font-weight: 500; font-size: 14px; line-height: normal; color: #222; }
+.pg-hero__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Buttons from the frames */
+.pg-btn {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 8px 14px !important; border-radius: 30px;
+  font-weight: 600; font-size: 13px; line-height: normal;
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease;
+}
+.pg-btn img { flex: none; }
+.pg-btn--white { height: 35px; padding: 6px 12px !important; border-radius: 24px; background: #fff !important; border: 2px solid #fff !important; color: #111; }
+.pg-btn--outline { background: #fff !important; border: 2px solid #f0a6f0 !important; color: #111; }
+.pg-btn--dark { background: #111 !important; color: #fff; border: 2px solid #111 !important; }
+.pg-btn--big { padding: 11px 20px !important; border-width: 0 !important; }
+.pg-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(20, 20, 31, .16); }
+.pg-btn:active:not(:disabled) { transform: scale(.97); }
+.pg-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- Empty / New project ---------- */
+.pg-empty {
+  margin-top: 15px; padding: 60px 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center;
+  background: #fff; border: 1px dashed #d9c8ff; border-radius: 28px;
+}
+.pg-empty__icon { display: flex; padding: 22px; border-radius: 22px; background: linear-gradient(90deg, #f9a8d4, #c4a8ff 50%, #8fa8ff); }
+.pg-empty h2 { font-weight: 700; font-size: 22px; line-height: normal; color: #111; }
+.pg-empty p { font-weight: 500; font-size: 14px; line-height: normal; color: #6b6b76; }
+.pg-form { display: grid; gap: 12px; width: min(420px, 100%); margin-top: 4px; text-align: left; }
+.pg-form small { font-weight: 500; font-size: 12px; color: #6b6b76; }
+.pg-form__actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.pg-card { background: #fff; border: 1px solid #e6e3f5; border-radius: 22px; }
+.pg-steps { margin-top: 24px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.pg-steps h2 { font-weight: 700; font-size: 16px; line-height: normal; color: #111; }
+.pg-steps ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pg-steps li button {
+  display: inline-flex; align-items: center; gap: 10px; padding: 0 !important; border-radius: 6px;
+  font-weight: 500; font-size: 14px; line-height: normal; color: #111; text-align: left;
+}
+.pg-steps li button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.pg-steps li.is-done span { color: #6b6b76; text-decoration: line-through; }
+
+/* ---------- Campaign detail ---------- */
+.pg-kpis {
+  margin-top: 20px; padding: 7.88px 5.253px;
+  display: flex; gap: 15.76px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+}
+.pg-kpi { position: relative; flex: none; width: 252.566px; height: 197px; }
+.pg-kpi__card { position: absolute; left: 2.19px; top: -1.32px; width: 252.5px; height: 199.63px; max-width: none; }
+.pg-kpi__tab { position: absolute; left: 73.07px; top: .35px; width: 183.67px; height: 38.7px; max-width: none; }
+.pg-kpi__icon {
+  position: absolute; left: 14.01px; top: 8.08px; width: 40.411px; height: 40.411px; border-radius: 8.061px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(246.11deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%);
+}
+.pg-kpi h3 {
+  position: absolute; left: 74.23px; top: 11.12px; width: 181.85px; text-align: center;
+  font-weight: 600; font-size: 14px; line-height: normal; color: #111; white-space: nowrap;
+}
+.pg-kpi h3.is-big { top: 10.12px; font-size: 16px; }
+.pg-kpi strong { position: absolute; left: 15.75px; top: 89.12px; font-weight: 700; font-size: 34px; line-height: normal; color: #111; white-space: nowrap; }
+.pg-kpi small { position: absolute; left: 14.5px; top: 164.5px; font-weight: 500; font-size: 12px; line-height: normal; color: #6b6b76; white-space: nowrap; }
+.pg-kpi small.pg-kpi__of { top: 149.5px; left: 15.42px; }
+.pg-chart { position: absolute; left: 113.75px; top: 79.12px; height: 100px; display: flex; align-items: flex-end; gap: 3.31px; }
+.pg-chart img { display: block; flex: none; width: 4.969px; }
+.pg-chart img.is-flip { transform: scaleX(-1); }
+.pg-track { position: absolute; left: 15.42px; top: 167.82px; width: 227.208px; height: 10.507px; border-radius: 11.953px; background: #eceae5; overflow: hidden; }
+.pg-track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgb(255, 119, 0) -30%, rgb(250, 164, 255) 45%, rgb(110, 153, 255) 110%); }
+
+.pg-section { margin-top: 25px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pg-section h2 { font-weight: 700; font-size: 19px; line-height: normal; color: #111; }
+.pg-link { font-weight: 600; font-size: 12px; color: #4f6df5; border-radius: 6px; padding: 2px 0 !important; }
+.pg-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.pg-details { margin: 23px 0 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+.pg-details div { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.pg-details dt { font-weight: 500; font-size: 13px; line-height: normal; color: #6b6b76; }
+.pg-details dd { margin: 0; font-weight: 600; font-size: 14px; line-height: normal; color: #111; text-align: right; }
+
+.pg-table { margin-top: 23px; overflow-x: auto; overflow-y: hidden; display: flex; flex-direction: column; }
+.pg-table__row {
+  display: grid; grid-template-columns: 420px 200px 200px minmax(200px, 1fr); align-items: center;
+  min-width: 1020px; padding: 14px 20px !important; text-align: left; border-radius: 0;
+  font-weight: 500; font-size: 14px; line-height: normal; color: #111;
+}
+button.pg-table__row { transition: background-color .2s ease; }
+button.pg-table__row:hover { background: #faf9fe; }
+.pg-table__head { background: #f6f4fc; padding: 12px 20px !important; font-weight: 600; font-size: 12px; color: #6b6b76; }
+.pg-table__empty { padding: 18px 20px; font-size: 14px; color: #6b6b76; }
+.pg-status {
+  display: inline-flex; padding: 5px 12px; border-radius: 30px; border: 1.2px solid;
+  font-style: normal; font-weight: 600; font-size: 12px; line-height: normal; color: #111; white-space: nowrap;
+}
+.pg-status--red { background: #ffd3d3; border-color: #e5484d; }
+.pg-status--orange { background: #ffe9d6; border-color: #f97316; }
+.pg-status--green { background: #d1fae5; border-color: #059669; }
+
+@media (max-width: 1100px) {
+  .pg-kpis { justify-content: center; }
+}
+@media (max-width: 759px) {
+  .pg { padding: 16px 12px 24px; min-height: 0; }
+  .pg-hero { padding: 4px 18px 18px; }
+  .pg-hero__text { padding-bottom: 0; }
+  .pg-hero h1 { font-size: 28px; }
+  .pg-empty { padding: 40px 18px; }
+  .pg-empty p { white-space: normal; }
+  .pg-table__row { grid-template-columns: 220px 120px 100px 120px; min-width: 600px; }
+}
