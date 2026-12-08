@@ -84,7 +84,7 @@ Inspired by the reference video. It only adds motion; nothing in the layout, cop
 - Selected states for chips, size options and services aren't in Figma. They use the "Invite by email" selected style (pink→lavender fill with a violet border).
 - Notification and Dashboard preference contents aren't designed, so they are filled with plausible defaults.
 - The "onboarding" section has 13 earlier frames (onboarding 11–22). This build follows "onboarding final" 1–7.
-- **Fonts:** the Figma frames use Gilroy-Light (300), Gilroy-Medium (500), Gilroy-SemiBold (600) and Gilroy-Bold (700). `src/styles/fonts.css` maps those to `font-family: 'Gilroy'`. Gilroy is a licensed font, so it isn't committed. Put the `.woff2` files in `public/fonts/` and they're used everywhere; a copy installed on the computer is picked up as well. Until then the page falls back to Urbanist.
+- **Fonts:** Urbanist (open-source, OFL), self-hosted from `public/fonts/` as two variable `.woff2` files (latin + latin-ext, which carries the ₹ sign) covering weights 300–700. Nothing is read from the visitor's installed fonts or from Google, so the type is identical on every device, Macs included. The Figma frames use Gilroy; Urbanist is the closest free match. To switch to licensed Gilroy, add its `.woff2` files and point `src/styles/fonts.css` and `--font` at them.
 - **Colors:** `src/styles/tokens.css` uses the exact Figma values. Each gradient is converted from its Figma paint (gradientTransform and stops) at the element's Figma size, so angles and stop positions match the canvas.
 - **Design system in Figma:** the section "ADSYNC design system" (right of "onboarding final") contains:
   - the color variables (ADSYNC Tokens collection, with CSS code syntax)

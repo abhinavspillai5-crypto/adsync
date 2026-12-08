@@ -49,6 +49,64 @@ function tiltHandlers() {
   }
 }
 
+// A floating chip you can pick up. It bobs on its own, leans toward the pointer in 3D, follows a
+// drag (leaning into the direction of travel) and springs back to its place when let go, so the
+// connector arrows always still meet it. Drag distance is divided by the hub's scale so the chip
+// stays under the finger at every screen size.
+function HubLabel({ l, i }) {
+  const chip = useRef(null)
+  const drag = useRef(null)
+  const set = (el, x, y, ax, ay, deg) => {
+    el.style.setProperty('--dx', `${x}px`)
+    el.style.setProperty('--dy', `${y}px`)
+    el.style.setProperty('--tilt-axis', `${ax.toFixed(3)} ${ay.toFixed(3)} 0`)
+    el.style.setProperty('--tilt', `${deg.toFixed(2)}deg`)
+  }
+  const lean = (e, el) => { // hover: tilt toward the pointer
+    const r = el.getBoundingClientRect()
+    const nx = ((e.clientX - r.left) / r.width - 0.5) * 2
+    const ny = ((e.clientY - r.top) / r.height - 0.5) * 2
+    set(el, 0, 0, -ny, nx, Math.min(1, Math.hypot(nx, ny)) * 16)
+  }
+  const down = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const el = e.currentTarget
+    const hub = el.closest('.hub')
+    const k = hub.getBoundingClientRect().width / hub.offsetWidth || 1
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, k, vx: 0, vy: 0 }
+    el.setPointerCapture(e.pointerId)
+    el.classList.add('is-drag')
+  }
+  const move = (e) => {
+    const el = e.currentTarget
+    const d = drag.current
+    if (!d) { if (e.pointerType === 'mouse') lean(e, el); return }
+    d.vx = d.vx * 0.6 + (e.clientX - d.lx) * 0.4
+    d.vy = d.vy * 0.6 + (e.clientY - d.ly) * 0.4
+    d.lx = e.clientX; d.ly = e.clientY
+    const mag = Math.min(1, Math.hypot(d.vx, d.vy) / 18)
+    set(el, (e.clientX - d.sx) / d.k, (e.clientY - d.sy) / d.k, -d.vy, d.vx, mag * 24)
+  }
+  const up = (e) => {
+    const el = e.currentTarget
+    if (!drag.current) return
+    drag.current = null
+    el.classList.remove('is-drag')
+    set(el, 0, 0, 0, 0, 0) // the spring transition on .hub-label__chip brings it home
+  }
+  return (
+    <div className="hub-label" style={{ left: l.left, right: l.right, height: l.h, top: `calc(50% + ${l.y}px)`, '--bob-d': `${-i * 0.9}s`, '--bob-t': `${4.2 + (i % 3) * 0.7}s` }}>
+      <div
+        className="hub-label__chip" ref={chip}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        onPointerLeave={(e) => { if (!drag.current) set(e.currentTarget, 0, 0, 0, 0, 0) }}
+      >
+        {l.text}
+      </div>
+    </div>
+  )
+}
+
 function Hub() {
   const ref = useRef(null)
   const [scale, setScale] = useState(1)
@@ -71,11 +129,7 @@ function Hub() {
             </div>
           </div>
         ))}
-        {LABELS.map((l) => (
-          <div key={l.text} className="hub-label" style={{ left: l.left, right: l.right, height: l.h, top: `calc(50% + ${l.y}px)` }}>
-            {l.text}
-          </div>
-        ))}
+        {LABELS.map((l, i) => <HubLabel key={l.text} l={l} i={i} />)}
         <div className="abs" {...tiltHandlers()} style={{ left: '40.85%', width: 151, height: 151, top: 'calc(50% - 12.5px)', transform: 'translateY(-50%) rotate(90deg)' }}>
           <img alt="" src={asset('workspace-icon')} className="abs" style={{ left: '-16.16%', top: '-16.16%', width: '132.32%', height: '132.32%', maxWidth: 'none' }} />
         </div>

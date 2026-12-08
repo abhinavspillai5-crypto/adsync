@@ -68,6 +68,8 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
   const demo = useDemo()
   const [sub, setSub] = useState(readSub)
   const [drawer, setDrawer] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('adsync-nav') === 'min' } catch { return false } })
+  const toggleNav = () => setCollapsed((v) => { const n = !v; try { localStorage.setItem('adsync-nav', n ? 'min' : 'full') } catch { /* private mode */ } return n })
   const [menu, setMenu] = useState(null) // { key, rect } for the hero filter pills
   const [panel, setPanel] = useState(null) // 'bell' | 'invite' | 'new'
   const [query, setQuery] = useState('')
@@ -174,7 +176,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
 
   return (
     <div
-      className={`dash${drawer ? ' dash--drawer' : ''}${entering && !sub.page ? ' dash--enter' : ''}`}
+      className={`dash${drawer ? ' dash--drawer' : ''}${collapsed ? ' dash--min' : ''}${entering && !sub.page ? ' dash--enter' : ''}`}
       style={{ '--hero-glow': `url(${D('frame-2147265694.svg')})` }}
     >
       <header className="dash-brand">
@@ -240,7 +242,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
             </div>
           )}
         </div>
-        <button className="dash-team" aria-label="Team: 6 more teammates" onClick={() => go('team')}>
+        <button className="dash-team" aria-label="Team: 6 more teammates" data-tip="Team · 6 more teammates" onClick={() => go('team')}>
           {['avatar-a', 'avatar-b', 'avatar-c'].map((a, i) => (
             <span key={a} className="dash-team__face" style={{ left: [3, 25, 50][i] }}>
               <img src={D(`${a}.png`)} alt="" width="36" height="36" />
@@ -255,6 +257,9 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
       </div>
 
       <aside className="dash-side" aria-label="Main navigation">
+        <button type="button" className="dash-collapse" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} data-tip-side="right" onClick={toggleNav}>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M8.5 3 4.5 7l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
         <p className="dash-crumb">
           Adsync &gt; {sub.page === 'content-calendar'
             ? <>{active} &gt; <span key={sub.id || 'month'} className="dash-crumb__view">{CAL_VIEW[sub.id] || 'Month'}</span></>
@@ -269,6 +274,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
               key={label}
               className={`dash-nav__item${active === label ? ' is-active dash-nav__item--main' : ''}`}
               aria-current={active === label ? 'page' : undefined}
+              data-tip={collapsed ? label : undefined} data-tip-side="right"
               onClick={() => go(slug(label))}
             >
               <img src={D(`${icon}.svg`)} alt="" />
@@ -279,7 +285,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
         <h2 className="dash-heading dash-heading--admin">Administration</h2>
         <nav className="dash-nav dash-nav--admin">
           {ADMIN.map(([label, icon]) => (
-            <button key={label} className={`dash-nav__item${active === label ? ' is-active' : ''}`} aria-current={active === label ? 'page' : undefined} onClick={() => go(slug(label))}>
+            <button key={label} className={`dash-nav__item${active === label ? ' is-active' : ''}`} aria-current={active === label ? 'page' : undefined} data-tip={collapsed ? label : undefined} data-tip-side="right" onClick={() => go(slug(label))}>
               <img src={D(`${icon}.svg`)} alt="" />
               <span>{label}</span>
             </button>

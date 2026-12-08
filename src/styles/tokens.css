@@ -64,7 +64,7 @@
 
   /* Type: Gilroy (Figma: Gilroy-Light 300, Gilroy-Medium 500, Gilroy-SemiBold 600, Gilroy-Bold 700).
      See fonts.css. Urbanist is the free fallback. */
-  --font: 'Gilroy', 'Urbanist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Urbanist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Radius (8pt grid) */
   --r-field: 18px;

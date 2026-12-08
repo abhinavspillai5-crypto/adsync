@@ -14,6 +14,8 @@ import './styles/demo.css'
 import './styles/pages.css'
 import './styles/calendar.css'
 import './styles/micro.css'
+import './styles/glass.css'
+import './styles/side.css'
 import './styles/fit.css'
 
 createRoot(document.getElementById('root')).render(

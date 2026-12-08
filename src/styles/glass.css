@@ -1,0 +1,78 @@
+/* Liquid glass for every pop-up outside the calendar, so they match the calendar's glass pop-ups
+   (styles/calendar.css §glass): dialogs, toasts, the dashboard's notification / search / filter
+   popovers and the icon tooltips. Same recipe: frosted blur, a white rim, the pink / peach / blue /
+   lilac liquid colours moving inside, a morphing grow-in and contents that flow in just behind.
+   The glass look is always on; only the motion is inside "no-preference". */
+
+.dialog, .toast, .dash-pop, .tip {
+  background:
+    radial-gradient(55% 65% at 14% 18%, rgba(250, 164, 255, .50), transparent 72%),
+    radial-gradient(50% 60% at 88% 12%, rgba(255, 179, 107, .42), transparent 72%),
+    radial-gradient(55% 60% at 84% 92%, rgba(110, 153, 255, .38), transparent 72%),
+    radial-gradient(50% 60% at 12% 92%, rgba(201, 159, 255, .42), transparent 72%),
+    linear-gradient(145deg, rgba(255, 255, 255, .80), rgba(255, 255, 255, .56));
+  background-size: 170% 170%, 170% 170%, 170% 170%, 170% 170%, 100% 100%;
+  background-repeat: no-repeat;
+  background-position: 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0 0;
+  -webkit-backdrop-filter: blur(26px) saturate(1.8); backdrop-filter: blur(26px) saturate(1.8);
+  border: 1px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 30px 70px rgba(91, 63, 214, .2), 0 8px 22px rgba(20, 20, 31, .08), inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(250, 164, 255, .25);
+}
+.dialog { border-radius: 26px; color: #14141f; }
+.toast { color: #14141f; font-weight: 600; border-radius: 22px; box-shadow: 0 20px 44px rgba(91, 63, 214, .2), 0 6px 16px rgba(20, 20, 31, .08), inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(250, 164, 255, .25); }
+.dash-pop { border-radius: 20px; }
+.dash-results button:hover, .dash-menu button:hover, .dash-menu button.is-on { background: rgba(255, 255, 255, .72) !important; }
+.dash-notes p + p { border-top-color: rgba(143, 139, 246, .18); }
+
+/* backdrop behind dialogs: the calendar's tint + blur */
+.scrim { background: rgba(28, 20, 60, .16); -webkit-backdrop-filter: blur(6px) saturate(1.2); backdrop-filter: blur(6px) saturate(1.2); }
+
+/* ---------- tooltip (src/Tooltip.jsx) ---------- */
+.tip {
+  position: fixed; z-index: 200; pointer-events: none; opacity: 0; max-width: 240px;
+  padding: 6px 11px; border-radius: 12px; font: 600 12px/16px var(--font); color: #14141f; white-space: nowrap;
+  box-shadow: 0 14px 30px rgba(91, 63, 214, .22), 0 3px 8px rgba(20, 20, 31, .08), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+.tip.is-in { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes lg-flow {
+    0%   { background-position: 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0 0; }
+    50%  { background-position: 60% 40%, 40% 70%, 30% 50%, 70% 30%, 0 0; }
+    100% { background-position: 100% 100%, 0% 100%, 0% 0%, 100% 0%, 0 0; }
+  }
+  .dialog, .toast, .dash-pop { animation-name: lg-flow; animation-duration: 14s; animation-timing-function: ease-in-out; animation-iteration-count: infinite; animation-direction: alternate; }
+
+  /* grow in like a drop of liquid: starts small and round, overshoots, settles */
+  @keyframes lg-in {
+    0%   { opacity: 0; scale: .35; border-radius: 60px; filter: blur(6px); }
+    40%  { opacity: 1; filter: blur(0); }
+    62%  { scale: 1.035 .985; border-radius: 30px; }
+    80%  { scale: .992 1.008; }
+    100% { scale: 1; border-radius: 26px; }
+  }
+  .dialog { animation: lg-in .6s cubic-bezier(.2, .9, .25, 1) both, lg-flow 14s ease-in-out .6s infinite alternate; }
+  .dialog > * { animation: glass-content .5s cubic-bezier(.22, 1, .36, 1) .12s both; }
+  .dialog > :nth-child(3) { animation-delay: .15s; } .dialog > :nth-child(n+4) { animation-delay: .19s; }
+  .scrim { animation: cal-fade .3s ease both; }
+
+  @keyframes lg-toast {
+    0%   { opacity: 0; scale: .7 .5; translate: 0 18px; filter: blur(5px); }
+    55%  { opacity: 1; scale: 1.04 1.02; translate: 0 -3px; filter: blur(0); }
+    100% { scale: 1; translate: 0 0; }
+  }
+  .toast { animation: lg-toast .55s cubic-bezier(.2, .9, .25, 1) both, lg-flow 14s ease-in-out .55s infinite alternate; }
+
+  @keyframes lg-pop {
+    0%   { opacity: 0; scale: .9 .8; translate: 0 -6px; filter: blur(4px); }
+    60%  { opacity: 1; scale: 1.015; filter: blur(0); }
+    100% { scale: 1; translate: 0 0; }
+  }
+  .dash-pop { transform-origin: 50% 0; animation: lg-pop .38s cubic-bezier(.2, .9, .25, 1) both, lg-flow 14s ease-in-out .38s infinite alternate; }
+  .dash-notes { transform-origin: 100% 0; } .dash-results, .dash-menu { transform-origin: 0 0; }
+  .dash-pop > * { animation: glass-content .4s cubic-bezier(.22, 1, .36, 1) .08s both; }
+
+  @keyframes tip-in { from { opacity: 0; scale: .86; filter: blur(3px); } }
+  .tip.is-in { animation: tip-in .18s cubic-bezier(.22, 1, .36, 1) both; }
+  .tip[data-side="right"] { transform-origin: 0 50%; } .tip[data-side="top"] { transform-origin: 50% 100%; } .tip[data-side="bottom"] { transform-origin: 50% 0; }
+}

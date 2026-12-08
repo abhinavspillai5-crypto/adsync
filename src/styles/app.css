@@ -3,7 +3,7 @@
    IDEA    one glass workspace card floating on the brand's pink / orange / blue light
    PICTURE the connected-workspace hub on Welcome; the form itself on each step
    COLOUR  white card, ink #14173A, violet accents, orange + pink + blue light behind
-   TYPE    Gilroy (Urbanist fallback): 48 / 36 / 22 / 16 */
+   TYPE    Urbanist (self-hosted): 48 / 36 / 22 / 16 */
 
 * { box-sizing: border-box; min-width: 0; }
 html, body, #root { height: 100%; }
@@ -15,7 +15,8 @@ body {
   line-height: normal;
   color: var(--adsync-black);
   background: #fff;
-  -webkit-font-smoothing: antialiased;
+  font-synthesis: none; /* never fake a bold or italic: same glyphs on every device */
+  text-rendering: optimizeLegibility;
   overflow-x: clip;
 }
 button, input, select { font: inherit; color: inherit; }
@@ -347,13 +348,19 @@ img { display: block; }
 .btn-hero--ghost { background: linear-gradient(#fff, #fff) padding-box, var(--grad-hero-ghost-line) border-box; }
 .btn-hero--ghost::before { display: none; }
 .welcome__art { position: relative; overflow: hidden; min-height: 100vh; container-type: inline-size; }
-.hub { position: absolute; left: 0; top: 50%; width: 825px; height: 1024px; transform: translateY(-50%) scale(var(--hub, 1)); transform-origin: left center; }
-.hub-label {
-  position: absolute; transform: translateY(-50%);
-  display: flex; align-items: center; justify-content: center;
+.hub { position: absolute; left: 0; top: 50%; width: 825px; height: 1024px; transform: translateY(-50%) scale(var(--hub, 1)); transform-origin: left center; perspective: 900px; }
+.hub-label { position: absolute; transform: translateY(-50%); }
+.hub-label__chip {
+  width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
   background: #fff; border: 3.3px solid rgba(183, 183, 183, 0.22); border-radius: 40px;
   font-size: 17.6px; color: #111; white-space: nowrap;
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 6px 14px rgba(120, 90, 220, .10), 0 1px 0 rgba(255, 255, 255, .9) inset;
+  translate: var(--dx, 0) var(--dy, 0); rotate: var(--tilt-axis, 0 0 1) var(--tilt, 0deg);
+  transition: translate .7s cubic-bezier(.34, 1.56, .64, 1), rotate .6s cubic-bezier(.34, 1.56, .64, 1), scale .25s ease, box-shadow .25s ease;
 }
+.hub-label__chip:hover { scale: 1.06; box-shadow: 0 16px 28px rgba(120, 90, 220, .22), 0 1px 0 rgba(255, 255, 255, .9) inset; }
+.hub-label__chip.is-drag { cursor: grabbing; scale: 1.12; transition: scale .2s ease, box-shadow .2s ease, rotate .12s linear; box-shadow: 0 30px 46px rgba(120, 90, 220, .3), 0 1px 0 rgba(255, 255, 255, .9) inset; }
 .connector { position: absolute; display: flex; align-items: center; justify-content: center; transform: translateY(-50%); container-type: size; }
 .connector > div { position: relative; flex: none; }
 .connector img { position: absolute; max-width: none; }

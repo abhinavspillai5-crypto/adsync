@@ -1,7 +1,7 @@
 /* Liquid gradient: animates the existing Figma glow layers in <Backdrop> (orange, pink,
    blue and the soft-light wash), so the colours and composition stay the brand's own.
    Each glow gets two independent loops on prime-ish durations, so the combined motion
-   never visibly repeats:
+   never visibly repeats. Durations are 10–25s, so the colour flow is clearly visible:
      .liquid        drift   slow travel, rotation, gentle scale and a soft opacity breath
      .liquid__blob  morph   non-uniform scale + counter-rotation, so each blurred ellipse
                             stretches and squashes instead of reading as a moving circle.
@@ -14,10 +14,10 @@
 .liquid__blob { transform-origin: 50% 50%; animation: var(--morph) var(--morph-t) ease-in-out var(--morph-d) infinite alternate both; }
 
 /* Negative delays start every loop mid-flow, so there is no "start" frame on load. */
-.liquid--1 { --drift: liquid-drift-a; --drift-t: 38s; --drift-d: -11s; --morph: liquid-morph-a; --morph-t: 23s; --morph-d: -7s; }
-.liquid--2 { --drift: liquid-drift-b; --drift-t: 44s; --drift-d: -26s; --morph: liquid-morph-b; --morph-t: 29s; --morph-d: -13s; }
-.liquid--3 { --drift: liquid-drift-c; --drift-t: 52s; --drift-d: -5s;  --morph: liquid-morph-a; --morph-t: 31s; --morph-d: -19s; }
-.liquid--4 { --drift: liquid-drift-d; --drift-t: 47s; --drift-d: -33s; --morph: liquid-morph-b; --morph-t: 37s; --morph-d: -4s; }
+.liquid--1 { --drift: liquid-drift-a; --drift-t: 17s; --drift-d: -6s; --morph: liquid-morph-a; --morph-t: 10s; --morph-d: -4s; }
+.liquid--2 { --drift: liquid-drift-b; --drift-t: 21s; --drift-d: -13s; --morph: liquid-morph-b; --morph-t: 13s; --morph-d: -6s; }
+.liquid--3 { --drift: liquid-drift-c; --drift-t: 25s; --drift-d: -3s;  --morph: liquid-morph-a; --morph-t: 15s; --morph-d: -9s; }
+.liquid--4 { --drift: liquid-drift-d; --drift-t: 19s; --drift-d: -15s; --morph: liquid-morph-b; --morph-t: 17s; --morph-d: -2s; }
 
 /* Drift paths circle the glow's original Figma position (they pass through 0,0 and
    balance out), so on average the composition is exactly the designed one. */
@@ -61,8 +61,8 @@
 /* Phones get shorter travel (the frame is scaled up there, so the same distance would
    read as much faster) and stay fully composited. */
 @media (max-width: 759px) {
-  .liquid--1 { --drift-t: 46s; } .liquid--2 { --drift-t: 54s; }
-  .liquid--3 { --drift-t: 60s; } .liquid--4 { --drift-t: 56s; }
+  .liquid--1 { --drift-t: 24s; } .liquid--2 { --drift-t: 28s; }
+  .liquid--3 { --drift-t: 31s; } .liquid--4 { --drift-t: 26s; }
 }
 
 /* Reduced motion: the static Figma composition, exactly as before. */

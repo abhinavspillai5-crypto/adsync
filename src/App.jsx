@@ -9,6 +9,7 @@ import StepReview from './screens/StepReview.jsx'
 import Ready from './screens/Ready.jsx'
 import Dashboard from './screens/Dashboard.jsx'
 import { useFitToScreen } from './fit.js'
+import Tooltip from './Tooltip.jsx'
 import Ambient from './components/Ambient.jsx'
 import { initialData, validateAccount, validateWorkspace } from './data.js'
 import { accountFromUser, friendly, isSupabaseConfigured as cloud, loadSaved, peekReturn, getSession, onAuthChange, saveOnboarding, signOut, takeReturn } from './lib/supabase.js'
@@ -302,6 +303,7 @@ export default function App() {
         </div>
       )}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      <Tooltip />
     </>
   )
 }

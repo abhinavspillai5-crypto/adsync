@@ -107,4 +107,8 @@
 
   /* keyboard focus: one consistent violet ring on the dashboard */
   .dash :is(button, a, [role="button"], input, select):focus-visible { outline: 2px solid #8f8bf6; outline-offset: 2px; transition: outline-offset .15s ease; }
+
+  /* ---------- Welcome: the connected-workspace chips float (drag is in Welcome.jsx) ---------- */
+  @keyframes hub-bob { 0% { transform: translateY(-4px); } 100% { transform: translateY(5px); } }
+  .hub-label__chip:not(.is-drag) { animation: hub-bob var(--bob-t, 5s) ease-in-out var(--bob-d, 0s) infinite alternate; }
 }
