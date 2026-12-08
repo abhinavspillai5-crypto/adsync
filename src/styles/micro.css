@@ -48,9 +48,9 @@
   .dash-search:focus-within img { scale: 1.12; rotate: -8deg; }
 
   /* ---------- Dashboard chrome ---------- */
-  .dash-nav__item img { transition: translate .25s var(--mi-ease), scale .25s var(--mi-ease); }
-  .dash-nav__item:hover img { translate: 2px 0; scale: 1.1; }
-  .dash-nav__item.is-active img { scale: 1.06; }
+  .dash-nav__item .ni { transition: translate .25s var(--mi-ease), scale .25s var(--mi-ease); }
+  .dash-nav__item:hover .ni { translate: 2px 0; scale: 1.1; }
+  .dash-nav__item.is-active .ni { scale: 1.06; }
   .dash-theme button img { transition: rotate .5s var(--mi-ease), scale .25s var(--mi-ease); }
   .dash-theme button:hover img { rotate: 24deg; scale: 1.08; }
   .dash-theme button[aria-label="Light"]:hover img { rotate: 90deg; }

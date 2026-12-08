@@ -347,7 +347,7 @@ form.is-shaking { animation: cal-shake .45s ease both; }
 /* ---------- sidebar: the active page wears the gradient pill (Figma calendar frames) ---------- */
 .dash-nav__item--main.is-active { animation: nav-liquid .7s cubic-bezier(.22, 1, .36, 1) both; }
 .dash-nav__item--main.is-active img { filter: brightness(0) invert(1); }
-.dash-nav__item:not(.is-active) img[src*="nav-layout-dashboard"] { filter: brightness(0); opacity: .72; }
+
 @keyframes nav-liquid {
   0% { clip-path: inset(0 92% 0 0 round 18px); }
   60% { clip-path: inset(0 -2% 0 0 round 18px); }

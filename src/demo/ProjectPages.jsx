@@ -108,7 +108,7 @@ const BARS = [
   ['9fa63', 59.522, 1], ['39815', 99.997, 1], ['b6f02', 33.332, 1], ['ef0f1', 66.665, 1], ['2202f', 85.712, 1], ['c730d', 83.331, 1],
 ]
 
-function Metric({ icon, label, value, note, big, children }) {
+export function Metric({ icon, label, value, note, big, tone, children }) {
   return (
     <div className="pg-kpi">
       <img className="pg-kpi__card" src={A('kpi-card.svg')} alt="" width="252.482" height="199.628" />
@@ -117,7 +117,7 @@ function Metric({ icon, label, value, note, big, children }) {
       <h3 className={big ? 'is-big' : ''}>{label}</h3>
       <strong>{value}</strong>
       {children}
-      {note && <small>{note}</small>}
+      {note && <small className={tone ? `is-${tone}` : ''}>{note}</small>}
     </div>
   )
 }

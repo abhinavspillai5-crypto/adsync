@@ -1,0 +1,35 @@
+/* Welcome screen network (components/HubNetwork.jsx): lines, flowing dots, pulse rings, chip icons */
+
+.hub-lines { position: absolute; left: 0; top: 0; width: 825px; height: 1024px; overflow: visible; pointer-events: none; }
+.hub-line { fill: none; stroke: rgba(255, 255, 255, .95); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; filter: drop-shadow(0 0 3px rgba(255, 255, 255, .65)); transition: stroke-width .2s ease; }
+.hub-line.is-hot { stroke-width: 3.6; filter: drop-shadow(0 0 7px rgba(255, 255, 255, .95)); }
+.hub-flow { display: none; }
+.hub-pulse { display: none; }
+.hub-core { translate: var(--hx, 0) var(--hy, 0); }
+
+.hub-ico {
+  flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: #fff; --nav-knock: #d7aaff;
+  background: linear-gradient(246deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%);
+}
+.hub-ico .ni { width: 15px; height: 15px; --ni-w: 1.7; }
+.hub-ico .ni .s { fill-opacity: 1; }
+.hub-ico .ni .l { stroke: var(--nav-knock); }
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hub-draw { from { stroke-dashoffset: 1; opacity: 0; } 15% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+  .hub-line { animation: hub-draw 1s cubic-bezier(.22, 1, .36, 1) calc(.45s + var(--i, 0) * .09s) backwards; }
+
+  /* small light dots travel along every line toward the tile */
+  @keyframes hub-flow { to { stroke-dashoffset: -26; } }
+  .hub-flow {
+    display: block; fill: none; stroke: #fff; stroke-width: 5.5; stroke-linecap: round; stroke-dasharray: .1 26; opacity: .9;
+    filter: drop-shadow(0 0 4px rgba(255, 255, 255, .9)); animation: hub-flow 1.7s linear infinite, hub-draw .6s ease 1.5s backwards;
+  }
+  .hub-line.is-hot + .hub-flow { stroke-width: 7; animation-duration: .8s, .6s; }
+
+  /* soft rings radiate from the tile */
+  @keyframes hub-pulse { 0% { scale: 1; opacity: .75; } 100% { scale: 2.3; opacity: 0; } }
+  .hub-pulse, .hub-pulse::after { position: absolute; width: 151px; height: 151px; margin: -75.5px 0 0 -75.5px; border-radius: 31%; border: 2px solid rgba(255, 255, 255, .8); pointer-events: none; }
+  .hub-pulse { display: block; animation: hub-pulse 3.6s ease-out infinite; }
+  .hub-pulse::after { content: ""; left: 0; top: 0; margin: -2px; animation: hub-pulse 3.6s ease-out 1.8s infinite; }
+}

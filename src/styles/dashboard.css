@@ -85,12 +85,12 @@
   font-weight: 400; font-size: 12px; color: var(--dash-ink);
   transition: background-color .2s ease, color .2s ease, transform .2s ease;
 }
-.dash-nav__item img { width: 17.535px; height: 17.535px; flex: none; }
+.dash-nav__item .ni { width: 17.535px; height: 17.535px; flex: none; }
 .dash-nav--admin { margin-top: 9px; }
 .dash-nav--admin .dash-nav__item { gap: 12px; padding: 0 12px !important; border-radius: 8px; }
-.dash-nav--admin .dash-nav__item img { width: 20px; height: 20px; }
+.dash-nav--admin .dash-nav__item .ni { width: 20px; height: 20px; }
 .dash-nav__item--main { width: 251px; height: 40px; gap: 12px; padding: 0 12px !important; border-radius: 18px; font-weight: 700; font-size: 18px; color: var(--dash-ink); }
-.dash-nav__item--main img { width: 20px; height: 20px; }
+.dash-nav__item--main .ni { width: 20px; height: 20px; }
 .dash-nav__item.dash-nav__item--main.is-active,
 .dash-nav__item--main.is-active { color: #fff; background: var(--dash-nav-active); box-shadow: inset -8px 1px 9.2px -3px rgba(255, 255, 255, .2); }
 .dash-nav__item.is-active:not(.dash-nav__item--main) { background: #f1eefc; color: #14141f; }

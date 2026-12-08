@@ -23,7 +23,7 @@
   .dash--min .dash-nav__item, .dash--min .dash-nav__item--main {
     width: 48px; height: 40px; justify-content: center; gap: 0 !important; padding: 0 !important; border-radius: 16px;
   }
-  .dash--min .dash-nav__item img, .dash--min .dash-nav__item--main img { width: 20px; height: 20px; }
+  .dash--min .dash-nav__item .ni, .dash--min .dash-nav__item--main .ni { width: 20px; height: 20px; }
   .dash--min .dash-heading { font-size: 0; height: 1px; width: 34px; margin: 14px auto 6px !important; background: #ece9f7; }
   .dash--min .dash-side { padding-top: 24px; }
 }
@@ -52,4 +52,82 @@
   .dz-kpi:hover [data-name="Progress track bg"] { scale: 1 1.35; }
   .dz-kpi [style*="274.488"] { transition: translate .25s cubic-bezier(.22, 1, .36, 1), box-shadow .25s ease; }
   .dz-kpi:hover [style*="274.488"] { translate: 3px 0; box-shadow: 0 6px 14px rgba(110, 153, 255, .25); }
+}
+
+/* ---------- Home "Tasks" stack (Figma component "task dashborad", screens/dashboard/TaskStack.jsx) ---------- */
+.dz-stack__card {
+  position: absolute; left: 0; right: 0; overflow: hidden; border-radius: 24px; background: #fff; border: 2px solid #f7f7f7;
+  font-family: var(--font); color: #202020;
+}
+.dz-stack__head { position: absolute; left: 0; right: 0; top: 0; height: 120px; display: block; width: 100%; cursor: pointer; text-align: left; font: inherit; color: inherit; border-radius: 22px; }
+.dz-stack__head:focus-visible { box-shadow: inset 0 0 0 2px #8f8bf6; outline: none; }
+.dz-stack__title { position: absolute; left: 12px; top: 17px; font-weight: 500; font-size: 16px; line-height: 1.28; white-space: nowrap; transform-origin: 0 50%; }
+.dz-stack__chip { position: absolute; right: 36px; top: 10px; width: 114px; height: 23px; border-radius: 12px; font-size: 12px; line-height: 23px; text-align: center; white-space: nowrap; }
+.dz-stack__chip.has-ring { box-shadow: inset 0 0 0 1px rgba(255, 119, 0, .25); }
+.dz-stack__due { position: absolute; left: 12px; top: 56px; font-size: 12px; line-height: 1.28; white-space: nowrap; }
+.dz-stack__due b { font-weight: 400; color: red; }
+.dz-stack__faces { position: absolute; right: 36px; top: 52px; display: flex; align-items: center; }
+.dz-stack__faces img, .dz-stack__faces i { width: 30px; height: 30px; border-radius: 50%; flex: none; }
+.dz-stack__faces img + img, .dz-stack__faces img + i { margin-left: -9px; }
+.dz-stack__faces i { display: grid; place-items: center; background: #202020; color: #fff; font: 400 10px 'Inter', var(--font); font-style: normal; }
+.dz-stack__card.is-done .dz-stack__title { text-decoration: line-through; color: #6a7597; }
+
+.dz-stack__details { position: absolute; left: 14px; right: 14px; top: 108px; bottom: 12px; display: flex; flex-direction: column; gap: 10px; }
+.dz-stack__details[hidden] { display: none; }
+.dz-stack__details dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr 1.6fr 1.2fr; gap: 12px; padding-top: 10px; border-top: 1px solid #f0edf8; }
+.dz-stack__details dt { font-size: 11px; font-weight: 500; color: #6a7597; margin-bottom: 3px; }
+.dz-stack__details dd { margin: 0; font-size: 13px; font-weight: 600; color: #14141f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-stack__state { font-style: normal; display: inline-block; padding: 1px 9px; border-radius: 12px; font-size: 12px; background: #eef0f6; color: #4b4b5c; }
+.dz-stack__state.is-in-progress { background: #e8effe; color: #2563eb; }
+.dz-stack__state.is-in-review { background: #ffeedc; color: #d96400; }
+.dz-stack__state.is-done { background: #d1fae5; color: #047857; }
+.dz-stack__prog { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #6a7597; }
+.dz-stack__prog i { flex: 1; height: 7px; border-radius: 8px; background: #eceae5; overflow: hidden; }
+.dz-stack__prog u { display: block; height: 100%; border-radius: inherit; text-decoration: none; background: linear-gradient(90deg, rgb(255, 119, 0) -30%, rgb(250, 164, 255) 45%, rgb(110, 153, 255) 110%); }
+.dz-stack__prog b { font-weight: 700; color: #14141f; min-width: 30px; text-align: right; }
+.dz-stack__actions { margin-top: auto; display: flex; justify-content: flex-end; gap: 8px; }
+.dz-stack__btn { padding: 7px 14px !important; border-radius: 30px; font: 600 12.5px var(--font); background: #fff !important; border: 1.5px solid #e6e3f5 !important; color: #14141f; cursor: pointer; }
+.dz-stack__btn:hover { background: #f5f3fd !important; }
+.dz-stack__btn--dark { background: #111 !important; border-color: #111 !important; color: #fff; }
+.dz-stack__btn--dark:hover { background: #2a2a35 !important; }
+.dz-stack__btn:focus-visible { box-shadow: var(--focus); outline: none; }
+
+/* raised card = the Figma variant with the peach fill and larger title */
+.dz-stack__card:hover:not(.is-open), .dz-stack__card:focus-within:not(.is-open) { background: #ffeedc; z-index: 10 !important; box-shadow: 0 14px 28px rgba(255, 119, 0, .16), 0 3px 8px rgba(20, 20, 31, .06); }
+.dz-stack__card:hover:not(.is-open) .dz-stack__title, .dz-stack__card:focus-within:not(.is-open) .dz-stack__title { scale: 1.125; }
+.dz-stack__card.is-open { box-shadow: 0 24px 50px rgba(91, 63, 214, .22), 0 4px 12px rgba(20, 20, 31, .08); border-color: #fff; }
+.dz-stack__card.is-open .dz-stack__title { scale: 1.125; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dz-stack__card { transition: top .45s cubic-bezier(.22, 1, .36, 1), height .45s cubic-bezier(.22, 1, .36, 1), translate .35s cubic-bezier(.34, 1.56, .64, 1), background-color .25s ease, box-shadow .3s ease, opacity .3s ease, scale .3s ease; }
+  .dz-stack__title { transition: scale .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .dz-stack__card:hover:not(.is-open), .dz-stack__card:focus-within:not(.is-open) { translate: 0 -9px; }
+  .dz-stack.has-open .dz-stack__card:not(.is-open) { opacity: .5; scale: .985; }
+  .dz-stack__card:active:not(.is-open) { scale: .992; }
+  .dz-stack__card:hover .dz-stack__faces img { transition: translate .3s cubic-bezier(.34, 1.56, .64, 1); }
+  .dz-stack__card:hover .dz-stack__faces img:nth-child(odd) { translate: 0 -2px; }
+  .dz-stack__card.is-open .dz-stack__details > * { animation: glass-content .45s cubic-bezier(.22, 1, .36, 1) .12s backwards; }
+  .dz-stack__card.is-open .dz-stack__details > :nth-child(2) { animation-delay: .17s; } .dz-stack__card.is-open .dz-stack__details > :nth-child(3) { animation-delay: .22s; }
+  .dz-stack__card.is-open .dz-stack__prog u { transform-origin: left center; animation: kpi-fill .8s cubic-bezier(.22, 1, .36, 1) .25s backwards; }
+}
+
+/* KPI cards on the demo pages are the dashboard's fixed-size Figma card (252×197): the grid packs
+   as many as fit and centres the row instead of stretching them */
+.dp-grid:has(> .pg-kpi) { grid-template-columns: repeat(auto-fill, 252.6px); justify-content: space-between; gap: 14px 16px; }
+@media (max-width: 759px) { .dp-grid:has(> .pg-kpi) { justify-content: center; } }
+
+/* ---------- Sidebar icons (components/NavIcon.jsx): outline when idle, solid when selected ---------- */
+.ni { overflow: visible; color: inherit; --ni-w: 1.6; }
+.ni .s, .ni .l, .ni .t { stroke: currentColor; stroke-width: var(--ni-w); fill: none; }
+.ni .s { fill-opacity: 0; fill: currentColor; }
+.ni .l.dot { stroke-width: 2.4; }
+.dash-nav__item { --nav-knock: #fff; }
+.dash-nav__item.is-active { --nav-knock: #fff; }
+.dash-nav__item--main.is-active { --nav-knock: #c9a2ff; } /* the cut-outs read as holes in the gradient */
+.dash-nav__item.is-active:not(.dash-nav__item--main) { --nav-knock: #f1eefc; }
+.dash-nav__item.is-active .ni .s { fill-opacity: 1; }
+.dash-nav__item.is-active .ni .l { stroke: var(--nav-knock); }
+@media (prefers-reduced-motion: no-preference) {
+  .ni .s, .ni .l { transition: fill-opacity .3s ease, stroke .3s ease; }
+  .dash-nav__item.is-active .ni { animation: mi-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
 }

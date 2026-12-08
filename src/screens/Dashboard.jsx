@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
 import DemoPage, { hasPage } from '../demo/Pages.jsx'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
@@ -277,7 +278,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
               data-tip={collapsed ? label : undefined} data-tip-side="right"
               onClick={() => go(slug(label))}
             >
-              <img src={D(`${icon}.svg`)} alt="" />
+              <NavIcon name={icon} />
               <span>{label}</span>
             </button>
           ))}
@@ -286,7 +287,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
         <nav className="dash-nav dash-nav--admin">
           {ADMIN.map(([label, icon]) => (
             <button key={label} className={`dash-nav__item${active === label ? ' is-active' : ''}`} aria-current={active === label ? 'page' : undefined} data-tip={collapsed ? label : undefined} data-tip-side="right" onClick={() => go(slug(label))}>
-              <img src={D(`${icon}.svg`)} alt="" />
+              <NavIcon name={icon} />
               <span>{label}</span>
             </button>
           ))}

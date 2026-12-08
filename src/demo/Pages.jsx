@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { isValidElement, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES, PUBLISHING, REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
   byId, client, inr, num, person, project,
 } from './data.js'
 import Calendar from './Calendar.jsx'
 import { useDemo } from './store.jsx'
-import { CampaignDetailPage, NewProjectPage } from './ProjectPages.jsx'
+import { CampaignDetailPage, Metric, NewProjectPage } from './ProjectPages.jsx'
 
 // Release-2 screens for the public demo. They reuse the dashboard's own vocabulary:
 // white 18–24px cards on the soft #f7f7f7 panel, black filter pills, blue links,
@@ -62,13 +62,28 @@ const Bar = ({ value, tone }) => (
     <i style={{ width: `${Math.min(100, value)}%` }} />
   </span>
 )
-const Stat = ({ label, value, note, tone }) => (
-  <div className="dp-stat">
-    <span>{label}</span>
-    <strong>{value}</strong>
-    {note && <small className={tone ? `is-${tone}` : ''}>{note}</small>}
-  </div>
-)
+// KPI card: the same Figma card as the dashboard home (tab, gradient icon tile, big number,
+// progress bar) so every page's figures look like the home screen's.
+const KPI_ICON = [
+  [/budget|spend|revenue|retainer|invoice|paid|overdue|cost/i, 'icon-budget.svg'],
+  [/campaign|reach|click|conversion|roas|analytics/i, 'icon-chart.svg'],
+  [/project|asset/i, 'icon-folder.svg'],
+  [/task|approval|delivery|progress|utilization|decision/i, 'icon-ok.svg'],
+  [/due|date|end|schedule/i, 'icon-cal.svg'],
+]
+const kpiIcon = (label) => (KPI_ICON.find(([re]) => re.test(label)) || [, 'icon-owner.svg'])[1]
+const Stat = ({ label, value, note, tone }) => {
+  const bar = isValidElement(note) ? note.props : null
+  return (
+    <Metric icon={kpiIcon(label)} label={label} value={value} note={bar ? null : note} tone={tone}>
+      {bar && (
+        <span className="pg-track" role="meter" aria-label={label} aria-valuenow={bar.value} aria-valuemin={0} aria-valuemax={100}>
+          <i style={{ width: `${Math.min(100, bar.value)}%`, ...(bar.tone === 'red' ? { background: '#e5484d' } : null) }} />
+        </span>
+      )}
+    </Metric>
+  )
+}
 function Tabs({ value, options, onChange, label }) {
   return (
     <div className="dp-tabs" role="tablist" aria-label={label}>

@@ -2,6 +2,8 @@
 // Every card keeps its exact Figma geometry; styles/dashboard.css handles the
 // responsive layout and interaction states. Assets live in public/assets/dash.
 
+import TaskStack from './TaskStack.jsx'
+
 const D = (f) => `./assets/dash/${f}`
 
 export function TaskBoard({ className, style }) {
@@ -680,7 +682,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
           </div>
         </div>
       </div>
-      <TaskBoard className="dz dz--tasks" style={{ position: "absolute", height: 370, left: 32, top: 713, width: 680 }} />
+      <TaskStack className="dz dz--tasks" style={{ position: "absolute", height: 370, left: 32, top: 713, width: 680 }} onOpen={(t, el) => onNav?.(t.title, el)} />
       <div className="dz dz--h-assets" style={{ position: "absolute", display: "flex", gap: 8, alignItems: "center", left: "calc(50% - 184px)", overflow: "hidden", top: 1107, width: 679, transform: "translateX(-50%)" }} data-name="Section / Tasks">
         <p style={{ wordBreak: "break-word", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", position: "relative", flexShrink: 0, fontSize: 16, color: "#000", whiteSpace: "nowrap" }}>
           Creative Assests
