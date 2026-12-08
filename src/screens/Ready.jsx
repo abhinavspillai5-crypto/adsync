@@ -32,7 +32,7 @@ const Arrow = () => (
   </svg>
 )
 
-export default function Ready({ data, onStartOver, onNextRelease, onDashboard, launching }) {
+export default function Ready({ data, onStartOver, onNextRelease, onDashboard, launching, cloud }) {
   const name = data.workspace.name.trim() || 'Your workspace'
   const invited = data.team.invites.length
   return (
@@ -64,7 +64,7 @@ export default function Ready({ data, onStartOver, onNextRelease, onDashboard, l
           </div>
           <h1 id="step-title" tabIndex={-1}>Your agency workspace is ready.</h1>
           <p>
-            {name} is set up.{invited ? ` ${invited} invitation${invited > 1 ? 's' : ''} sent.` : ''} Next: add your first client.
+            {name} is set up.{invited ? ` ${invited} invitation${invited > 1 ? 's' : ''} ${cloud ? 'saved' : 'sent'}.` : ''} Next: add your first client.
           </p>
           <div className="next-steps">
             {NEXT.map((s) => (

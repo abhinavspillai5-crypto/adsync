@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PROVIDERS, signInWith } from '../auth/social.js'
+import { friendly, signInWithProvider } from '../lib/supabase.js'
 
 // Official marks: Google "G" (four-colour) and the Apple logo, drawn to their brand geometry.
 const GoogleMark = () => (
@@ -19,7 +20,9 @@ const MARK = { google: <GoogleMark />, apple: <AppleMark /> }
 
 // Google / Apple buttons for the Account step. Reports a verified profile through onProfile;
 // never marks anyone as signed in unless the provider actually returned a profile.
-export default function SocialSignIn({ account, onProfile, onUnlink }) {
+// cloud: Supabase handles the sign-in instead. The browser goes to Google / Apple and comes back
+// signed in (or with an error); App picks the session up on return.
+export default function SocialSignIn({ account, onProfile, onUnlink, cloud, signin }) {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState(null) // { tone: 'info' | 'error', text }
   const [conflict, setConflict] = useState(null) // a provider profile whose email differs from the typed one
@@ -31,6 +34,18 @@ export default function SocialSignIn({ account, onProfile, onUnlink }) {
     if (busyRef.current) return // one sign-in at a time, no double submits
     busyRef.current = true
     setBusy(id); setMsg(null); setConflict(null)
+    if (cloud) {
+      try {
+        await signInWithProvider(id, 'account') // navigates away on success; keep the busy state
+        return
+      } catch (e) {
+        if (!alive.current) return
+        setMsg({ tone: 'error', text: friendly(e).text })
+        busyRef.current = false
+        setBusy('')
+        return
+      }
+    }
     try {
       const profile = await signInWith(id)
       if (!alive.current) return
@@ -47,7 +62,7 @@ export default function SocialSignIn({ account, onProfile, onUnlink }) {
     }
   }
 
-  if (account.provider) {
+  if (!cloud && account.provider && PROVIDERS[account.provider]) {
     const p = PROVIDERS[account.provider]
     return (
       <div className="social social--linked" role="status">
@@ -82,7 +97,7 @@ export default function SocialSignIn({ account, onProfile, onUnlink }) {
         </div>
       )}
       {msg && <p className={`social__note social__note--${msg.tone}`} role={msg.tone === 'error' ? 'alert' : 'status'}>{msg.text}</p>}
-      <div className="social__or" aria-hidden="true"><span>or sign up with email</span></div>
+      <div className="social__or" aria-hidden="true"><span>{signin ? 'or sign in with email' : 'or sign up with email'}</span></div>
     </div>
   )
 }

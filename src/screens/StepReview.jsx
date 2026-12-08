@@ -1,6 +1,8 @@
+import { useEffect, useRef, useState } from 'react'
 import OnboardingCard from '../components/OnboardingCard.jsx'
 import { BackButton, asset } from '../components/ui.jsx'
 import { REGIONS, validateAccount, validateWorkspace } from '../data.js'
+import { friendly } from '../lib/supabase.js'
 
 function Summary({ title, text, onEdit }) {
   return (
@@ -11,7 +13,23 @@ function Summary({ title, text, onEdit }) {
   )
 }
 
-export default function StepReview({ data, go, onBack, onLaunch, onStartOver }) {
+export default function StepReview({ data, go, onBack, onLaunch, onSignIn, onStartOver }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null) // { text, signin? }
+  const alive = useRef(true)
+  useEffect(() => () => { alive.current = false }, [])
+  // onLaunch may save to the account first; only a successful save moves on to Ready.
+  const launch = async () => {
+    if (busy) return
+    setBusy(true); setError(null)
+    try {
+      await onLaunch()
+    } catch (e) {
+      if (alive.current) setError({ text: e.action === 'signin' ? e.message : `Your workspace wasn’t saved. ${friendly(e).text}`, signin: e.action === 'signin' })
+    } finally {
+      if (alive.current) setBusy(false)
+    }
+  }
   const { account: a, workspace: w, team } = data
   const r = REGIONS[w.region]
   const missing = [
@@ -37,7 +55,7 @@ export default function StepReview({ data, go, onBack, onLaunch, onStartOver }) 
           )}
           <Summary
             title="Account" onEdit={() => go('account')}
-            text={[a.name || 'Name missing', a.email || 'email missing', a.role || 'role missing', a.provider && `via ${a.provider === 'google' ? 'Google' : 'Apple'}`].filter(Boolean).join(' · ')}
+            text={[a.name || 'Name missing', a.email || 'email missing', a.role || 'role missing', (a.provider === 'google' || a.provider === 'apple') && `via ${a.provider === 'google' ? 'Google' : 'Apple'}`].filter(Boolean).join(' · ')}
           />
           <Summary
             title="Workspace" onEdit={() => go('workspace')}
@@ -54,6 +72,12 @@ export default function StepReview({ data, go, onBack, onLaunch, onStartOver }) 
               <span>Preferences are pre-set for you. Change anytime in Settings.</span>
             </div>
           </div>
+          {error && (
+            <div className="social__note social__note--error" role="alert">
+              <span>{error.text}</span>
+              {error.signin && <> <button type="button" className="link-btn" onClick={onSignIn}>Sign in</button></>}
+            </div>
+          )}
           <p className="fineprint">No credit card needed · Takes you straight to your dashboard</p>
         </>
       }
@@ -62,9 +86,9 @@ export default function StepReview({ data, go, onBack, onLaunch, onStartOver }) 
           <BackButton onClick={onBack} />
           <button
             type="button" className="btn btn--primary btn--small"
-            onClick={() => (missing.length ? go(missing[0]) : onLaunch())}
+            onClick={() => (missing.length ? go(missing[0]) : launch())} disabled={busy} aria-busy={busy ? 'true' : undefined}
           >
-            {missing.length ? `Finish ${missing[0]} details` : 'Launch my workspace'}
+            {missing.length ? `Finish ${missing[0]} details` : busy ? 'Launching…' : 'Launch my workspace'}
           </button>
         </>
       }

@@ -1,0 +1,159 @@
+// Supabase accounts for the onboarding flow.
+//
+// Off unless both public values are set (Vercel → Project → Settings → Environment Variables):
+//   VITE_SUPABASE_URL        https://<project-ref>.supabase.co
+//   VITE_SUPABASE_ANON_KEY   the project's anon / publishable key
+// Both are public by design: what the anon key can reach is decided by the row-level security
+// policies in supabase/schema.sql, which let a signed-in user read and write only their own rows.
+// The service_role key bypasses those policies. It must never be put in this app or in a VITE_ variable.
+//
+// The public demo dashboard does not read from here: it keeps its fictional sample data.
+
+import { REGIONS } from '../data.js'
+
+const URL_ = (import.meta.env.VITE_SUPABASE_URL || '').trim()
+const KEY_ = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
+
+export const isSupabaseConfigured = /^https:\/\/\S+$/.test(URL_) && KEY_.length > 20
+
+// The client library is only downloaded when Supabase is configured, so the demo build stays light.
+let clientPromise
+function client() {
+  if (!isSupabaseConfigured) return Promise.reject(new Error('Accounts aren’t set up for this site.'))
+  clientPromise ??= import('@supabase/supabase-js').then(({ createClient }) => createClient(URL_, KEY_, {
+    auth: {
+      flowType: 'pkce', // the OAuth / email-link result comes back as ?code=, which leaves #routes alone
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  }))
+  return clientPromise
+}
+
+// Current session (after any ?code= on the URL has been exchanged), or null.
+export async function getSession() {
+  const sb = await client()
+  const { data } = await sb.auth.getSession()
+  return data.session
+}
+// Calls cb(event, session) on sign-in / sign-out / refresh; returns an unsubscribe function.
+export function onAuthChange(cb) {
+  let off = () => {}
+  let stopped = false
+  client().then((sb) => {
+    if (stopped) return
+    const { data } = sb.auth.onAuthStateChange(cb)
+    off = () => data.subscription.unsubscribe()
+  }).catch(() => {})
+  return () => { stopped = true; off() }
+}
+
+// Where to land after a redirect (OAuth or an email link). localStorage, so a confirmation link
+// opened in a new tab still finds it.
+const RETURN_KEY = 'adsync.returnTo'
+export function rememberReturn(route) { try { localStorage.setItem(RETURN_KEY, route) } catch { /* ignore */ } }
+export function takeReturn() {
+  try { const r = localStorage.getItem(RETURN_KEY); localStorage.removeItem(RETURN_KEY); return r } catch { return null }
+}
+export function peekReturn() { try { return localStorage.getItem(RETURN_KEY) } catch { return null } }
+
+// The page itself, without query or hash: this is what goes in Supabase's redirect allowlist.
+const siteUrl = () => `${window.location.origin}${window.location.pathname}`
+
+// Plain-language messages for the errors people actually hit.
+export function friendly(err) {
+  const m = String(err?.message || err || '')
+  const code = err?.code || ''
+  if (code === 'user_already_exists' || /already registered|already exists/i.test(m)) return { kind: 'exists', text: 'An account with this email already exists. Sign in instead.' }
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(m)) return { kind: 'credentials', text: 'That email and password don’t match. Check them and try again.' }
+  if (code === 'email_not_confirmed' || /email not confirmed/i.test(m)) return { kind: 'unconfirmed', text: 'Confirm your email first: open the link we sent you, then sign in.' }
+  if (code === 'weak_password' || /password should|weak password/i.test(m)) return { kind: 'weak', text: m || 'Choose a stronger password.' }
+  if (code === 'over_email_send_rate_limit' || /rate limit/i.test(m)) return { kind: 'rate', text: 'Too many attempts. Wait a minute and try again.' }
+  if (/provider is not enabled|unsupported provider/i.test(m)) return { kind: 'provider', text: 'This sign-in option isn’t switched on for ADSYNC yet. Use your email instead.' }
+  if (/failed to fetch|network|load failed/i.test(m)) return { kind: 'network', text: 'Couldn’t reach ADSYNC. Check your connection and try again.' }
+  return { kind: 'other', text: m || 'Something went wrong. Try again.' }
+}
+
+// Sign-up. When the project requires email confirmation Supabase returns no session:
+// the caller must say so, not treat the user as signed in.
+export async function signUp({ email, password, name, role }) {
+  const { data, error } = await (await client()).auth.signUp({
+    email: email.trim(),
+    password,
+    options: { data: { full_name: name.trim(), role }, emailRedirectTo: siteUrl() },
+  })
+  if (error) throw error
+  // With confirmation on, an email that is already registered comes back as a user with no identities.
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw Object.assign(new Error('User already registered'), { code: 'user_already_exists' })
+  }
+  return { session: data.session, needsConfirm: !data.session }
+}
+
+export async function signIn({ email, password }) {
+  const { data, error } = await (await client()).auth.signInWithPassword({ email: email.trim(), password })
+  if (error) throw error
+  return data.session
+}
+
+// Leaves the page for Google / Apple; Supabase brings the browser back to siteUrl().
+export async function signInWithProvider(provider, returnTo) {
+  rememberReturn(returnTo)
+  const { error } = await (await client()).auth.signInWithOAuth({ provider, options: { redirectTo: siteUrl() } })
+  if (error) { takeReturn(); throw error }
+}
+
+export async function signOut() {
+  if (!isSupabaseConfigured) return
+  try { await (await client()).auth.signOut() } catch { /* already signed out locally */ }
+}
+
+// The account fields a session can fill. provider is 'email', 'google' or 'apple'.
+export function accountFromUser(user) {
+  const meta = user?.user_metadata || {}
+  return {
+    email: user?.email || '',
+    name: meta.full_name || meta.name || '',
+    role: meta.role || '',
+    provider: user?.app_metadata?.provider || 'email',
+  }
+}
+
+// Saved onboarding for the signed-in user, in the app's own data shape (null if nothing saved).
+export async function loadSaved() {
+  const sb = await client()
+  const [{ data: profile, error: e1 }, { data: ws, error: e2 }] = await Promise.all([
+    sb.from('profiles').select('full_name, role').maybeSingle(),
+    sb.from('workspaces').select('name, website, size, services, timezone, preferences, launched_at, workspace_invites(email, role)').maybeSingle(),
+  ])
+  if (e1) throw e1
+  if (e2) throw e2
+  if (!profile && !ws) return null
+  const region = ws ? REGIONS.findIndex((r) => r.tz === ws.timezone) : -1
+  return {
+    launched: Boolean(ws?.launched_at),
+    account: profile ? { name: profile.full_name || '', role: profile.role || '' } : {},
+    workspace: ws ? {
+      name: ws.name || '', website: ws.website || '', size: ws.size || '', services: ws.services || [],
+      ...(region >= 0 ? { region, regionDetected: false } : {}),
+    } : null,
+    prefs: ws?.preferences && typeof ws.preferences === 'object' ? ws.preferences : null,
+    invites: ws ? (ws.workspace_invites || []).map((i) => ({ email: i.email, role: i.role })) : null,
+  }
+}
+
+// Launch: one transaction on the database side (public.save_onboarding), checked by RLS.
+export async function saveOnboarding(data) {
+  const { account: a, workspace: w, prefs, team } = data
+  const r = REGIONS[w.region] || REGIONS[0]
+  const { error } = await (await client()).rpc('save_onboarding', {
+    profile: { full_name: a.name.trim(), role: a.role },
+    workspace: {
+      name: w.name.trim(), website: w.website.trim(), size: w.size, services: w.services,
+      country: r.country, timezone: r.tz, currency: r.cur, preferences: prefs,
+    },
+    invites: team.invites.map((i) => ({ email: i.email.trim().toLowerCase(), role: i.role })),
+  })
+  if (error) throw error
+}

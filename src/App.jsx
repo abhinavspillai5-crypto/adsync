@@ -9,7 +9,8 @@ import StepReview from './screens/StepReview.jsx'
 import Ready from './screens/Ready.jsx'
 import Dashboard from './screens/Dashboard.jsx'
 import Ambient from './components/Ambient.jsx'
-import { initialData } from './data.js'
+import { initialData, validateAccount, validateWorkspace } from './data.js'
+import { accountFromUser, friendly, isSupabaseConfigured as cloud, loadSaved, peekReturn, getSession, onAuthChange, saveOnboarding, signOut, takeReturn } from './lib/supabase.js'
 import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_IRIS, HANDOFF_SWAP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
 // Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
@@ -24,6 +25,27 @@ function readHash() {
   if (h === DASH || h.startsWith(`${DASH}/`)) return DASH // #dashboard/clients/… are dashboard sub-pages
   return ORDER.includes(h) ? h : null
 }
+// Back from Google / Apple or an email link: Supabase puts ?code= (or ?error=) on the page URL.
+const AUTH_RETURN = cloud && /[?&](code|error)=/.test(window.location.search)
+
+// First step that still needs input; Review when everything required is filled.
+function firstIncomplete(d) {
+  if (Object.keys(validateAccount(d.account)).length) return 'account'
+  if (Object.keys(validateWorkspace(d.workspace)).length) return 'workspace'
+  return 'review'
+}
+// Saved rows win over the local draft wherever they hold a value.
+function mergeSaved(d, saved) {
+  if (!saved) return d
+  return {
+    ...d,
+    account: { ...d.account, name: saved.account.name || d.account.name, role: saved.account.role || d.account.role },
+    workspace: saved.workspace ? { ...d.workspace, ...saved.workspace } : d.workspace,
+    prefs: saved.prefs ? { ...d.prefs, ...saved.prefs } : d.prefs,
+    team: saved.invites ? { invites: saved.invites } : d.team,
+  }
+}
+
 function loadDraft() {
   try {
     const raw = localStorage.getItem(KEY)
@@ -38,11 +60,15 @@ function loadDraft() {
 }
 
 export default function App() {
-  const [route, setRoute] = useState(() => readHash() ?? 'splash')
+  const [route, setRoute] = useState(() => readHash() ?? (AUTH_RETURN ? (ORDER.includes(peekReturn()) ? peekReturn() : 'account') : 'splash'))
   const [data, setData] = useState(loadDraft)
   const [confirmReset, setConfirmReset] = useState(false)
   const [toastMsg, setToastMsg] = useState('')
   const toastTimer = useRef()
+  const [session, setSession] = useState(null) // Supabase session; always null when cloud is off
+  const [authMode, setAuthMode] = useState('signup') // Account step: create an account or sign in
+  const dataRef = useRef(data)
+  dataRef.current = data
 
   const routeRef = useRef(route)
   const leaveTimer = useRef()
@@ -142,10 +168,81 @@ export default function App() {
     clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToastMsg(''), 3200)
   }, [])
+  // A real Supabase session: fill the account from it. With route 'auto', also load what this
+  // user saved before and go to the dashboard (launched) or the first step still to do.
+  const applySession = useCallback(async (s, { route: dest } = {}) => {
+    setSession(s)
+    const u = accountFromUser(s.user)
+    const d0 = dataRef.current
+    let d = {
+      ...d0,
+      account: { ...d0.account, email: u.email, name: d0.account.name.trim() || u.name, role: d0.account.role || u.role, provider: u.provider, password: '', confirm: '' },
+    }
+    let launched = false
+    if (dest) {
+      try {
+        const saved = await loadSaved()
+        d = mergeSaved(d, saved)
+        launched = Boolean(saved?.launched)
+      } catch (e) {
+        toast(`Signed in, but your saved setup didn’t load: ${friendly(e).text}`)
+      }
+    }
+    setData(d)
+    if (dest === 'next') go('workspace')
+    else if (dest) go(launched ? DASH : firstIncomplete(d))
+  }, [go, toast])
+
+  useEffect(() => {
+    if (!cloud) return undefined
+    const url = new URL(window.location.href)
+    const oauthError = url.searchParams.get('error_description') || url.searchParams.get('error')
+    getSession().then((s) => {
+      const returning = takeReturn()
+      if (AUTH_RETURN) window.history.replaceState(null, '', `${url.pathname}${window.location.hash}`)
+      if (oauthError) toast(`Sign-in didn’t complete: ${oauthError}`)
+      if (s) applySession(s, { route: AUTH_RETURN || returning ? 'auto' : undefined })
+      else {
+        // No session: the draft must not look signed in.
+        setData((d) => (d.account.provider ? { ...d, account: { ...d.account, provider: null } } : d))
+        if (AUTH_RETURN && !oauthError) toast('Email confirmed. Sign in to continue.')
+        if (AUTH_RETURN && !oauthError) setAuthMode('signin')
+      }
+    }).catch((e) => toast(friendly(e).text))
+    return onAuthChange((event, s) => {
+      if (event === 'SIGNED_OUT') {
+        setSession(null)
+        setData((d) => ({ ...d, account: { ...d.account, provider: null } }))
+      } else if (s) setSession(s)
+    })
+  }, [applySession, toast])
+
+  const onSignedIn = (s, opts = {}) => applySession(s, { route: opts.next ? 'next' : 'auto' })
+  const signInEntry = () => {
+    if (!cloud) { go(DASH); return } // demo: Sign In opens the sample dashboard
+    if (session) { applySession(session, { route: 'auto' }); return }
+    setAuthMode('signin')
+    go('account')
+  }
+  // Launch writes the workspace to Supabase first; Ready only shows once that has succeeded.
+  const launch = async () => {
+    if (cloud) {
+      if (!session) {
+        const e = new Error('Sign in to save your workspace.')
+        e.action = 'signin'
+        throw e
+      }
+      await saveOnboarding(dataRef.current)
+    }
+    go('ready')
+  }
+
   const next = (from) => go(ORDER[ORDER.indexOf(from) + 1])
   const back = (from) => go(ORDER[ORDER.indexOf(from) - 1])
   const startOver = () => setConfirmReset(true)
   const reset = () => {
+    if (cloud) signOut()
+    setAuthMode('signup')
     setData(initialData())
     try { localStorage.removeItem(KEY) } catch { /* ignore */ }
     setConfirmReset(false)
@@ -156,12 +253,12 @@ export default function App() {
   let screen
   switch (route) {
     case 'splash': screen = <Splash onDone={() => go('welcome')} />; break
-    case 'welcome': screen = <Welcome onStart={() => go('account')} onSignIn={() => go(DASH)} />; break
-    case 'account': screen = <StepAccount {...common} onBack={() => back('account')} onNext={() => next('account')} />; break
+    case 'welcome': screen = <Welcome onStart={() => { setAuthMode('signup'); go('account') }} onSignIn={signInEntry} />; break
+    case 'account': screen = <StepAccount {...common} cloud={cloud} session={session} mode={authMode} setMode={setAuthMode} onSignedIn={onSignedIn} onBack={() => back('account')} onNext={() => next('account')} />; break
     case 'workspace': screen = <StepWorkspace {...common} onBack={() => back('workspace')} onNext={() => next('workspace')} />; break
     case 'preferences': screen = <StepPreferences {...common} onBack={() => back('preferences')} onNext={() => next('preferences')} />; break
     case 'team': screen = <StepTeam {...common} onBack={() => back('team')} onNext={() => next('team')} />; break
-    case 'review': screen = <StepReview {...common} go={go} onBack={() => back('review')} onLaunch={() => go('ready')} />; break
+    case 'review': screen = <StepReview {...common} go={go} onBack={() => back('review')} onLaunch={launch} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
     case DASH:
       screen = (
         <Dashboard
@@ -172,7 +269,7 @@ export default function App() {
         />
       )
       break
-    default: screen = <Ready {...common} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
+    default: screen = <Ready {...common} cloud={cloud} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
   }
 
   return (
@@ -192,7 +289,7 @@ export default function App() {
         <div className="scrim" onClick={() => setConfirmReset(false)} onKeyDown={(e) => e.key === 'Escape' && setConfirmReset(false)}>
           <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-desc" onClick={(e) => e.stopPropagation()}>
             <h2 id="reset-title">Start over?</h2>
-            <p id="reset-desc">This clears everything you’ve entered and takes you back to the welcome screen.</p>
+            <p id="reset-desc">This clears everything you’ve entered{session ? ', signs you out on this device' : ''} and takes you back to the welcome screen.{session ? ' Anything you already launched stays saved to your account.' : ''}</p>
             <div className="dialog__actions">
               <button type="button" className="btn btn--back btn--small" autoFocus onClick={() => setConfirmReset(false)}>Keep going</button>
               <button type="button" className="btn btn--pill" onClick={reset}>Start over</button>

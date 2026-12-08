@@ -150,3 +150,28 @@ Setup (copy `.env.example` to `.env.local` for development; in Vercel, add the s
 All three are public identifiers. **No client secret belongs in the front end.** Apple's client secret (a JWT signed with your `.p8` key) and Google's client secret are only needed by a backend.
 
 Before ADSYNC creates real accounts from these sign-ins, a backend must verify the provider token. For Google, check the access token or ID token with Google. For Apple, check the `id_token` signature against Apple's public keys and confirm its `aud` matches your Services ID. Until then, the profile is used only to prefill onboarding. Tokens are never stored; the saved draft keeps only which provider was used.
+
+## Accounts with Supabase
+With Supabase connected, onboarding creates a real account. Users sign up with email + password, or with Google or Apple through Supabase Auth. **Launch my workspace** saves the account, workspace, preferences and team invites to the database, and **Sign In** on the welcome screen brings a returning user back to their saved setup. Row-level security means each user can read and change only their own rows. The public demo dashboard still shows fictional sample data.
+
+Until both variables below are set, the site works exactly as the demo always has: nothing leaves the browser, and the Supabase library is never downloaded.
+
+### Setup (about 10 minutes)
+1. **Create the tables.** In the Supabase dashboard open **SQL Editor → New query**, paste all of [`supabase/schema.sql`](supabase/schema.sql), and click **Run**. It creates `profiles`, `workspaces` and `workspace_invites` with row-level security, a trigger that makes a profile for each new user, and the `save_onboarding` function used at launch. It is safe to run again.
+2. **Set the site URL.** Under **Authentication → URL Configuration**, set **Site URL** to `https://adsync-flax.vercel.app`. Add these **Redirect URLs**: `https://adsync-flax.vercel.app` and, for local work, `http://localhost:5173`.
+3. **Email sign-up.** Email is on by default. If **Confirm email** is on (recommended), new users must open the link in their inbox before they can sign in, and the app tells them so. Supabase's built-in mailer has a low hourly limit, so add your own SMTP under **Authentication → Emails** before real traffic.
+4. **Google and Apple (optional).** Under **Authentication → Sign In / Providers**, enable **Google** and/or **Apple** and paste the client ID and secret from Google Cloud or Apple Developer. Those secrets live only in Supabase. For each provider, register the callback URL that Supabase shows (`https://<project-ref>.supabase.co/auth/v1/callback`). If a provider isn't enabled, its button says so and email still works.
+5. **Add the keys to Vercel.** From **Project Settings → API** (or **Connect**), copy the **Project URL** and the **anon / publishable** key. In Vercel → Project → Settings → Environment Variables, add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for Production (and Preview if you want), then redeploy. For local work, put the same two in `.env.local`.
+
+**Never use the `service_role` / secret key in this app.** It bypasses row-level security and would give any visitor full access to the database.
+
+### What is stored
+| Table | Contents |
+|---|---|
+| `profiles` | Name and job role. Linked one-to-one to the Supabase Auth user. |
+| `workspaces` | One per user: name, website, size, services, region (country, time zone, currency), preferences as JSON, and when it was launched. |
+| `workspace_invites` | Teammate emails and roles. These are saved only: ADSYNC doesn't email anyone yet, so Ready says "saved", not "sent". |
+
+Passwords go only to Supabase Auth, never into the database tables or the browser's saved draft. **Start over** also signs the user out on that device, but data already launched stays in their account.
+
+When Supabase is connected, the Google/Apple buttons use Supabase instead of the popup SDKs described above, and the `VITE_GOOGLE_*` / `VITE_APPLE_*` variables are not needed.
