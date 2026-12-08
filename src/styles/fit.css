@@ -1,0 +1,23 @@
+/* Onboarding does not scroll the page. src/fit.js sets body[data-fit] and --fit on the card /
+   welcome screen, scaling it down just enough to fit the window. Dashboard pages are unaffected. */
+
+html:has(body[data-fit]), body[data-fit] { overflow: hidden; height: 100%; }
+
+/* Steps + Ready: one fixed-height cell, the card centred in it (its layout box may be larger than
+   the cell; only the scaled picture is seen) */
+body[data-fit] .page {
+  height: 100dvh; min-height: 0; overflow: hidden; padding: 24px;
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); place-items: center;
+}
+body[data-fit] .page > .card { transition: none; width: min(1288px, calc((100vw - 48px) / var(--fit, 1))); scale: var(--fit, 1); }
+/* the form panel grows with its content instead of scrolling inside itself */
+body[data-fit] .page > .card .panel { height: auto; min-height: 660px; overflow: visible; }
+
+/* Welcome: fills the window, scaled from the top-left corner */
+body[data-fit] .welcome { transition: none; width: calc(100vw / var(--fit, 1)); min-height: calc(100dvh / var(--fit, 1)); scale: var(--fit, 1); transform-origin: 0 0; }
+
+@media (max-width: 999px) {
+  body[data-fit] .page { padding: 12px; }
+  body[data-fit] .page > .card { width: min(1288px, calc((100vw - 24px) / var(--fit, 1))); }
+  body[data-fit] .page > .card .panel { min-height: 0; }
+}

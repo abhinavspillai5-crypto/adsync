@@ -1,0 +1,110 @@
+/* Micro-interactions for the whole site (onboarding + dashboard + pages).
+   Small, fast (120–400ms) and tied to a user action: hover, press, focus, select, error, or a
+   value appearing. Everything is inside "prefers-reduced-motion: no-preference", so with motion
+   turned off nothing here applies. It animates the independent `translate`, `scale` and
+   `rotate` properties, so it never fights the transform-based hover rules elsewhere. */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --mi-ease: cubic-bezier(.22, 1, .36, 1);
+    --mi-pop: cubic-bezier(.34, 1.56, .64, 1);
+  }
+  @keyframes mi-pop { 0% { scale: .86; } 60% { scale: 1.07; } 100% { scale: 1; } }
+  @keyframes mi-shake { 0%, 100% { translate: 0; } 20% { translate: -5px; } 40% { translate: 4px; } 60% { translate: -3px; } 80% { translate: 2px; } }
+  @keyframes mi-ring { 0%, 100% { rotate: 0deg; } 20% { rotate: 14deg; } 40% { rotate: -12deg; } 60% { rotate: 8deg; } 80% { rotate: -5deg; } }
+  @keyframes mi-rise { from { scale: 1 0; } to { scale: 1 1; } }
+  @keyframes mi-grow { from { scale: 0 1; } to { scale: 1 1; } }
+  @keyframes mi-dot { 0%, 100% { scale: 1; } 50% { scale: 1.35; } }
+
+  /* ---------- Press feedback: every control gives a little when pressed ---------- */
+  :is(.dash-icon-btn, .dash-invite, .dash-team, .dash-theme button, .dash-burger, .dp-pill, .pg-btn, .dp-tabs button, .dp-back, .cal-round, .cal-btn, .pw-toggle, .dash-nav__item):not(:disabled) {
+    transition: scale .18s var(--mi-ease), translate .22s var(--mi-ease), rotate .3s var(--mi-ease), background-color .2s ease, box-shadow .25s ease, color .2s ease;
+  }
+  :is(.dash-icon-btn, .dash-invite, .dash-team, .dash-theme button, .dash-burger, .dp-pill, .pg-btn, .dp-tabs button, .cal-round, .cal-btn, .pw-toggle):not(:disabled):active { scale: .95; transition-duration: .08s; }
+  :is(.dash-nav__item, .dp-back):not(:disabled):active { scale: .97; transition-duration: .08s; }
+  :is(.dp-line--click, .pg-table__row, .dp-person):active { scale: .992; transition: scale .08s ease; }
+
+  /* ---------- Forms (onboarding + dashboard) ---------- */
+  /* the label picks up the accent while its field has focus */
+  .field .label { transition: color .2s ease, translate .25s var(--mi-ease); }
+  .field:focus-within .label { color: var(--adsync-violet, #8f8bf6); translate: 2px 0; }
+  .input, .dp-field input, .dp-field select { transition: border-color .2s ease, box-shadow .25s ease, background-color .2s ease; }
+  /* an invalid field shakes once when the error first appears */
+  .input[aria-invalid="true"], .chips[aria-invalid="true"] { animation: mi-shake .38s var(--mi-ease); }
+  /* eye button: the icon swaps with a small pop */
+  .pw-toggle[aria-pressed="true"] svg, .pw-toggle[aria-pressed="true"] img { animation: mi-pop .3s var(--mi-pop); }
+  /* selecting a chip pops it */
+  .chip[aria-pressed="true"], .chip[aria-checked="true"] { animation: mi-pop .32s var(--mi-pop); }
+  .segmented button[aria-selected="true"], .dp-tabs button.is-on { animation: mi-pop .3s var(--mi-pop); }
+  /* switch: thumb stretches while pressed */
+  .switch:active > *, .switch:active::after { scale: 1.12 1; }
+  input[type="checkbox"] { transition: scale .15s var(--mi-ease); }
+  input[type="checkbox"]:active { scale: .88; }
+  input[type="checkbox"]:checked { animation: mi-pop .3s var(--mi-pop); }
+  /* search fields widen their glow, the magnifier tints */
+  .dash-search { transition: box-shadow .25s ease, background-color .2s ease; }
+  .dash-search:focus-within { box-shadow: 0 0 0 3px rgba(143, 139, 246, .22); background: #fff; }
+  .dash-search img { transition: scale .25s var(--mi-ease), rotate .3s var(--mi-ease); }
+  .dash-search:focus-within img { scale: 1.12; rotate: -8deg; }
+
+  /* ---------- Dashboard chrome ---------- */
+  .dash-nav__item img { transition: translate .25s var(--mi-ease), scale .25s var(--mi-ease); }
+  .dash-nav__item:hover img { translate: 2px 0; scale: 1.1; }
+  .dash-nav__item.is-active img { scale: 1.06; }
+  .dash-theme button img { transition: rotate .5s var(--mi-ease), scale .25s var(--mi-ease); }
+  .dash-theme button:hover img { rotate: 24deg; scale: 1.08; }
+  .dash-theme button[aria-label="Light"]:hover img { rotate: 90deg; }
+  .dash-bell:hover img { animation: mi-ring .6s var(--mi-ease); transform-origin: 50% 12%; }
+  .dash-dot { animation: mi-dot 2.4s ease-in-out infinite; }
+  .dash-invite__icon { transition: scale .25s var(--mi-pop), rotate .3s var(--mi-ease); }
+  .dash-invite:hover .dash-invite__icon { scale: 1.12; rotate: -8deg; }
+  /* teammates fan out a little on hover */
+  .dash-team__face { transition: translate .3s var(--mi-ease); }
+  .dash-team:hover .dash-team__face:nth-child(1) { translate: -3px 0; }
+  .dash-team:hover .dash-team__face:nth-child(3) { translate: 3px 0; }
+  .dash-burger span { transition: translate .25s var(--mi-ease), rotate .25s var(--mi-ease), opacity .2s ease; }
+  .dash-burger[aria-expanded="true"] span:nth-child(1) { translate: 0 6px; rotate: 45deg; }
+  .dash-burger[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .dash-burger[aria-expanded="true"] span:nth-child(3) { translate: 0 -6px; rotate: -45deg; }
+
+  /* ---------- Cards, rows and tables ---------- */
+  .pg-kpi { transition: translate .3s var(--mi-ease), filter .3s ease; }
+  .pg-kpi:hover { translate: 0 -3px; filter: drop-shadow(0 10px 18px rgba(120, 90, 220, .14)); }
+  .pg-kpi__icon { transition: scale .3s var(--mi-pop), rotate .3s var(--mi-ease); }
+  .pg-kpi:hover .pg-kpi__icon { scale: 1.1; rotate: -6deg; }
+  .dp-card, .pg-card { transition: box-shadow .3s ease, translate .3s var(--mi-ease); }
+  .pg-details div { transition: background-color .2s ease; }
+  button.pg-table__row:hover span:first-child { translate: 3px 0; }
+  button.pg-table__row span:first-child, .dp-line__main { transition: translate .25s var(--mi-ease); }
+  .dp-line--click:hover .dp-line__main { translate: 3px 0; }
+  .dp-link span, .dp-back { transition: translate .25s var(--mi-ease); }
+  .dp-link:hover span[aria-hidden] { translate: 4px 0; }
+  .dp-back:hover { translate: -3px 0; }
+  .pg-link { transition: translate .25s var(--mi-ease); }
+  .pg-link:hover { translate: 3px 0; }
+  .pg-steps li button img { transition: scale .3s var(--mi-pop), rotate .3s var(--mi-ease); }
+  .pg-steps li button:hover img { scale: 1.18; rotate: -10deg; }
+  .pg-steps li.is-done img { animation: mi-pop .4s var(--mi-pop); }
+  /* icons inside the new page buttons */
+  .pg-btn img { transition: rotate .3s var(--mi-ease), scale .25s var(--mi-pop); }
+  .pg-btn:hover:not(:disabled) img { scale: 1.15; rotate: -10deg; }
+  .pg-btn--dark:hover:not(:disabled) img[src*="icon-plus"] { rotate: 90deg; }
+  .pg-empty__icon { transition: scale .35s var(--mi-pop), rotate .35s var(--mi-ease); }
+  .pg-empty:hover .pg-empty__icon { scale: 1.06; rotate: -4deg; }
+
+  /* ---------- Values that appear: bars and meters fill in ---------- */
+  .pg-track i, .dp-bar i, .meter > span { transform-origin: left center; animation: mi-grow .7s var(--mi-ease) .15s backwards; }
+  .pg-chart img { transform-origin: bottom; animation: mi-rise .6s var(--mi-ease) backwards; }
+  .pg-chart img:nth-child(1) { animation-delay: .20s; } .pg-chart img:nth-child(2) { animation-delay: .23s; }
+  .pg-chart img:nth-child(3) { animation-delay: .26s; } .pg-chart img:nth-child(4) { animation-delay: .29s; }
+  .pg-chart img:nth-child(5) { animation-delay: .32s; } .pg-chart img:nth-child(6) { animation-delay: .35s; }
+  .pg-chart img:nth-child(7) { animation-delay: .38s; } .pg-chart img:nth-child(8) { animation-delay: .41s; }
+  .pg-chart img:nth-child(9) { animation-delay: .44s; } .pg-chart img:nth-child(10) { animation-delay: .47s; }
+  .pg-chart img:nth-child(11) { animation-delay: .50s; } .pg-chart img:nth-child(12) { animation-delay: .53s; }
+  .pg-chart img:nth-child(13) { animation-delay: .56s; } .pg-chart img:nth-child(14) { animation-delay: .59s; }
+  .pg-chart img:nth-child(15) { animation-delay: .62s; } .pg-chart img:nth-child(16) { animation-delay: .65s; }
+  .dp-badge, .pg-status { animation: mi-pop .35s var(--mi-pop) backwards; }
+
+  /* keyboard focus: one consistent violet ring on the dashboard */
+  .dash :is(button, a, [role="button"], input, select):focus-visible { outline: 2px solid #8f8bf6; outline-offset: 2px; transition: outline-offset .15s ease; }
+}

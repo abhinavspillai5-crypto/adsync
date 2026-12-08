@@ -13,6 +13,8 @@ import './styles/dashboard.css'
 import './styles/demo.css'
 import './styles/pages.css'
 import './styles/calendar.css'
+import './styles/micro.css'
+import './styles/fit.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
