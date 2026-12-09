@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
 import ChatBot from '../components/ChatBot.jsx'
+import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { hasPage } from '../demo/Pages.jsx'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
@@ -75,9 +76,18 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
   const [menu, setMenu] = useState(null) // { key, rect } for the hero filter pills
   const [panel, setPanel] = useState(null) // 'bell' | 'invite' | 'new'
   const [query, setQuery] = useState('')
+  const [read, setRead] = useState(false) // bell: everything marked as read
+  const [dark, setDark] = useState(() => { try { return localStorage.getItem('adsync-theme') === 'dark' } catch { return false } })
   const [searchOpen, setSearchOpen] = useState(false)
   const mainRef = useRef(null)
   const notify = useCallback((msg) => onNav?.(msg, true), [onNav])
+  // Dark mode lives on <html> (see styles/dark.css) and only while the dashboard is open.
+  useEffect(() => {
+    const root = document.documentElement
+    if (dark) root.dataset.theme = 'dark'; else delete root.dataset.theme
+    try { localStorage.setItem('adsync-theme', dark ? 'dark' : 'light') } catch { /* private mode */ }
+    return () => { delete root.dataset.theme }
+  }, [dark])
 
   // Fit the fixed-geometry frame to the space it has. Set before paint, so nothing jumps.
   useLayoutEffect(() => {
@@ -226,23 +236,19 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
         </button>
         <span className="dash-topbar__space" />
         <div className="dash-theme" role="group" aria-label="Theme">
-          <button className="is-on" aria-pressed="true" aria-label="Light">
+          <button className={dark ? '' : 'is-on'} aria-pressed={!dark} aria-label="Light" onClick={() => setDark(false)}>
             <img src={D('sun.svg')} alt="" width="24" height="24" />
           </button>
-          <button aria-pressed="false" aria-label="Dark" onClick={() => notify('Dark mode isn’t part of the demo yet')}>
+          <button className={dark ? 'is-on' : ''} aria-pressed={dark} aria-label="Dark" onClick={() => setDark(true)}>
             <img src={D('moon.svg')} alt="" width="24" height="24" />
           </button>
         </div>
         <div className="dash-bell-wrap">
-          <button className="dash-icon-btn dash-bell" aria-label="Notifications" aria-expanded={panel === 'bell'} onClick={() => setPanel((p) => (p === 'bell' ? null : 'bell'))}>
+          <button className="dash-icon-btn dash-bell" aria-label={read ? 'Notifications' : `Notifications, ${attention(demo).approvals.length + attention(demo).overdue.length} need attention`} aria-expanded={panel === 'bell'} onClick={() => setPanel((p) => (p === 'bell' ? null : 'bell'))}>
             <img src={D('bell.svg')} alt="" width="24" height="24" />
-            <span className="dash-dot" aria-hidden="true" />
+            {!read && <span className="dash-dot" aria-hidden="true" />}
           </button>
-          {panel === 'bell' && (
-            <div className="dash-pop dash-notes" role="dialog" aria-label="Notifications">
-              {NOTIFICATIONS.map((n) => <p key={n.id}><b>{n.text}</b><small>{n.when}</small></p>)}
-            </div>
-          )}
+          {panel === 'bell' && <NotifyPanel demo={demo} go={go} read={read} onRead={() => setRead(true)} onClose={() => setPanel(null)} />}
         </div>
         <button className="dash-team" aria-label="Team: 6 more teammates" data-tip="Team · 6 more teammates" onClick={() => go('team')}>
           {['avatar-a', 'avatar-b', 'avatar-c'].map((a, i) => (

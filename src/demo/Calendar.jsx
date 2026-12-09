@@ -215,6 +215,7 @@ export default function Calendar({ view: viewProp, go, notify }) {
 
   return (
     <section className="dp cal cal-ui" aria-labelledby="step-title">
+      <div className="cal-hero">
       <div className="cal-top">
         <h1 id="step-title" tabIndex={-1}>Calendar</h1>
         <div className="cal-nav">
@@ -239,6 +240,8 @@ export default function Calendar({ view: viewProp, go, notify }) {
         <span className="cal-tools__gap" />
         <button className="cal-btn cal-btn--ghost lq" aria-haspopup="dialog" aria-label="Connect Calendar" onClick={(e) => open('connect', e)}><Icon n="link" s={18} /> <span className="cal-hide-sm">Connect Calendar</span></button>
         <button className="cal-btn cal-btn--dark lq" aria-haspopup="dialog" onClick={createAt(view === 'month' ? (cursor.slice(0, 7) === CAL_TODAY.slice(0, 7) ? CAL_TODAY : cursor) : cursor, 600)}><Icon n="plus" s={18} /> Create Event</button>
+      </div>
+
       </div>
 
       <div className="cal-team">

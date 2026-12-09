@@ -69,6 +69,7 @@ export const TASKS = [
   { id: 't7', title: 'Refresh Kerala carousel', project: 'p-northwind', due: 'Mon, 16 Nov 2026', dueKey: 5, priority: 'Medium', status: 'In progress', people: ['kabir', 'rohan'] },
   { id: 't8', title: 'Logo lockups for Brewhaus', project: 'p-brewhaus', due: 'Wed, 18 Nov 2026', dueKey: 7, priority: 'Medium', status: 'In review', people: ['meera', 'arjun'] },
   { id: 't9', title: 'Story set captions', project: 'p-monsoon-launch', due: 'Tue, 10 Nov 2026', dueKey: -1, priority: 'Low', status: 'Done', people: ['sara'] },
+  { id: 't11', title: 'Share Lumen packaging files', project: 'p-lumen-report', due: 'Tue, 10 Nov 2026', dueKey: -1, priority: 'High', status: 'In progress', people: ['nina'] },
   { id: 't10', title: 'Kite onboarding wireframes', project: 'p-kite-app', due: 'Mon, 09 Nov 2026', dueKey: -2, priority: 'Medium', status: 'Done', people: ['arjun', 'leah'] },
 ]
 

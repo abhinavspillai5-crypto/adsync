@@ -299,16 +299,29 @@ function Tasks({ go, focus }) {
   const { match, control } = useClientFilter()
   const [mine, setMine] = useState('All tasks')
   const list = tasks.filter((t) => match(project(t.project)?.client) && (mine === 'All tasks' || t.people.includes('abhi')))
+  const [drag, setDrag] = useState(null) // task id being dragged
+  const [over, setOver] = useState(null) // column it is hovering
+  const [note, setNote] = useState('') // announced to screen readers
+  const drop = (col) => {
+    const t = tasks.find((x) => x.id === drag)
+    setDrag(null); setOver(null)
+    if (t && t.status !== col) { setTaskStatus(t.id, col); setNote(`${t.title} moved to ${col}`) }
+  }
   const move = (t, dir) => setTaskStatus(t.id, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
   return (
     <Page title="Tasks" sub={`${tasks.filter((t) => t.status !== 'Done').length} open · ${tasks.filter((t) => t.dueKey === 0 && t.status !== 'Done').length} due today`}
       actions={<>{control}<Select label="Whose tasks" value={mine} options={['All tasks', 'My tasks']} onChange={setMine} /></>}>
       <div className="dp-board">
         {COLS.map((col) => (
-          <div key={col} className="dp-col">
+          <div key={col} className={`dp-col${over === col && drag ? ' is-over' : ''}`} data-col={col}
+            onDragOver={(e) => { if (drag) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== col) setOver(col) } }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver((o) => (o === col ? null : o)) }}
+            onDrop={(e) => { e.preventDefault(); drop(col) }}>
             <h2>{col} <span>{list.filter((t) => t.status === col).length}</span></h2>
             {list.filter((t) => t.status === col).map((t) => (
-              <div key={t.id} className={`dp-task${focus === t.id ? ' is-focus' : ''}`}>
+              <div key={t.id} className={`dp-task${focus === t.id ? ' is-focus' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable
+                onDragStart={(e) => { setDrag(t.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id) }}
+                onDragEnd={() => { setDrag(null); setOver(null) }}>
                 <b>{t.title}</b>
                 <button className="dp-inline" onClick={() => go(`projects/${t.project}`)}>{project(t.project).name}</button>
                 <small className={t.dueKey === 0 ? 'is-red' : t.dueKey < 0 ? 'is-muted' : ''}>{t.due}</small>
@@ -322,9 +335,12 @@ function Tasks({ go, focus }) {
                 </span>
               </div>
             ))}
+            {drag && over === col && tasks.find((x) => x.id === drag)?.status !== col && <div className="dp-drop" aria-hidden="true">Drop here</div>}
           </div>
         ))}
       </div>
+      <p className="dp-muted dp-hint">Drag a card to another column, or use the ‹ › buttons.</p>
+      <span className="sr-only" role="status" aria-live="polite">{note}</span>
     </Page>
   )
 }

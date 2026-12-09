@@ -1,0 +1,24 @@
+/* Dark mode for the dashboard (toggle in the top bar, remembered in this browser).
+   The whole page is inverted once on <html> and hue-rotated back so brand colours keep their
+   hue, then photos and artwork are inverted again so they look normal. Pre-inversion colours
+   are therefore "light = dark": the page is #f0f0e8 so it shows as near-black, and raised
+   surfaces are slightly darker pre-inversion so they show lighter than the page. */
+html[data-theme="dark"] { filter: invert(1) hue-rotate(180deg); background: #fff; color-scheme: dark; }
+html[data-theme="dark"] :is(img:not([src$=".svg"]), video, canvas, .no-dark, .brand-art) { filter: invert(1) hue-rotate(180deg); }
+
+/* page + panels: the page is a little lighter than the cards, which stay near-black with their lilac outlines */
+html[data-theme="dark"] body, html[data-theme="dark"] .dash { background: #e4e4dd; }
+html[data-theme="dark"] .dp { background: linear-gradient(#e9e9e2, #e9e9e2) padding-box, var(--dash-frame-line) border-box; }
+html[data-theme="dark"] .dp-card, html[data-theme="dark"] .dp-task { box-shadow: none; }
+html[data-theme="dark"] .dp-task:hover { background: #e9dfd2 !important; border-color: #ddd0c0 !important; box-shadow: none; }
+html[data-theme="dark"] .dp-col { background: rgba(214, 212, 224, .5); border-color: #d9d7e6; }
+html[data-theme="dark"] .dp-col h2 span { background: #fff; box-shadow: none; }
+html[data-theme="dark"] .dp-head { background: rgba(225, 225, 232, .5); border-color: #d8d6e4; box-shadow: none; }
+html[data-theme="dark"] .dash-search, html[data-theme="dark"] .dash-theme, html[data-theme="dark"] .dash-team,
+html[data-theme="dark"] .dash-icon-btn { background: #d3d3d8 !important; }
+/* logo and chat button keep their brand colours */
+html[data-theme="dark"] :is(.dash-logo, .cb-fab img, .setup__tile) { filter: invert(1) hue-rotate(180deg); }
+/* calendar surfaces */
+html[data-theme="dark"] .cal-ui { --cal-line: #cdcbd9; --cal-soft: #dcdce2; }
+html[data-theme="dark"] .dash-theme button.is-on img { filter: invert(1) hue-rotate(180deg); }
+html[data-theme="dark"] .cal-month__head { background: #dcdce2; }
