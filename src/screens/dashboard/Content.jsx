@@ -440,94 +440,94 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
           </div>
           <div style={{ position: "absolute", display: "contents", left: 139.69, top: 78.8 }}>
             <div style={{ position: "absolute", height: 11.82, left: 139.69, top: 122.14, width: 3.94 }}>
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265740.svg")} />
+              <img alt="" className="dz-bar" style={{ "--i": 0, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265740.svg")} />
             </div>
             <div style={{ position: "absolute", display: "flex", height: 39.4, alignItems: "center", justifyContent: "center", left: 198.79, top: 94.56, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 39.4, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265741.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 1, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265741.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", display: "flex", height: 32.834, alignItems: "center", justifyContent: "center", left: 205.36, top: 101.13, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 32.834, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265750.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 2, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265750.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", display: "flex", height: 55.16, alignItems: "center", justifyContent: "center", left: 211.93, top: 78.8, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 55.16, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265751.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 3, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265751.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", display: "flex", height: 18.387, alignItems: "center", justifyContent: "center", left: 218.49, top: 115.57, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 18.387, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265752.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 4, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265752.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", display: "flex", height: 36.774, alignItems: "center", justifyContent: "center", left: 225.06, top: 97.18, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 36.774, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265753.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 5, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265753.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", display: "flex", height: 47.28, alignItems: "center", justifyContent: "center", left: 231.63, top: 86.68, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 47.28, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265754.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 6, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265754.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", display: "flex", height: 45.967, alignItems: "center", justifyContent: "center", left: 238.19, top: 88, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 45.967, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265755.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 7, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265755.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", height: 23.64, left: 146.26, top: 110.32, width: 3.94 }}>
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265756.svg")} />
+              <img alt="" className="dz-bar" style={{ "--i": 8, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265756.svg")} />
             </div>
             <div style={{ position: "absolute", display: "flex", height: 32.834, alignItems: "center", justifyContent: "center", left: 192.22, top: 101.13, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 32.834, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265750.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 9, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265750.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", height: 32.834, left: 152.82, top: 101.13, width: 3.94 }}>
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265757.svg")} />
+              <img alt="" className="dz-bar" style={{ "--i": 10, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265757.svg")} />
             </div>
             <div style={{ position: "absolute", display: "flex", height: 36.774, alignItems: "center", justifyContent: "center", left: 185.66, top: 97.18, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 36.774, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265753.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 11, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265753.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", height: 19.7, left: 159.39, top: 114.26, width: 3.94 }}>
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265758.svg")} />
+              <img alt="" className="dz-bar" style={{ "--i": 12, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265758.svg")} />
             </div>
             <div style={{ position: "absolute", display: "flex", height: 19.7, alignItems: "center", justifyContent: "center", left: 179.09, top: 114.26, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 19.7, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265759.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 13, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265759.svg")} />
                 </div>
               </div>
             </div>
             <div style={{ position: "absolute", height: 14.447, left: 165.96, top: 119.51, width: 3.94 }}>
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265760.svg")} />
+              <img alt="" className="dz-bar" style={{ "--i": 14, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265760.svg")} />
             </div>
             <div style={{ position: "absolute", display: "flex", height: 14.447, alignItems: "center", justifyContent: "center", left: 172.52, top: 119.51, width: 3.94 }}>
               <div style={{ flex: "none", transform: "scaleY(-1) rotate(180deg)" }}>
                 <div style={{ height: 14.447, position: "relative", width: 3.94 }}>
-                  <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265761.svg")} />
+                  <img alt="" className="dz-bar" style={{ "--i": 15, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265761.svg")} />
                 </div>
               </div>
             </div>
