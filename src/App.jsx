@@ -7,6 +7,7 @@ import StepPreferences from './screens/StepPreferences.jsx'
 import StepTeam from './screens/StepTeam.jsx'
 import StepReview from './screens/StepReview.jsx'
 import Ready from './screens/Ready.jsx'
+import Setup from './screens/Setup.jsx'
 import Dashboard from './screens/Dashboard.jsx'
 import { useFitToScreen } from './fit.js'
 import Tooltip from './Tooltip.jsx'
@@ -16,7 +17,7 @@ import { accountFromUser, friendly, isSupabaseConfigured as cloud, loadSaved, pe
 import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_IRIS, HANDOFF_SWAP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
 // Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
-const ORDER = ['welcome', 'account', 'workspace', 'preferences', 'team', 'review', 'ready']
+const ORDER = ['welcome', 'account', 'workspace', 'preferences', 'team', 'review', 'setup', 'ready']
 const KEY = 'adsync-onboarding-draft'
 
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
@@ -239,7 +240,7 @@ export default function App() {
       }
       await saveOnboarding(dataRef.current)
     }
-    go('ready')
+    go('setup')
   }
 
   const next = (from) => go(ORDER[ORDER.indexOf(from) + 1])
@@ -274,6 +275,7 @@ export default function App() {
         />
       )
       break
+    case 'setup': screen = <Setup onStartOver={startOver} onDone={() => go('ready')} />; break
     default: screen = <Ready {...common} cloud={cloud} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
   }
 
