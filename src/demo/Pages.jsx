@@ -5,6 +5,10 @@ import {
   byId, client, inr, num, person, project,
 } from './data.js'
 import Calendar from './Calendar.jsx'
+import { CompareCampaigns } from './PerfCharts.jsx'
+import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
+import SendDialog from './SendDialog.jsx'
+import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
 import { useDemo } from './store.jsx'
 import { CampaignDetailPage, Metric, NewProjectPage } from './ProjectPages.jsx'
 
@@ -154,7 +158,7 @@ function ClientDetail({ id, go }) {
   const open = tasks.filter((t) => project(t.project)?.client === c.id && t.status !== 'Done')
   return (
     <Page title={c.name} sub={`${c.industry} · ${c.city} · client since ${c.since}`} back={{ label: 'Clients', go: () => go('clients') }}
-      actions={<Badge>{c.health}</Badge>}>
+      actions={<><Badge>{c.health}</Badge><a className="dp-pill dp-pill--light" href={`#portal/${c.id}`} target="_blank" rel="noreferrer">Preview client portal ↗</a></>}>
       <div className="dp-grid dp-grid--4">
         <Stat label="Projects" value={ps.length} note={`${ps.filter((p) => p.status !== 'Completed').length} active`} />
         <Stat label="Campaigns" value={cs.length} note={`${cs.filter((x) => x.status === 'Live').length} live`} tone="green" />
@@ -276,6 +280,7 @@ function Advertising({ go }) {
         {list.map((c) => <CampaignRow key={c.id} c={c} go={go} />)}
         {!list.length && <Empty>No campaigns match these filters.</Empty>}
       </Card>
+      <CompareCampaigns />
     </Page>
   )
 }
@@ -368,11 +373,59 @@ function Approvals({ go }) {
                   <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, 'Changes requested')}>Request changes</button>
                 </>
               )}
-              <button className="dp-link" onClick={() => go(`projects/${a.project}`)}>View project →</button>
+              <button className="dp-link" onClick={() => go(`approvals/${a.id}`)}>Open review →</button>
             </div>
           </div>
         ))}
         {!list.length && <Empty>{tab === 'Waiting' ? 'All caught up. Nothing waiting for approval.' : 'No decisions yet.'}</Empty>}
+      </div>
+    </Page>
+  )
+}
+
+
+function ApprovalDetail({ id, go, notify }) {
+  const { approvals, decide, addComment } = useDemo()
+  const a = approvals.find((x) => x.id === id)
+  const [copied, setCopied] = useState(false)
+  if (!a) return <NotFound go={go} />
+  const link = `${window.location.origin}${window.location.pathname}#client-review/${a.id}`
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { notify('Copy isn’t available here. Select the link and copy it.') }
+  }
+  return (
+    <Page title={a.title} sub={`${a.kind} · ${a.version} · ${client(a.client).name} · requested ${a.requested} by ${person(a.from).name}`}
+      back={{ label: 'Approvals', go: () => go('approvals') }}
+      actions={<Badge>{a.decision || a.stage}</Badge>}>
+      <div className="dp-grid dp-grid--2-1">
+        <div className="dp-card">
+          <Preview a={a} />
+          <p>{a.note}</p>
+          <div className="dp-actions">
+            {a.decision ? (
+              <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, null)}>Undo decision</button>
+            ) : (
+              <>
+                <button className="dp-pill" onClick={() => decide(a.id, 'Approved')}>Approve</button>
+                <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, 'Changes requested')}>Request changes</button>
+              </>
+            )}
+            <button className="dp-link" onClick={() => go(`projects/${a.project}`)}>View project →</button>
+          </div>
+          <Thread a={a} who="Abhi Nair" role="Team" onAdd={(text) => addComment(a.id, text)} />
+        </div>
+        <div className="dp-stack">
+          <Card title="Status"><Timeline a={a} /></Card>
+          <Card title="Client review link">
+            <p className="dp-muted">Send this to the client. They see the asset, can comment, and can approve or ask for changes. No sign-in needed in the demo.</p>
+            <input className="ap-link" readOnly value={link} aria-label="Client review link" onFocus={(e) => e.target.select()} />
+            <div className="dp-actions">
+              <button className="dp-pill" onClick={copy}>{copied ? 'Copied ✓' : 'Copy link'}</button>
+              <a className="dp-link" href={`#client-review/${a.id}`} target="_blank" rel="noreferrer">Preview as client ↗</a>
+            </div>
+            <Locked>Emailing the link is off in the demo. Decisions made on it aren’t saved.</Locked>
+          </Card>
+        </div>
       </div>
     </Page>
   )
@@ -510,11 +563,12 @@ function Reports({ go, notify }) {
           </button>
         ))}
       </Card>
-      <p className="dp-note">Exports are generated from sample data. <button className="dp-inline" onClick={() => notify('Report exports are turned off in the public demo')}>Export all</button></p>
+      <p className="dp-note">Exports are generated in your browser from sample data. <button className="dp-inline" onClick={reportsCsv}>Download list (CSV)</button></p>
     </Page>
   )
 }
 function ReportDetail({ id, go, notify }) {
+  const [send, setSend] = useState(null)
   const r = byId(REPORTS, id)
   if (!r) return <NotFound go={go} />
   const cs = CAMPAIGNS.filter((c) => c.client === r.client)
@@ -522,7 +576,11 @@ function ReportDetail({ id, go, notify }) {
   const conv = cs.reduce((s, c) => s + c.conversions, 0)
   return (
     <Page title={r.title} sub={`${client(r.client).name} · ${r.period}`} back={{ label: 'Reports', go: () => go('reports') }}
-      actions={<><Badge>{r.status}</Badge><button className="dp-pill" onClick={() => notify('Sending reports to clients is turned off in the public demo')}>Send to client</button></>}>
+      actions={<><Badge>{r.status}</Badge>
+        <button className="dp-pill dp-pill--light" onClick={() => reportCsv(r)}>Download CSV</button>
+        <button className="dp-pill dp-pill--light" onClick={() => reportPdf(r)}>Download PDF</button>
+        <button className="dp-pill" onClick={() => setSend(true)}>Send to client</button></>}>
+      {send && <SendDialog to={client(r.client).email} name={client(r.client).contact} subject={`${r.title} (${r.period})`} attachment={`${r.id}-${r.client}.pdf`} onClose={() => setSend(false)} onSent={() => notify(`Demo: nothing was sent. A live workspace would email ${client(r.client).email}`)} />}
       <div className="dp-grid dp-grid--3">
         <Stat label="Spend" value={inr(spend)} />
         <Stat label="Conversions" value={num(conv)} />
@@ -559,10 +617,13 @@ function Assets() {
 // ---------- Finance ----------
 function Invoices({ go, notify }) {
   const [tab, setTab] = useState('All')
+  const [send, setSend] = useState(null)
   const list = INVOICES.filter((i) => tab === 'All' || i.status === tab)
   const total = (s) => INVOICES.filter((i) => i.status === s).reduce((n, i) => n + i.amount, 0)
   return (
-    <Page title="Invoices" sub="Finance overview · sample figures">
+    <Page title="Invoices" sub="Finance overview · sample figures"
+      actions={<button className="dp-pill dp-pill--light" onClick={() => invoiceCsv(list, `invoices-${tab.toLowerCase()}.csv`)}>Export CSV</button>}>
+      {send && <SendDialog to={client(send.client).email} name={client(send.client).contact} subject={`Invoice ${send.id} from Adsync`} attachment={`${send.id}.pdf`} onClose={() => setSend(null)} onSent={() => notify(`Demo: nothing was sent. A live workspace would email ${client(send.client).email}`)} />}
       <div className="dp-grid dp-grid--4">
         <Stat label="Monthly revenue" value="₹15L" note="+10.4% vs. previous month" tone="green" />
         <Stat label="Outstanding" value={inr(total('Due'))} note="2 invoices due 15 Nov" />
@@ -577,6 +638,10 @@ function Invoices({ go, notify }) {
             <button className="dp-inline" onClick={() => go(`clients/${i.client}`)}>{client(i.client).name}</button>
             <b>{inr(i.amount)}</b>
             <Badge>{i.status}</Badge>
+            <span className="dp-line__tools">
+              <button className="dp-inline" onClick={() => invoicePdf(i)} aria-label={`Download ${i.id} as PDF`}>PDF</button>
+              <button className="dp-inline" onClick={() => setSend(i)} aria-label={`Send ${i.id} to ${client(i.client).name}`}>Send</button>
+            </span>
           </div>
         ))}
         <div className="dp-actions">
@@ -623,7 +688,7 @@ const CampaignDetail = ({ id, go, notify }) => <CampaignDetailPage id={id} go={g
 // ---------- router ----------
 const PAGES = {
   clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
-  'content-calendar': [CalendarPage], approvals: [Approvals], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
+  'content-calendar': [CalendarPage], approvals: [Approvals, ApprovalDetail], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
   analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings],
 }
 export const hasPage = (page) => !!PAGES[page]

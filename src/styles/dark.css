@@ -22,3 +22,5 @@ html[data-theme="dark"] :is(.dash-logo, .cb-fab img, .setup__tile) { filter: inv
 html[data-theme="dark"] .cal-ui { --cal-line: #cdcbd9; --cal-soft: #dcdce2; }
 html[data-theme="dark"] .dash-theme button.is-on img { filter: invert(1) hue-rotate(180deg); }
 html[data-theme="dark"] .cal-month__head { background: #dcdce2; }
+html[data-theme="dark"] .pc-tip { background: rgba(225, 225, 232, .88); }
+html[data-theme="dark"] .pc svg circle { fill: #e8e8f0; }

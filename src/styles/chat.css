@@ -103,3 +103,4 @@
 .cb .cb-x { background: rgba(255, 255, 255, .7); }
 .cb .cb-sugs button, .cb .cb-cards button { background: rgba(255, 255, 255, .66); }
 .cb .cb-sugs button:hover, .cb .cb-cards button:hover { background: #fff; }
+.cb .cb-msg p { white-space: pre-wrap; }

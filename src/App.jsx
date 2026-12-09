@@ -8,6 +8,8 @@ import StepTeam from './screens/StepTeam.jsx'
 import StepReview from './screens/StepReview.jsx'
 import Ready from './screens/Ready.jsx'
 import Setup from './screens/Setup.jsx'
+import Review from './screens/Review.jsx'
+import Portal from './screens/Portal.jsx'
 import Dashboard from './screens/Dashboard.jsx'
 import { useFitToScreen } from './fit.js'
 import Tooltip from './Tooltip.jsx'
@@ -22,9 +24,13 @@ const KEY = 'adsync-onboarding-draft'
 
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
 const DASH = 'dashboard'
+// Standalone pages for clients (no onboarding, no dashboard shell): #client-review/<id>, #portal/<client>
+const PUBLIC = ['client-review', 'portal']
 
 function readHash() {
   const h = window.location.hash.slice(1)
+  const first = h.split('/')[0]
+  if (PUBLIC.includes(first)) return first
   if (h === DASH || h.startsWith(`${DASH}/`)) return DASH // #dashboard/clients/… are dashboard sub-pages
   return ORDER.includes(h) ? h : null
 }
@@ -275,13 +281,15 @@ export default function App() {
         />
       )
       break
+    case 'client-review': screen = <Review />; break
+    case 'portal': screen = <Portal />; break
     case 'setup': screen = <Setup onStartOver={startOver} onDone={() => go('ready')} />; break
     default: screen = <Ready {...common} cloud={cloud} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
   }
 
   return (
     <>
-      {route !== 'splash' && route !== DASH && <Ambient />}
+      {route !== 'splash' && route !== DASH && !PUBLIC.includes(route) && <Ambient />}
       {screen}
       {(handoff === 'iris' || handoff === 'reveal') && iris && (
         <div

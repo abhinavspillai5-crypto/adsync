@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDemo } from '../demo/store.jsx'
 import { CAMPAIGNS, CLIENTS, inr, num, person, project, client } from '../demo/data.js'
 
-// Demo-only assistant. It answers from the in-memory sample data with simple keyword rules:
-// no network call, no API key, nothing typed here or attached here leaves the browser.
+// Assistant for the public demo. Questions go to /api/chat (a Vercel function that holds the AI
+// key server-side) and are answered from the sample data only. If that function isn't there, or
+// isn't configured, the built-in keyword rules below answer instead and nothing leaves the page.
+// Attached files and photos are never uploaded.
 const AGENCY = 'Adsync'
 
 const FEATURES = [
@@ -12,13 +14,16 @@ const FEATURES = [
   { ico: '₹', title: 'Budgets & clients', text: 'Spend, retainers, client health' },
   { ico: '↗', title: 'Campaign results', text: 'Reach, clicks and spend by channel' },
 ]
-const SUGGESTIONS = ['What is due today?', 'Which projects are at risk?', 'Any approvals waiting?', 'How are campaigns doing?']
+const SUGGESTIONS = ['What is due today?', 'Any approvals waiting?', 'Draft a caption for Monsoon Launch', 'Write a status update for Lumen']
 
 const has = (q, ...w) => w.some((x) => q.includes(x))
 const pn = (id) => project(id)?.name || 'a project'
 
 function answer(raw, demo) {
   const q = raw.toLowerCase()
+  if (has(q, 'draft', 'caption', 'write ', 'summar', 'status update')) {
+    return { text: 'Drafting and summarising need the AI connection, which isn’t switched on for this demo. I can still answer questions about tasks, approvals, budgets and campaigns.' }
+  }
   const open = demo.tasks.filter((t) => t.status !== 'Done')
   if (has(q, 'due today', 'today')) {
     const t = open.filter((x) => x.dueKey === 0)
@@ -64,6 +69,8 @@ export default function ChatBot() {
   const [msgs, setMsgs] = useState([])
   const [typing, setTyping] = useState(false)
   const [text, setText] = useState('')
+  const [ai, setAi] = useState(null) // null = not tried yet, true = AI answered, false = using the built-in demo answers
+  const abort = useRef(null)
   const log = useRef(null)
   const input = useRef(null)
   const up = useRef(null)
@@ -73,7 +80,7 @@ export default function ChatBot() {
   const [listening, setListening] = useState(false)
   const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null
 
-  useEffect(() => () => { clearTimeout(timer.current); rec.current?.abort?.() }, [])
+  useEffect(() => () => { clearTimeout(timer.current); rec.current?.abort?.(); abort.current?.abort() }, [])
   useEffect(() => {
     if (!open) return undefined
     input.current?.focus({ preventScroll: true })
@@ -89,7 +96,18 @@ export default function ChatBot() {
     setMsgs((m) => [...m, { from: 'me', text: t }])
     setText('')
     setTyping(true)
-    timer.current = setTimeout(() => { setMsgs((m) => [...m, { from: 'bot', ...answer(t, demo) }]); setTyping(false) }, 650)
+    const history = [...msgs, { from: 'me', text: t }].filter((m) => m.text).slice(-8).map((m) => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text }))
+    const reply = (m) => { setMsgs((x) => [...x, { from: 'bot', ...m }]); setTyping(false) }
+    const local = () => { setAi(false); timer.current = setTimeout(() => reply(answer(t, demo)), 450) }
+    if (ai === false) { local(); return }
+    const ctl = new AbortController()
+    abort.current = ctl
+    const to = setTimeout(() => ctl.abort(), 25000)
+    fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: history }), signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => { if (typeof d.text !== 'string') throw new Error('bad'); setAi(true); reply({ text: d.text }) })
+      .catch((e) => { if (e === 429) { reply({ text: 'That’s a lot of questions for the demo. Please try again in a few minutes.' }); return } local() })
+      .finally(() => clearTimeout(to))
   }
   // Voice: the browser's own speech recognition. Nothing is recorded or stored by this site; the
   // browser may send the audio to its speech service (Chrome, Safari), so it is off until pressed.
@@ -139,7 +157,7 @@ export default function ChatBot() {
                   <button type="button" onClick={() => up.current?.click()}>Upload a brief<i aria-hidden="true">↑</i></button>
                   <button type="button" onClick={() => cam.current?.click()}>Take a photo<i aria-hidden="true">◉</i></button>
                 </div>
-                <p className="cb-demo">Demo assistant · sample data only · mic is optional</p>
+                <p className="cb-demo">Sample data only · answers may be written by an AI service, so don’t type private details · mic is optional</p>
               </div>
             )}
             {msgs.map((m, i) => (

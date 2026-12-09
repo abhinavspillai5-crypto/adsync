@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CAMPAIGNS, CLIENTS, TODAY, byId, client, inr, num, person, project } from './data.js'
 import { useDemo } from './store.jsx'
+import { CampaignPerformance } from './PerfCharts.jsx'
 
 // Figma "pages" section: "Empty / New project" (1246:12384) and "Campaign detail" (1246:12539).
 // Both sit in the dashboard's main column, inside the same gradient-edged panel as the other
@@ -186,6 +187,9 @@ export function CampaignDetailPage({ id, go, notify, notFound }) {
         <Metric icon="icon-owner.svg" label="Owner" value={owner ? owner.name.split(' ')[0] : '—'} note={owner?.role || 'Unassigned'} />
         <Metric icon="icon-cal.svg" label="Ending date" value={c.end} note={left > 0 ? `${left} day${left === 1 ? '' : 's'} left` : left === 0 ? 'Ends today' : 'Ended'} />
       </div>
+
+      <div className="pg-section"><h2>Performance</h2></div>
+      <CampaignPerformance c={c} />
 
       <div className="pg-section"><h2>Details</h2></div>
       <dl className="pg-card pg-details">
