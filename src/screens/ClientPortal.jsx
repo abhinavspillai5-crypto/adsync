@@ -1,0 +1,183 @@
+import { useCallback, useEffect, useState } from 'react'
+import BrandArt from '../components/BrandArt.jsx'
+import { Badge } from '../demo/Pages.jsx'
+import { inr, num } from '../demo/data.js'
+import { friendly, getSession, isSupabaseConfigured, onAuthChange, portal, signIn, signOut } from '../lib/supabase.js'
+
+// The real client portal: #client-portal. Sign in with Supabase; each client sees only the rows that
+// row-level security allows (supabase/portal.sql). Read-only for clients. An agency (a user who has
+// finished onboarding) also gets a small tool to add a sample client and invite an email.
+const dm = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—')
+const dmy = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
+
+function SignIn({ onDone }) {
+  const [mode, setMode] = useState('signin')
+  const [email, setEmail] = useState('')
+  const [pw, setPw] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState(null)
+  const submit = async (e) => {
+    e.preventDefault()
+    setBusy(true); setMsg(null)
+    try {
+      if (mode === 'signin') onDone(await signIn({ email, password: pw }))
+      else {
+        const r = await portal.signUpClient({ email, password: pw })
+        if (r.needsConfirm) setMsg({ ok: true, text: 'Almost there: open the confirmation link we emailed you, then sign in here.' })
+        else onDone(r.session)
+      }
+    } catch (err) { setMsg({ text: friendly(err).text }) } finally { setBusy(false) }
+  }
+  return (
+    <section className="rv-card cp-signin" aria-labelledby="cp-t">
+      <h1 id="cp-t">{mode === 'signin' ? 'Sign in to your portal' : 'Create your portal account'}</h1>
+      <p>Use the email your agency invited. You’ll only see your own campaigns, approvals and invoices.</p>
+      <form onSubmit={submit} className="cp-form">
+        <label className="rv-field">Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="rv-field">Password<input type="password" required minLength={8} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+        {msg && <p className={msg.ok ? 'cp-ok' : 'rv-err'} role="alert">{msg.text}</p>}
+        <button type="submit" className="dp-pill" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
+      </form>
+      <button type="button" className="dp-inline" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setMsg(null) }}>
+        {mode === 'signin' ? 'First time? Create an account' : 'Already have an account? Sign in'}
+      </button>
+    </section>
+  )
+}
+
+function AgencyTools({ clientId, clients, reload }) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [inv, setInv] = useState([])
+  const [more, setMore] = useState('')
+  const [msg, setMsg] = useState('')
+  const own = clients.find((c) => c.id === clientId)
+  const refresh = useCallback(() => (clientId ? portal.invites(clientId).then(setInv).catch(() => setInv([])) : setInv([])), [clientId])
+  useEffect(() => { refresh() }, [refresh])
+  const run = async (fn, done) => { setMsg(''); try { await fn(); setMsg(done); refresh(); reload() } catch (e) { setMsg(friendly(e).text) } }
+  return (
+    <section className="rv-card" aria-labelledby="cp-ag">
+      <h2 id="cp-ag">Agency tools</h2>
+      <p className="rv-sub">Only agencies that finished setup see this. Clients never do.</p>
+      <form className="cp-row" onSubmit={(e) => { e.preventDefault(); run(() => portal.createSample(name, email), 'Sample client added.').then(() => { setName(''); setEmail('') }) }}>
+        <label className="rv-field">Sample client name<input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="e.g. Acme Retail" /></label>
+        <label className="rv-field">Invite this email <small>(optional)</small><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="client@example.com" /></label>
+        <button className="dp-pill dp-pill--light" type="submit">Add sample client</button>
+      </form>
+      {own && (
+        <>
+          <h3 className="cp-h3">People invited to {own.name}</h3>
+          {inv.map((i) => (
+            <div key={i.id} className="po-row">
+              <span className="po-main"><b>{i.email}</b><small>{i.claimed_at ? 'Signed in' : 'Waiting for them to sign in'}</small></span>
+              <button type="button" className="dp-inline" onClick={() => run(() => portal.removeInvite(i.id), 'Invite removed.')}>Remove</button>
+            </div>
+          ))}
+          {!inv.length && <p className="rv-sub">No one invited yet.</p>}
+          <form className="cp-row" onSubmit={(e) => { e.preventDefault(); run(() => portal.invite(own.id, more), 'Invite saved.').then(() => setMore('')) }}>
+            <label className="rv-field">Invite another email<input type="email" required value={more} onChange={(e) => setMore(e.target.value)} /></label>
+            <button className="dp-pill dp-pill--light" type="submit">Invite</button>
+          </form>
+        </>
+      )}
+      {msg && <p className="rv-sub" role="status">{msg}</p>}
+      <p className="rv-foot">Invites don’t send an email. Tell your client to sign in here with that address. They only get access once they have confirmed it.</p>
+    </section>
+  )
+}
+
+export default function ClientPortal() {
+  const [session, setSession] = useState(undefined) // undefined = checking
+  const [data, setData] = useState(null)
+  const [err, setErr] = useState('')
+  const [pick, setPick] = useState('')
+  useEffect(() => {
+    if (!window.location.hash.startsWith('#client-portal')) window.location.hash = 'client-portal'
+    document.title = 'Client portal · Adsync'
+    if (!isSupabaseConfigured) { setSession(null); return undefined }
+    getSession().then(setSession).catch(() => setSession(null))
+    return onAuthChange((ev, s) => { setSession(s || null); if (ev === 'SIGNED_OUT') setData(null) })
+  }, [])
+  const load = useCallback(() => portal.load().then((d) => { setData(d); setPick((p) => (d.clients.some((c) => c.id === p) ? p : d.clients[0]?.id || '')); setErr('') }).catch((e) => setErr(friendly(e).text)), [])
+  useEffect(() => { if (session) load() }, [session, load])
+
+  const out = async () => { await signOut(); setSession(null); setData(null) }
+  const c = data?.clients.find((x) => x.id === pick)
+  const campaigns = data?.campaigns.filter((x) => x.client_id === pick) || []
+  const approvals = data?.approvals.filter((x) => x.client_id === pick) || []
+  const invoices = data?.invoices.filter((x) => x.client_id === pick) || []
+  const spend = campaigns.reduce((s, x) => s + Number(x.spend), 0)
+  const owed = invoices.filter((x) => x.status !== 'Paid').reduce((s, x) => s + Number(x.amount_inr), 0)
+
+  return (
+    <main className="rv">
+      <header className="rv-top">
+        <span className="rv-brand">ADSYNC</span>
+        <span className="po-who">Client portal</span>
+        {session ? <button type="button" className="dp-pill dp-pill--light" onClick={out}>Sign out</button> : <span />}
+      </header>
+
+      {!isSupabaseConfigured && <section className="rv-card"><h1>Sign-in isn’t set up</h1><p>This site isn’t connected to its accounts service yet.</p></section>}
+      {isSupabaseConfigured && session === undefined && <p className="rv-sub" role="status">Checking your sign-in…</p>}
+      {isSupabaseConfigured && session === null && <SignIn onDone={setSession} />}
+
+      {session && (
+        <>
+          <p className="rv-sub">Signed in as <b>{session.user.email}</b></p>
+          {err && <p className="rv-err" role="alert">{err}</p>}
+          {!data && !err && <p className="rv-sub" role="status">Loading your portal…</p>}
+          {data && !data.clients.length && !data.isAgency && (
+            <section className="rv-card"><h1>No portal access yet</h1>
+              <p>This account hasn’t been invited to a client portal. Ask your agency to invite <b>{session.user.email}</b>, and make sure you’ve confirmed that email.</p></section>
+          )}
+          {data && data.clients.length > 0 && (
+            <>
+              <label className="po-pick cp-pick">Client
+                <select value={pick} onChange={(e) => setPick(e.target.value)}>{data.clients.map((x) => <option key={x.id} value={x.id}>{x.name}{x.is_sample ? ' (sample)' : ''}</option>)}</select>
+              </label>
+              {c?.is_sample && <p className="po-banner" role="note">This is sample data with fictional numbers.</p>}
+              <section className="po-stats" aria-label="Summary">
+                <div><small>Campaigns</small><b>{campaigns.length}</b></div>
+                <div><small>Spend to date</small><b>{inr(spend)}</b></div>
+                <div><small>Waiting on you</small><b>{approvals.filter((a) => !a.decision).length}</b></div>
+                <div><small>Outstanding</small><b>{inr(owed)}</b></div>
+              </section>
+              <section className="rv-card" aria-labelledby="cp-c"><h2 id="cp-c">Campaigns</h2>
+                {campaigns.map((x) => (
+                  <div key={x.id} className="po-row">
+                    <span className="po-thumb"><BrandArt brand={c?.brand || 'monsoon'} /></span>
+                    <span className="po-main"><b>{x.name}</b><small>{x.channel} · {dm(x.starts_on)} – {dm(x.ends_on)}</small></span>
+                    <span className="po-num"><small>Reach</small><b>{x.reach ? num(Number(x.reach)) : '—'}</b></span>
+                    <span className="po-num"><small>Conversions</small><b>{x.conversions ? num(Number(x.conversions)) : '—'}</b></span>
+                    <Badge>{x.status}</Badge>
+                  </div>
+                ))}
+                {!campaigns.length && <p>No campaigns yet.</p>}
+              </section>
+              <section className="rv-card" aria-labelledby="cp-a"><h2 id="cp-a">Approvals</h2>
+                {approvals.map((x) => (
+                  <div key={x.id} className="po-row">
+                    <span className="po-main"><b>{x.title}</b><small>{x.kind} · {x.version} · requested {dm(x.requested_on)}{x.note ? ` · ${x.note}` : ''}</small></span>
+                    <Badge>{x.decision || x.stage}</Badge>
+                  </div>
+                ))}
+                {!approvals.length && <p>Nothing is waiting for you.</p>}
+              </section>
+              <section className="rv-card" aria-labelledby="cp-i"><h2 id="cp-i">Invoices</h2>
+                {invoices.map((x) => (
+                  <div key={x.id} className="po-row">
+                    <span className="po-main"><b>{x.number}</b><small>Issued {dmy(x.issued_on)} · due {dmy(x.due_on)}</small></span>
+                    <b>{inr(Number(x.amount_inr))}</b><Badge>{x.status}</Badge>
+                  </div>
+                ))}
+                {!invoices.length && <p>No invoices yet.</p>}
+              </section>
+            </>
+          )}
+          {data?.isAgency && <AgencyTools clientId={pick} clients={data.clients.filter((x) => x.owner_id === data.userId)} reload={load} />}
+        </>
+      )}
+      <p className="rv-foot">Read-only · you only see what your agency has shared with you</p>
+    </main>
+  )
+}

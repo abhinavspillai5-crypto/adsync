@@ -10,6 +10,7 @@ import Ready from './screens/Ready.jsx'
 import Setup from './screens/Setup.jsx'
 import Review from './screens/Review.jsx'
 import Portal from './screens/Portal.jsx'
+import ClientPortal from './screens/ClientPortal.jsx'
 import Dashboard from './screens/Dashboard.jsx'
 import { useFitToScreen } from './fit.js'
 import Tooltip from './Tooltip.jsx'
@@ -25,7 +26,7 @@ const KEY = 'adsync-onboarding-draft'
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
 const DASH = 'dashboard'
 // Standalone pages for clients (no onboarding, no dashboard shell): #client-review/<id>, #portal/<client>
-const PUBLIC = ['client-review', 'portal']
+const PUBLIC = ['client-review', 'portal', 'client-portal']
 
 function readHash() {
   const h = window.location.hash.slice(1)
@@ -69,7 +70,7 @@ function loadDraft() {
 }
 
 export default function App() {
-  const [route, setRoute] = useState(() => readHash() ?? (AUTH_RETURN ? (ORDER.includes(peekReturn()) ? peekReturn() : 'account') : 'splash'))
+  const [route, setRoute] = useState(() => readHash() ?? (AUTH_RETURN ? (ORDER.includes(peekReturn()) || PUBLIC.includes(peekReturn()) ? peekReturn() : 'account') : 'splash'))
   const [data, setData] = useState(loadDraft)
   const [confirmReset, setConfirmReset] = useState(false)
   const [toastMsg, setToastMsg] = useState('')
@@ -213,7 +214,9 @@ export default function App() {
       const returning = takeReturn()
       if (AUTH_RETURN) window.history.replaceState(null, '', `${url.pathname}${window.location.hash}`)
       if (oauthError) toast(`Sign-in didn’t complete: ${oauthError}`)
-      if (s) applySession(s, { route: AUTH_RETURN || returning ? 'auto' : undefined })
+      // A portal sign-in must not be pulled into the agency onboarding flow
+      if (s && (PUBLIC.includes(returning) || PUBLIC.includes(routeRef.current))) setSession(s)
+      else if (s) applySession(s, { route: AUTH_RETURN || returning ? 'auto' : undefined })
       else {
         // No session: the draft must not look signed in.
         setData((d) => (d.account.provider ? { ...d, account: { ...d.account, provider: null } } : d))
@@ -283,6 +286,7 @@ export default function App() {
       break
     case 'client-review': screen = <Review />; break
     case 'portal': screen = <Portal />; break
+    case 'client-portal': screen = <ClientPortal />; break
     case 'setup': screen = <Setup onStartOver={startOver} onDone={() => go('ready')} />; break
     default: screen = <Ready {...common} cloud={cloud} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
   }

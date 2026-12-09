@@ -157,3 +157,56 @@ export async function saveOnboarding(data) {
   })
   if (error) throw error
 }
+
+// ---------- Client portal (see supabase/portal.sql) ----------
+// Everything below runs as the signed-in user, so row-level security decides what comes back:
+// a client sees only the clients they were invited to; an agency sees the clients it owns.
+export const portal = {
+  // Links the signed-in user to every client that invited their confirmed email, then reads their rows.
+  async load() {
+    const sb = await client()
+    const { error: claimErr } = await sb.rpc('portal_claim')
+    if (claimErr) throw claimErr
+    const [clients, campaigns, approvals, invoices, ws, mine] = await Promise.all([
+      sb.from('portal_clients').select('id, name, industry, brand, is_sample, owner_id').order('created_at'),
+      sb.from('portal_campaigns').select('*').order('created_at'),
+      sb.from('portal_approvals').select('*').order('created_at'),
+      sb.from('portal_invoices').select('*').order('issued_on', { ascending: false }),
+      sb.from('workspaces').select('id').maybeSingle(),
+      sb.auth.getUser(),
+    ])
+    for (const r of [clients, campaigns, approvals, invoices, ws]) if (r.error) throw r.error
+    return {
+      userId: mine.data?.user?.id || null,
+      isAgency: Boolean(ws.data),
+      clients: clients.data, campaigns: campaigns.data, approvals: approvals.data, invoices: invoices.data,
+    }
+  },
+  async invites(clientId) {
+    const { data, error } = await (await client()).from('portal_invites').select('id, email, claimed_at').eq('client_id', clientId).order('created_at')
+    if (error) throw error
+    return data
+  },
+  async invite(clientId, email) {
+    const { error } = await (await client()).from('portal_invites').insert({ client_id: clientId, email: email.trim().toLowerCase() })
+    if (error) throw error
+  },
+  async removeInvite(id) {
+    const { error } = await (await client()).from('portal_invites').delete().eq('id', id)
+    if (error) throw error
+  },
+  async createSample(name, email) {
+    const { data, error } = await (await client()).rpc('portal_create_sample', { p_name: name, p_email: email || '' })
+    if (error) throw error
+    return data
+  },
+  async signUpClient({ email, password }) {
+    const { data, error } = await (await client()).auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: siteUrl() } })
+    if (error) throw error
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      throw Object.assign(new Error('User already registered'), { code: 'user_already_exists' })
+    }
+    rememberReturn('client-portal')
+    return { session: data.session, needsConfirm: !data.session }
+  },
+}
