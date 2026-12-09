@@ -131,3 +131,13 @@
   .ni .s, .ni .l { transition: fill-opacity .3s ease, stroke .3s ease; }
   .dash-nav__item.is-active .ni { animation: mi-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
 }
+
+/* Active Campaigns bar chart: the bars rise and fall like a live meter. Each bar bobs on its own beat
+   (negative delays so it is already moving on load); hovering the card speeds the whole chart up.
+   Bars shrink toward their base, so the baseline never moves. Only `scale` animates. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dz-bob { from { scale: 1 1; } to { scale: 1 var(--lo, .6); } }
+  .dz-bar { transform-origin: 50% 100%; animation: dz-bob var(--dur, 2.6s) ease-in-out calc(var(--i, 0) * -.37s) infinite alternate; }
+  .dz-kpi:hover .dz-bar { --dur: 1s; }
+  .dz-kpi:hover .dz-bar:hover { filter: saturate(1.4) brightness(1.05); }
+}
