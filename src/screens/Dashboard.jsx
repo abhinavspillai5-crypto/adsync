@@ -3,7 +3,8 @@ import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
 import ChatBot from '../components/ChatBot.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
-import DemoPage, { hasPage } from '../demo/Pages.jsx'
+import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
+import { ROLES, ROLE_KEYS, canPage, firstPage } from '../demo/roles.js'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
 
@@ -140,6 +141,17 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
     return () => window.removeEventListener('keydown', on)
   }, [])
 
+  // Role-based view (demo): hide what the role can't open, and move off a page it can't see.
+  const role = demo.role
+  const pageKey = sub.page || 'dashboard'
+  const allowedHere = canPage(role, pageKey)
+  const roleName = ROLES[role].person ? (TEAM.find((p) => p.id === ROLES[role].person)?.name.split(' ')[0] || name) : 'there'
+  const menuOk = ([label]) => canPage(role, slug(label) || 'dashboard')
+  const changeRole = (r) => {
+    demo.setRole(r)
+    if (!canPage(r, pageKey)) go(firstPage(r) === 'dashboard' ? '' : firstPage(r))
+    notify(`Viewing as ${ROLES[r].label}`)
+  }
   const active = MENU.concat(ADMIN).find(([label]) => slug(label) === sub.page)?.[0] || 'Dashboard'
 
   // Clicks inside the Figma content frame
@@ -273,11 +285,11 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
             ? <>{active} &gt; <span key={sub.id || 'month'} className="dash-crumb__view">{CAL_VIEW[sub.id] || 'Month'}</span></>
             : <span>{sub.page ? active : 'Dashboard'}</span>}
         </p>
-        <p className="dash-hello">Welcome Back,<br />{name}</p>
+        <p className="dash-hello">Welcome Back,<br />{role === 'owner' ? name : roleName}</p>
         <img className="dash-divider" src={D('divider.svg')} alt="" />
         <h2 className="dash-heading">Menu</h2>
         <nav className="dash-nav">
-          {MENU.map(([label, icon]) => (
+          {MENU.filter(menuOk).map(([label, icon]) => (
             <button
               key={label}
               className={`dash-nav__item${active === label ? ' is-active dash-nav__item--main' : ''}`}
@@ -290,9 +302,9 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
             </button>
           ))}
         </nav>
-        <h2 className="dash-heading dash-heading--admin">Administration</h2>
+        {ADMIN.some(menuOk) && <h2 className="dash-heading dash-heading--admin">Administration</h2>}
         <nav className="dash-nav dash-nav--admin">
-          {ADMIN.map(([label, icon]) => (
+          {ADMIN.filter(menuOk).map(([label, icon]) => (
             <button key={label} className={`dash-nav__item${active === label ? ' is-active' : ''}`} aria-current={active === label ? 'page' : undefined} data-tip={collapsed ? label : undefined} data-tip-side="right" onClick={() => go(slug(label))}>
               <NavIcon name={icon} />
               <span>{label}</span>
@@ -302,6 +314,12 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
         <div className="dash-demo">
           <b>Public demo</b>
           <span>Sample data only. Changes reset when you reload.</span>
+          <label className="dash-role">View as
+            <select value={role} onChange={(e) => changeRole(e.target.value)} aria-describedby="dash-role-note">
+              {ROLE_KEYS.map((k) => <option key={k} value={k}>{ROLES[k].label}</option>)}
+            </select>
+          </label>
+          <small id="dash-role-note">Demo switch: it changes the view, it isn’t a login.</small>
           <button onClick={() => { demo.reset(); notify('Demo data reset') }}>Reset demo</button>
         </div>
       </aside>
@@ -309,7 +327,9 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
       <button className="dash-scrim" aria-label="Close menu" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} />
 
       <main className="dash-main" ref={mainRef}>
-        {sub.page ? (
+        {!allowedHere ? (
+          <Restricted go={go} role={role} page={sub.page} />
+        ) : sub.page ? (
           <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => go('projects/new')} />
         ) : (
           <div className="dash-frame-wrap">

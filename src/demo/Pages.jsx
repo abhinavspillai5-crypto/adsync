@@ -1,7 +1,7 @@
 import BrandArt from '../components/BrandArt.jsx'
 import { isValidElement, useState } from 'react'
 import {
-  ASSETS, CAMPAIGNS, CLIENTS, INVOICES, PUBLISHING, REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
+  ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
   byId, client, inr, num, person, project,
 } from './data.js'
 import Calendar from './Calendar.jsx'
@@ -10,6 +10,7 @@ import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
 import { useDemo } from './store.jsx'
+import { ACTIONS, ACTION_LABELS, CAPACITY, CLIENT_ROLE_CLIENT, capToDate, MAX_ENTRY_HOURS, PAGE_ACCESS, ROLES, ROLE_KEYS, WEEK, fmtH, hoursOf, utilOf } from './roles.js'
 import { CampaignDetailPage, Metric, NewProjectPage } from './ProjectPages.jsx'
 
 // Release-2 screens for the public demo. They reuse the dashboard's own vocabulary:
@@ -154,7 +155,7 @@ function ClientDetail({ id, go }) {
   if (!c) return <NotFound go={go} />
   const ps = projects.filter((p) => p.client === c.id)
   const cs = CAMPAIGNS.filter((x) => x.client === c.id)
-  const inv = INVOICES.filter((i) => i.client === c.id)
+  const inv = ALL_INVOICES.filter((i) => i.client === c.id)
   const open = tasks.filter((t) => project(t.project)?.client === c.id && t.status !== 'Done')
   return (
     <Page title={c.name} sub={`${c.industry} · ${c.city} · client since ${c.since}`} back={{ label: 'Clients', go: () => go('clients') }}
@@ -203,13 +204,13 @@ function ProjectRow({ p, go }) {
 }
 const STATUSES = ['All', 'Live', 'In progress', 'In review', 'Planning', 'At risk', 'Completed']
 function Projects({ go, openNew }) {
-  const { projects } = useDemo()
+  const { projects, can } = useDemo()
   const [tab, setTab] = useState('All')
   const { match, control } = useClientFilter()
   const list = projects.filter((p) => (tab === 'All' || p.status === tab) && match(p.client))
   return (
     <Page title="Projects" sub={`${projects.filter((p) => p.status !== 'Completed').length} active · ${projects.filter((p) => p.status === 'At risk').length} at risk`}
-      actions={<>{control}<button className="dp-pill dp-pill--light" onClick={openNew}>New Project +</button></>}>
+      actions={<>{control}{can('newProject') && <button className="dp-pill dp-pill--light" onClick={openNew}>New Project +</button>}</>}>
       <Tabs label="Project status" value={tab} options={STATUSES} onChange={setTab} />
       <Card>
         {list.map((p) => <ProjectRow key={p.id} p={p} go={go} />)}
@@ -299,8 +300,41 @@ function TaskLine({ t, onDone }) {
     </div>
   )
 }
+function TimeForm({ task, onDone }) {
+  const { role, logTime, can } = useDemo()
+  const me = ROLES[role].person
+  const others = can('logTimeForOthers')
+  const crew = others ? task.people : task.people.filter((id) => id === me)
+  const [who, setWho] = useState(crew[0] || me)
+  const [hours, setHours] = useState('')
+  const [day, setDay] = useState(WEEK[WEEK.length - 1])
+  const [note, setNote] = useState('')
+  const [err, setErr] = useState('')
+  const submit = (e) => {
+    e.preventDefault()
+    const h = Number(hours)
+    if (!Number.isFinite(h) || h <= 0 || h > MAX_ENTRY_HOURS) { setErr(`Enter hours between 0.25 and ${MAX_ENTRY_HOURS}.`); return }
+    if (!logTime(task.id, who, h, day, note)) { setErr('Your role can’t log that entry.'); return }
+    onDone(`${fmtH(Math.round(h * 4) / 4)} logged on ${task.title}`)
+  }
+  return (
+    <form className="tt-form" onSubmit={submit} aria-label={`Log time on ${task.title}`}>
+      {!crew.length && <small className="is-red">You’re not assigned to this task, so you can’t log time on it.</small>}
+      {crew.length > 0 && (<>
+        <label>Who<select value={who} onChange={(e) => setWho(e.target.value)} disabled={!others}>{crew.map((id) => <option key={id} value={id}>{person(id).name}</option>)}</select></label>
+        <label>Hours<input type="number" inputMode="decimal" min="0.25" max={MAX_ENTRY_HOURS} step="0.25" required value={hours} onChange={(e) => { setHours(e.target.value); setErr('') }} /></label>
+        <label>Day<select value={day} onChange={(e) => setDay(e.target.value)}>{WEEK.map((d) => <option key={d}>{d}</option>)}</select></label>
+        <label className="tt-note">Note<input maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} placeholder="optional" /></label>
+        <button type="submit" className="dp-pill">Log</button>
+        {err && <small className="is-red" role="alert">{err}</small>}
+      </>)}
+    </form>
+  )
+}
 function Tasks({ go, focus }) {
-  const { tasks, setTaskStatus } = useDemo()
+  const { tasks, setTaskStatus, can, time, role } = useDemo()
+  const canMove = can('moveTask')
+  const [logFor, setLogFor] = useState(null) // task id whose time form is open
   const { match, control } = useClientFilter()
   const [mine, setMine] = useState('All tasks')
   const list = tasks.filter((t) => match(project(t.project)?.client) && (mine === 'All tasks' || t.people.includes('abhi')))
@@ -310,9 +344,9 @@ function Tasks({ go, focus }) {
   const drop = (col) => {
     const t = tasks.find((x) => x.id === drag)
     setDrag(null); setOver(null)
-    if (t && t.status !== col) { setTaskStatus(t.id, col); setNote(`${t.title} moved to ${col}`) }
+    if (canMove && t && t.status !== col) { setTaskStatus(t.id, col); setNote(`${t.title} moved to ${col}`) }
   }
-  const move = (t, dir) => setTaskStatus(t.id, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
+  const move = (t, dir) => canMove && setTaskStatus(t.id, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
   return (
     <Page title="Tasks" sub={`${tasks.filter((t) => t.status !== 'Done').length} open · ${tasks.filter((t) => t.dueKey === 0 && t.status !== 'Done').length} due today`}
       actions={<>{control}<Select label="Whose tasks" value={mine} options={['All tasks', 'My tasks']} onChange={setMine} /></>}>
@@ -324,7 +358,7 @@ function Tasks({ go, focus }) {
             onDrop={(e) => { e.preventDefault(); drop(col) }}>
             <h2>{col} <span>{list.filter((t) => t.status === col).length}</span></h2>
             {list.filter((t) => t.status === col).map((t) => (
-              <div key={t.id} className={`dp-task${focus === t.id ? ' is-focus' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable
+              <div key={t.id} className={`dp-task${focus === t.id ? ' is-focus' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable={canMove}
                 onDragStart={(e) => { setDrag(t.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id) }}
                 onDragEnd={() => { setDrag(null); setOver(null) }}>
                 <b>{t.title}</b>
@@ -334,17 +368,22 @@ function Tasks({ go, focus }) {
                   <Faces ids={t.people} max={3} />
                   <Badge>{t.priority}</Badge>
                   <span className="dp-task__moves">
-                    <button disabled={col === COLS[0]} onClick={() => move(t, -1)} aria-label={`Move ${t.title} back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`} data-tip={`Back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`}>‹</button>
-                    <button disabled={col === COLS[3]} onClick={() => move(t, 1)} aria-label={`Move ${t.title} on to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`} data-tip={`Move to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`}>›</button>
+                    <button disabled={!canMove || col === COLS[0]} onClick={() => move(t, -1)} aria-label={`Move ${t.title} back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`} data-tip={`Back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`}>‹</button>
+                    <button disabled={!canMove || col === COLS[3]} onClick={() => move(t, 1)} aria-label={`Move ${t.title} on to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`} data-tip={`Move to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`}>›</button>
                   </span>
                 </span>
+                <span className="tt-row">
+                  <span className="tt-total">⏱ {fmtH(hoursOf(time, (x) => x.task === t.id))} logged</span>
+                  {can('logTime') && <button type="button" className="dp-inline" aria-expanded={logFor === t.id} onClick={() => setLogFor(logFor === t.id ? null : t.id)}>{logFor === t.id ? 'Close' : 'Log time'}</button>}
+                </span>
+                {logFor === t.id && <TimeForm task={t} onDone={(msg) => { setLogFor(null); setNote(msg) }} />}
               </div>
             ))}
             {drag && over === col && tasks.find((x) => x.id === drag)?.status !== col && <div className="dp-drop" aria-hidden="true">Drop here</div>}
           </div>
         ))}
       </div>
-      <p className="dp-muted dp-hint">Drag a card to another column, or use the ‹ › buttons.</p>
+      <p className="dp-muted dp-hint">{canMove ? 'Drag a card to another column, or use the ‹ › buttons.' : `Your role (${ROLES[role].label}) can’t move tasks.`}</p>
       <span className="sr-only" role="status" aria-live="polite">{note}</span>
     </Page>
   )
@@ -352,7 +391,9 @@ function Tasks({ go, focus }) {
 
 // ---------- Approvals ----------
 function Approvals({ go }) {
-  const { approvals, decide } = useDemo()
+  const { approvals: all, decide, can, role } = useDemo()
+  const approvals = role === 'client' ? all.filter((a) => a.client === CLIENT_ROLE_CLIENT) : all
+  const canDecide = can('decide')
   const [tab, setTab] = useState('Waiting')
   const list = approvals.filter((a) => (tab === 'Waiting' ? !a.decision : !!a.decision))
   return (
@@ -366,12 +407,14 @@ function Approvals({ go }) {
             <p>{a.note}</p>
             <div className="dp-actions">
               {a.decision ? (
-                <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, null)}>Undo</button>
-              ) : (
+                canDecide && <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, null)}>Undo</button>
+              ) : canDecide ? (
                 <>
                   <button className="dp-pill" onClick={() => decide(a.id, 'Approved')}>Approve</button>
                   <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, 'Changes requested')}>Request changes</button>
                 </>
+              ) : (
+                <small className="dp-muted">Your role can’t approve</small>
               )}
               <button className="dp-link" onClick={() => go(`approvals/${a.id}`)}>Open review →</button>
             </div>
@@ -385,8 +428,8 @@ function Approvals({ go }) {
 
 
 function ApprovalDetail({ id, go, notify }) {
-  const { approvals, decide, addComment } = useDemo()
-  const a = approvals.find((x) => x.id === id)
+  const { approvals, decide, addComment, can, role } = useDemo()
+  const a = approvals.find((x) => x.id === id && (role !== 'client' || x.client === CLIENT_ROLE_CLIENT))
   const [copied, setCopied] = useState(false)
   if (!a) return <NotFound go={go} />
   const link = `${window.location.origin}${window.location.pathname}#client-review/${a.id}`
@@ -403,13 +446,13 @@ function ApprovalDetail({ id, go, notify }) {
           <p>{a.note}</p>
           <div className="dp-actions">
             {a.decision ? (
-              <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, null)}>Undo decision</button>
-            ) : (
+              can('decide') && <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, null)}>Undo decision</button>
+            ) : can('decide') ? (
               <>
                 <button className="dp-pill" onClick={() => decide(a.id, 'Approved')}>Approve</button>
                 <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, 'Changes requested')}>Request changes</button>
               </>
-            )}
+            ) : <small className="dp-muted">Your role can’t approve</small>}
             <button className="dp-link" onClick={() => go(`projects/${a.project}`)}>View project →</button>
           </div>
           <Thread a={a} who="Abhi Nair" role="Team" onAdd={(text) => addComment(a.id, text)} />
@@ -432,52 +475,87 @@ function ApprovalDetail({ id, go, notify }) {
 }
 
 // ---------- Team ----------
+// Hours come from the time log (Tasks → ⏱), so utilisation = logged hours this week ÷ weekly capacity.
+const useHours = () => {
+  const { time, role } = useDemo()
+  const me = ROLES[role].person
+  const logged = (id) => hoursOf(time, (x) => x.person === id)
+  return { time, me, logged, util: (id) => utilOf(logged(id), capToDate(id)) }
+}
 function Team({ go }) {
+  const { can } = useDemo()
+  const { me, logged, util } = useHours()
   const [q, setQ] = useState('')
+  const all = can('viewAllHours')
   const list = TEAM.filter((p) => `${p.name} ${p.role}`.toLowerCase().includes(q.toLowerCase()))
+  const cap = TEAM.reduce((s, p) => s + capToDate(p.id), 0)
+  const done = TEAM.reduce((s, p) => s + logged(p.id), 0)
+  const groups = [...new Set(TEAM.map((p) => p.team))].map((g) => {
+    const m = TEAM.filter((p) => p.team === g)
+    return { team: g, value: utilOf(m.reduce((s, p) => s + logged(p.id), 0), m.reduce((s, p) => s + capToDate(p.id), 0)) }
+  })
+  const busiest = [...TEAM].sort((a, b) => util(b.id) - util(a.id))[0]
+  const freest = [...TEAM].sort((a, b) => util(a.id) - util(b.id))[0]
+  const shown = (id) => all || id === me
   return (
-    <Page title="Team" sub={`${TEAM.length} people · overall utilization 78%`}
+    <Page title="Team" sub={all ? `${TEAM.length} people · ${fmtH(done)} logged of ${fmtH(cap)} capacity so far this week · utilisation ${utilOf(done, cap)}%` : 'Your own hours this week. Managers see everyone’s.'}
       actions={<input className="dp-search" type="search" placeholder="Filter people…" aria-label="Filter people" value={q} onChange={(e) => setQ(e.target.value)} />}>
       <div className="dp-grid dp-grid--2-1">
-        <Card title="Members">
+        <Card title="Members · hours this week">
           {list.map((p) => (
             <button key={p.id} className="dp-line dp-line--click" onClick={() => go(`team/${p.id}`)}>
-              <span className="dp-person"><img src={face(p.id)} alt="" /><span><b>{p.name}</b><small>{p.role}</small></span></span>
-              <span className="dp-line__bar"><Bar value={p.load} tone={p.load > 90 ? 'red' : undefined} /><small>{p.load}%</small></span>
+              <span className="dp-person"><img src={face(p.id)} alt="" /><span><b>{p.name}</b><small>{p.role}{shown(p.id) ? ` · ${fmtH(logged(p.id))} of ${fmtH(capToDate(p.id))}` : ''}</small></span></span>
+              {shown(p.id)
+                ? <span className="dp-line__bar"><Bar value={Math.min(util(p.id), 100)} tone={util(p.id) > 90 ? 'red' : undefined} /><small>{util(p.id)}%</small></span>
+                : <small className="dp-muted">Hours hidden</small>}
             </button>
           ))}
           {!list.length && <Empty>No one matches “{q}”.</Empty>}
         </Card>
-        <Card title="Workload by role">
-          {WORKLOAD.map((w) => (
-            <div key={w.team} className="dp-kv dp-kv--bar"><span>{w.team}</span><Bar value={w.value} tone={w.value > 90 ? 'red' : undefined} /><b>{w.value}%</b></div>
-          ))}
-          <p className="dp-callout">Designers are above 90% capacity. Check assignments before adding work.</p>
+        <Card title="Utilisation by team">
+          {all ? groups.map((w) => (
+            <div key={w.team} className="dp-kv dp-kv--bar"><span>{w.team}</span><Bar value={Math.min(w.value, 100)} tone={w.value > 90 ? 'red' : undefined} /><b>{w.value}%</b></div>
+          )) : <p className="dp-muted">Team-wide utilisation is visible to owners and managers.</p>}
+          {all && <p className="dp-callout">{busiest.name} is at {util(busiest.id)}% of capacity; {freest.name} has the most room ({fmtH(Math.max(0, capToDate(freest.id) - logged(freest.id)))} free so far). Check assignments before adding work.</p>}
         </Card>
       </div>
     </Page>
   )
 }
 function Member({ id, go }) {
-  const { tasks, projects } = useDemo()
+  const { tasks, projects, can, removeTime } = useDemo()
+  const { me, time, logged, util } = useHours()
   const p = person(id)
   if (!p) return <NotFound go={go} />
+  const allowed = can('viewAllHours') || p.id === me
   const ts = tasks.filter((t) => t.people.includes(p.id))
   const ps = projects.filter((x) => x.team.includes(p.id))
+  const mine = time.filter((x) => x.person === p.id)
   return (
     <Page title={p.name} sub={`${p.role} · ${p.team}`} back={{ label: 'Team', go: () => go('team') }}
       actions={<img className="dp-hero-face" src={face(p.id)} alt="" />}>
       <div className="dp-grid dp-grid--3">
-        <Stat label="Utilization" value={`${p.load}%`} note={<Bar value={p.load} tone={p.load > 90 ? 'red' : undefined} />} />
-        <Stat label="Projects" value={ps.length} />
+        <Stat label="Utilisation" value={allowed ? `${util(p.id)}%` : '—'} note={allowed ? <Bar value={Math.min(util(p.id), 100)} tone={util(p.id) > 90 ? 'red' : undefined} /> : 'Hidden for your role'} />
+        <Stat label="Hours this week" value={allowed ? `${fmtH(logged(p.id))} / ${fmtH(capToDate(p.id))}` : '—'} note={allowed ? `Weekly capacity ${CAPACITY[p.id]}h` : undefined} />
         <Stat label="Open tasks" value={ts.filter((t) => t.status !== 'Done').length} />
       </div>
       <div className="dp-grid dp-grid--2">
         <Card title="Tasks">{ts.map((t) => (
-          <div key={t.id} className="dp-line"><span className="dp-line__main"><b>{t.title}</b><small>{t.due}</small></span><Badge>{t.status}</Badge></div>
+          <div key={t.id} className="dp-line"><span className="dp-line__main"><b>{t.title}</b><small>{t.due}{allowed ? ` · ${fmtH(hoursOf(time, (x) => x.task === t.id && x.person === p.id))} logged` : ''}</small></span><Badge>{t.status}</Badge></div>
         ))}</Card>
         <Card title="Projects">{ps.map((x) => <ProjectRow key={x.id} p={x} go={go} />)}</Card>
       </div>
+      {allowed && (
+        <Card title="Time log">
+          {[...mine].reverse().map((x) => (
+            <div key={x.id} className="dp-line">
+              <span className="dp-line__main"><b>{fmtH(x.hours)} · {tasks.find((t) => t.id === x.task)?.title}</b><small>{x.day}{x.note ? ` · ${x.note}` : ''}</small></span>
+              {(can('logTimeForOthers') || p.id === me) && can('logTime') && <button className="dp-inline" onClick={() => removeTime(x.id)} aria-label={`Remove ${fmtH(x.hours)} entry`}>Remove</button>}
+            </div>
+          ))}
+          {!mine.length && <Empty>No hours logged this week.</Empty>}
+        </Card>
+      )}
     </Page>
   )
 }
@@ -553,6 +631,8 @@ function Analytics({ go }) {
   )
 }
 function Reports({ go, notify }) {
+  const { role, can } = useDemo()
+  const REPORTS = ALL_REPORTS.filter((r) => role !== 'client' || r.client === CLIENT_ROLE_CLIENT)
   return (
     <Page title="Reports" sub="Client reports built from campaign data">
       <Card>
@@ -563,23 +643,24 @@ function Reports({ go, notify }) {
           </button>
         ))}
       </Card>
-      <p className="dp-note">Exports are generated in your browser from sample data. <button className="dp-inline" onClick={reportsCsv}>Download list (CSV)</button></p>
+      {can('exportFinance') && <p className="dp-note">Exports are generated in your browser from sample data. <button className="dp-inline" onClick={reportsCsv}>Download list (CSV)</button></p>}
     </Page>
   )
 }
 function ReportDetail({ id, go, notify }) {
   const [send, setSend] = useState(null)
-  const r = byId(REPORTS, id)
-  if (!r) return <NotFound go={go} />
+  const { role, can } = useDemo()
+  const r = byId(ALL_REPORTS, id)
+  if (!r || (role === 'client' && r.client !== CLIENT_ROLE_CLIENT)) return <NotFound go={go} />
   const cs = CAMPAIGNS.filter((c) => c.client === r.client)
   const spend = cs.reduce((s, c) => s + c.spend, 0)
   const conv = cs.reduce((s, c) => s + c.conversions, 0)
   return (
     <Page title={r.title} sub={`${client(r.client).name} · ${r.period}`} back={{ label: 'Reports', go: () => go('reports') }}
       actions={<><Badge>{r.status}</Badge>
-        <button className="dp-pill dp-pill--light" onClick={() => reportCsv(r)}>Download CSV</button>
         <button className="dp-pill dp-pill--light" onClick={() => reportPdf(r)}>Download PDF</button>
-        <button className="dp-pill" onClick={() => setSend(true)}>Send to client</button></>}>
+        {can('exportFinance') && <button className="dp-pill dp-pill--light" onClick={() => reportCsv(r)}>Download CSV</button>}
+        {can('sendToClient') && <button className="dp-pill" onClick={() => setSend(true)}>Send to client</button>}</>}>
       {send && <SendDialog to={client(r.client).email} name={client(r.client).contact} subject={`${r.title} (${r.period})`} attachment={`${r.id}-${r.client}.pdf`} onClose={() => setSend(false)} onSent={() => notify(`Demo: nothing was sent. A live workspace would email ${client(r.client).email}`)} />}
       <div className="dp-grid dp-grid--3">
         <Stat label="Spend" value={inr(spend)} />
@@ -618,14 +699,17 @@ function Assets() {
 function Invoices({ go, notify }) {
   const [tab, setTab] = useState('All')
   const [send, setSend] = useState(null)
+  const { role, can } = useDemo()
+  const isClient = role === 'client'
+  const INVOICES = ALL_INVOICES.filter((i) => !isClient || i.client === CLIENT_ROLE_CLIENT)
   const list = INVOICES.filter((i) => tab === 'All' || i.status === tab)
   const total = (s) => INVOICES.filter((i) => i.status === s).reduce((n, i) => n + i.amount, 0)
   return (
     <Page title="Invoices" sub="Finance overview · sample figures"
-      actions={<button className="dp-pill dp-pill--light" onClick={() => invoiceCsv(list, `invoices-${tab.toLowerCase()}.csv`)}>Export CSV</button>}>
+      actions={can('exportFinance') && <button className="dp-pill dp-pill--light" onClick={() => invoiceCsv(list, `invoices-${tab.toLowerCase()}.csv`)}>Export CSV</button>}>
       {send && <SendDialog to={client(send.client).email} name={client(send.client).contact} subject={`Invoice ${send.id} from Adsync`} attachment={`${send.id}.pdf`} onClose={() => setSend(null)} onSent={() => notify(`Demo: nothing was sent. A live workspace would email ${client(send.client).email}`)} />}
       <div className="dp-grid dp-grid--4">
-        <Stat label="Monthly revenue" value="₹15L" note="+10.4% vs. previous month" tone="green" />
+        {!isClient && <Stat label="Monthly revenue" value="₹15L" note="+10.4% vs. previous month" tone="green" />}
         <Stat label="Outstanding" value={inr(total('Due'))} note="2 invoices due 15 Nov" />
         <Stat label="Overdue" value={inr(total('Overdue'))} note="Kite Finance · 12 days" tone="red" />
         <Stat label="Collected (Oct)" value={inr(total('Paid'))} tone="green" />
@@ -635,19 +719,19 @@ function Invoices({ go, notify }) {
         {list.map((i) => (
           <div key={i.id} className="dp-line">
             <span className="dp-line__main"><b>{i.id}</b><small>Issued {i.issued} · due {i.due}</small></span>
-            <button className="dp-inline" onClick={() => go(`clients/${i.client}`)}>{client(i.client).name}</button>
+            {isClient ? <span>{client(i.client).name}</span> : <button className="dp-inline" onClick={() => go(`clients/${i.client}`)}>{client(i.client).name}</button>}
             <b>{inr(i.amount)}</b>
             <Badge>{i.status}</Badge>
             <span className="dp-line__tools">
               <button className="dp-inline" onClick={() => invoicePdf(i)} aria-label={`Download ${i.id} as PDF`}>PDF</button>
-              <button className="dp-inline" onClick={() => setSend(i)} aria-label={`Send ${i.id} to ${client(i.client).name}`}>Send</button>
+              {can('sendToClient') && <button className="dp-inline" onClick={() => setSend(i)} aria-label={`Send ${i.id} to ${client(i.client).name}`}>Send</button>}
             </span>
           </div>
         ))}
-        <div className="dp-actions">
+        {can('sendToClient') && <div className="dp-actions">
           <button className="dp-pill dp-pill--light" onClick={() => notify('Payment reminders are turned off in the public demo')}>Send reminders</button>
           <Locked>Payments and payouts are disabled in the demo</Locked>
-        </div>
+        </div>}
       </Card>
     </Page>
   )
@@ -666,12 +750,32 @@ function Settings() {
         <Card title="Administration">
           <p className="dp-muted">Billing, roles, integrations, data export and deletion are protected. In the public demo they’re read-only.</p>
           <div className="dp-actions">
-            <button className="dp-pill dp-pill--light" disabled>Manage roles</button>
+            <button className="dp-pill dp-pill--light" disabled>Edit roles</button>
             <button className="dp-pill dp-pill--light" disabled>Delete workspace</button>
           </div>
           <Locked />
         </Card>
       </div>
+      <Card title="Roles and what they can do">
+        <div className="rl-wrap"><table className="rl">
+          <thead><tr><th scope="col">Action</th>{ROLE_KEYS.map((k) => <th scope="col" key={k}>{ROLES[k].label}</th>)}</tr></thead>
+          <tbody>
+            {Object.keys(ACTIONS).map((a) => (
+              <tr key={a}><th scope="row">{ACTION_LABELS[a]}</th>{ROLE_KEYS.map((k) => <td key={k}>{ACTIONS[a].includes(k) ? <span aria-label="Allowed">✓</span> : <span className="rl-no" aria-label="Not allowed">–</span>}</td>)}</tr>
+            ))}
+          </tbody>
+        </table></div>
+        <p className="dp-muted">Use “View as” in the sidebar to try each role. In this demo it only switches the view; it isn’t a login. In a live workspace, access is enforced on the server.</p>
+      </Card>
+    </Page>
+  )
+}
+
+export function Restricted({ go, role, page }) {
+  const to = PAGE_ACCESS[role][0]
+  return (
+    <Page title="Access restricted" sub={`The ${ROLES[role].label} role can’t open ${page ? 'this page' : 'the dashboard home'}.`}>
+      <Card><p>{ROLES[role].blurb}</p><button className="dp-pill" onClick={() => go(to === 'dashboard' ? '' : to)}>Go to a page you can open</button></Card>
     </Page>
   )
 }

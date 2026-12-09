@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { APPROVALS, PROJECTS, TASKS } from './data.js'
 import { CAL_EVENTS } from './calendar-data.js'
+import { MAX_ENTRY_HOURS, SEED_TIME, WEEK, canDo, canPage, ROLES } from './roles.js'
 
 // A few starting comments so the review thread isn't empty on first open.
 const SEED_COMMENTS = {
@@ -18,6 +19,8 @@ const fresh = () => ({
   approvals: APPROVALS.map((a) => ({ ...a, decision: null, comments: SEED_COMMENTS[a.id] || [], log: [] })),
   projects: PROJECTS.map((p) => ({ ...p })),
   events: CAL_EVENTS.map((e) => ({ ...e })),
+  time: SEED_TIME.map((x) => ({ ...x })),
+  role: 'owner',
   filters: { range: 'Last 30 days', client: 'All clients', project: 'All projects' },
 })
 
@@ -34,6 +37,19 @@ export function DemoProvider({ children }) {
     saveEvent: (e) => patch((s) => ({ events: s.events.some((x) => x.id === e.id) ? s.events.map((x) => (x.id === e.id ? e : x)) : [...s.events, e] })),
     removeEvent: (id) => patch((s) => ({ events: s.events.filter((x) => x.id !== id) })),
     toggleEventDone: (id) => patch((s) => ({ events: s.events.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })),
+    setRole: (role) => patch(() => (ROLES[role] ? { role } : {})),
+    // Hours are validated here as well as in the form; a role that may not log time (or log for someone else) is refused.
+    logTime: (taskId, person, hours, day, note = '') => {
+      const h = Number(hours)
+      if (!Number.isFinite(h) || h <= 0 || h > MAX_ENTRY_HOURS || !WEEK.includes(day)) return false
+      const me = ROLES[state.role]?.person
+      if (!canDo(state.role, 'logTime') || (person !== me && !canDo(state.role, 'logTimeForOthers'))) return false
+      patch((s) => ({ time: [...s.time, { id: `e${s.time.length + 100}`, task: taskId, person, hours: Math.round(h * 4) / 4, day, note: note.slice(0, 80) }] }))
+      return true
+    },
+    removeTime: (id) => patch((s) => ({ time: s.time.filter((x) => x.id !== id) })),
+    can: (action) => canDo(state.role, action),
+    canPage: (page) => canPage(state.role, page),
     setFilter: (key, value) => patch((s) => ({ filters: { ...s.filters, [key]: value } })),
     reset: () => setState(fresh()),
   }), [state, patch])
