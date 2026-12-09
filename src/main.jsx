@@ -18,6 +18,7 @@ import './styles/glass.css'
 import './styles/side.css'
 import './styles/hub.css'
 import './styles/chat.css'
+import './styles/pages2.css'
 import './styles/fit.css'
 
 createRoot(document.getElementById('root')).render(

@@ -313,10 +313,10 @@ function Tasks({ go, focus }) {
                 <span className="dp-task__foot">
                   <Faces ids={t.people} max={3} />
                   <Badge>{t.priority}</Badge>
-                </span>
-                <span className="dp-task__moves">
-                  <button disabled={col === COLS[0]} onClick={() => move(t, -1)} aria-label={`Move ${t.title} back`}>←</button>
-                  <button disabled={col === COLS[3]} onClick={() => move(t, 1)} aria-label={`Move ${t.title} forward`}>→</button>
+                  <span className="dp-task__moves">
+                    <button disabled={col === COLS[0]} onClick={() => move(t, -1)} aria-label={`Move ${t.title} back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`} data-tip={`Back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`}>‹</button>
+                    <button disabled={col === COLS[3]} onClick={() => move(t, 1)} aria-label={`Move ${t.title} on to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`} data-tip={`Move to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`}>›</button>
+                  </span>
                 </span>
               </div>
             ))}

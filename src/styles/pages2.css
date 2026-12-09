@@ -1,0 +1,31 @@
+/* Demo pages share the dashboard's look: pale-lilac outlined cards, 24px corners, a peach lift on
+   hover, the same type sizes and one 20px rhythm between sections. Loaded last. */
+.dp-card {
+  border: 1.5px solid #e6defb !important; border-radius: 24px; padding: 20px 22px !important; gap: 12px;
+  background: #fff !important; box-shadow: 0 8px 22px rgba(115, 89, 229, .06);
+}
+.dp-card__head h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.dp-card--click:hover { transform: translateY(-4px); border-color: #c9a2ff !important; box-shadow: 0 16px 30px rgba(143, 100, 240, .16); }
+.dp-grid { gap: 20px; }
+
+/* ---- Tasks board: the dashboard's task cards ---- */
+.dp-board { gap: 18px; align-items: start; }
+.dp-col { gap: 14px; padding: 14px; border-radius: 26px; background: rgba(236, 232, 246, .5); border: 1.5px solid #fff; min-height: 0; }
+.dp-col h2 { padding: 2px 6px 4px; font-size: 16px; }
+.dp-col h2 span { min-width: 26px; height: 24px; padding: 0 8px; border-radius: 12px; display: inline-grid; place-items: center; background: #fff; font-size: 12px; color: #4b4b5c; box-shadow: 0 1px 4px rgba(115, 89, 229, .1); }
+.dp-task {
+  gap: 8px; padding: 16px 16px 14px; border-radius: 24px; background: #fff; border: 2px solid #f7f7f7; box-shadow: none;
+  transition: translate .3s cubic-bezier(.34, 1.56, .64, 1), background-color .25s ease, box-shadow .3s ease, border-color .25s ease;
+}
+.dp-task:hover { translate: 0 -5px; background: #fff7f0; border-color: #ffe3cf; box-shadow: 0 14px 26px rgba(255, 150, 90, .16); }
+.dp-task > b { font-weight: 500; font-size: 16px; line-height: 1.28; }
+.dp-task .dp-inline { align-self: flex-start; padding: 3px 10px !important; border-radius: 12px; background: #eef2ff; font-size: 12px; }
+.dp-task small { font-size: 12.5px; color: #4b4b5c; }
+.dp-task__foot { gap: 8px; margin-top: 2px; }
+.dp-task__foot > .dp-badge { margin-left: auto; }
+.dp-task__moves { gap: 4px; }
+.dp-task__moves button { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; line-height: 1; padding: 0 0 2px !important; background: #f3f1fa !important; }
+.dp-task__moves button:hover:not(:disabled) { background: #ddd4ff !important; }
+.dp-task__foot { flex-wrap: wrap; row-gap: 8px; }
+.dp-task__foot > .dp-badge { margin-left: auto; }
+.dp-task__moves { flex: none; }
