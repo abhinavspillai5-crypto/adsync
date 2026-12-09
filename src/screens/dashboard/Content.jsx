@@ -3,6 +3,7 @@
 // responsive layout and interaction states. Assets live in public/assets/dash.
 
 import TaskStack from './TaskStack.jsx'
+import BrandArt from '../../components/BrandArt.jsx'
 
 const D = (f) => `./assets/dash/${f}`
 
@@ -400,9 +401,9 @@ export default function DashboardContent({ onNav, filters = {} }) {
           <div style={{ wordBreak: "break-word", position: "absolute", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 600, justifyContent: "center", lineHeight: "0", left: 15.83, fontSize: 13.133, color: "rgba(0,0,0,0.6)", top: 134.08, whiteSpace: "nowrap", transform: "translateY(-50%)" }}>
             <p style={{ lineHeight: "normal" }}>3 awaiting clients review</p>
           </div>
-          <div style={{ wordBreak: "break-word", position: "absolute", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 600, justifyContent: "center", lineHeight: "0", left: 130.09, color: "#ff8500", fontSize: 13.133, top: 69.73, whiteSpace: "nowrap", transform: "translateY(-50%)" }}>
+          <div style={{ wordBreak: "break-word", position: "absolute", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 600, justifyContent: "center", lineHeight: "0", left: 104, color: "#ff8500", fontSize: 13.133, top: 69.73, whiteSpace: "nowrap", transform: "translateY(-50%)" }}>
             <ul>
-              <li style={{ listStyleType: "disc", marginLeft: 19.6995 }}>
+              <li style={{ listStyleType: "disc", marginLeft: 16 }}>
                 <span style={{ lineHeight: "normal" }}>Need attention</span>
               </li>
             </ul>
@@ -575,17 +576,17 @@ export default function DashboardContent({ onNav, filters = {} }) {
             <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
               <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
             </div>
-            <div style={{ position: "absolute", backgroundColor: "rgba(255,119,0,0.5)", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }} />
+            <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}><BrandArt brand="monsoon" /></div>
             <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, whiteSpace: "nowrap" }}>
               Monsoon Launch
             </p>
             <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>
               Instagram
             </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 183.55, fontSize: 8.899, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
               25%
             </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 8.899, color: "#158961", top: 147.95, whiteSpace: "nowrap" }}>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 10, color: "#158961", top: 147.95, whiteSpace: "nowrap" }}>
               live
             </p>
             <div style={{ position: "absolute", left: 30.04, width: 5.562, height: 5.562, top: 150.73 }}>
@@ -594,7 +595,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
             <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
               <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
             </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 6.674, color: "#000", top: 172.43, width: 139.052 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.43, width: 189 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
           </div>
@@ -609,26 +610,26 @@ export default function DashboardContent({ onNav, filters = {} }) {
             <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
               <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
             </div>
-            <div style={{ position: "absolute", backgroundColor: "rgba(255,119,0,0.5)", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }} />
+            <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}><BrandArt brand="monsoon" /></div>
             <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, whiteSpace: "nowrap" }}>
               Monsoon Launch
             </p>
             <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>
               Instagram
             </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 183.55, fontSize: 8.899, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
               25%
             </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 8.899, color: "#db7301", top: 147.95, whiteSpace: "nowrap" }}>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 10, color: "#db7301", top: 147.95, whiteSpace: "nowrap" }}>
               In review
             </p>
-            <div style={{ position: "absolute", left: 52.28, width: 5.562, height: 5.562, top: 150.18 }}>
+            <div style={{ position: "absolute", left: 55, width: 5.562, height: 5.562, top: 150.18 }}>
               <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("ellipse-14.svg")} />
             </div>
             <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
               <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
             </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 6.674, color: "#000", top: 172.42, width: 139.052 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.42, width: 189 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
           </div>
@@ -643,26 +644,26 @@ export default function DashboardContent({ onNav, filters = {} }) {
             <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
               <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
             </div>
-            <div style={{ position: "absolute", backgroundColor: "rgba(255,119,0,0.5)", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }} />
+            <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}><BrandArt brand="monsoon" /></div>
             <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, whiteSpace: "nowrap" }}>
               Monsoon Launch
             </p>
             <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>
               Instagram
             </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 183.55, fontSize: 8.899, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
               25%
             </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 8.899, color: "#db7301", top: 147.95, whiteSpace: "nowrap" }}>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 10, color: "#db7301", top: 147.95, whiteSpace: "nowrap" }}>
               In review
             </p>
-            <div style={{ position: "absolute", left: 52.28, width: 5.562, height: 5.562, top: 150.18 }}>
+            <div style={{ position: "absolute", left: 55, width: 5.562, height: 5.562, top: 150.18 }}>
               <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("ellipse-14.svg")} />
             </div>
             <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
               <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
             </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 6.674, color: "#000", top: 172.42, width: 139.052 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.42, width: 189 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
           </div>
@@ -720,7 +721,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
                 <img alt="" style={{ display: "block", maxWidth: "none", width: "100%", height: "100%" }} src={D("vector-6.svg")} />
               </div>
             </div>
-            <div style={{ position: "absolute", backgroundColor: "rgba(255,119,0,0.5)", height: 100.098, left: 11.12, borderRadius: 16.683, top: 8.9, width: 189.073 }} />
+            <div style={{ position: "absolute", overflow: "hidden", height: 100.098, left: 11.12, borderRadius: 16.683, top: 8.9, width: 189.073 }}><BrandArt brand="monsoon" /></div>
             <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.12, fontSize: 13.346, color: "#000", top: 114.56, whiteSpace: "nowrap" }}>
               Monsoon Hero Banner
             </p>
@@ -785,7 +786,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
               </div>
             </div>
           </div>
-          <div style={{ backgroundColor: "rgba(255,119,0,0.5)", gridColumnStart: 1, height: 100.098, marginLeft: 11.11, marginTop: 8.9, position: "relative", borderRadius: 16.683, gridRowStart: 1, width: 188.789 }} />
+          <div style={{ overflow: "hidden", gridColumnStart: 1, height: 100.098, marginLeft: 11.11, marginTop: 8.9, position: "relative", borderRadius: 16.683, gridRowStart: 1, width: 188.789 }}><BrandArt brand="monsoon" /></div>
           <p style={{ wordBreak: "break-word", gridColumnStart: 1, fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", marginLeft: 11.11, marginTop: 114.55, position: "relative", gridRowStart: 1, fontSize: 13.346, color: "#000", width: 125.811 }}>
             Story Set - Monsoon
           </p>
@@ -799,7 +800,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
               <img alt="" style={{ display: "block", maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265765.svg")} />
             </div>
           </div>
-          <div style={{ backgroundColor: "rgba(110,153,255,0.3)", gridColumnStart: 1, height: 100.098, marginLeft: 11.1, marginTop: 8.9, position: "relative", borderRadius: 16.683, gridRowStart: 1, width: 188.789 }} />
+          <div style={{ overflow: "hidden", gridColumnStart: 1, height: 100.098, marginLeft: 11.1, marginTop: 8.9, position: "relative", borderRadius: 16.683, gridRowStart: 1, width: 188.789 }}><BrandArt brand="brewhaus" /></div>
           <p style={{ wordBreak: "break-word", gridColumnStart: 1, fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", marginLeft: 11.1, marginTop: 114.55, position: "relative", gridRowStart: 1, fontSize: 13.346, color: "#000", whiteSpace: "nowrap" }}>
             Brand Pattern Kit
           </p>
@@ -870,35 +871,35 @@ export default function DashboardContent({ onNav, filters = {} }) {
         </div>
         <div style={{ height: 13.174, position: "relative", flexShrink: 0, width: 0.941 }} data-name="gap" />
         <div style={{ height: 271.002, position: "relative", flexShrink: 0, width: "100%" }} data-name="Timeline">
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 9.88, top: 0, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 11, top: 0, whiteSpace: "nowrap" }}>
             8:00 AM
           </p>
           <div style={{ position: "absolute", backgroundColor: "#ece8f6", height: 0.941, left: 58.34, top: 6.59, width: 280.412 }} data-name="Rectangle" />
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 9.88, top: 36.7, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 11, top: 36.7, whiteSpace: "nowrap" }}>
             9:00 AM
           </p>
           <div style={{ position: "absolute", backgroundColor: "#ece8f6", height: 0.941, left: 58.34, top: 43.29, width: 280.412 }} data-name="Rectangle" />
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 9.88, top: 73.39, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 11, top: 73.39, whiteSpace: "nowrap" }}>
             10:00 AM
           </p>
           <div style={{ position: "absolute", backgroundColor: "#ece8f6", height: 0.941, left: 63.04, top: 79.98, width: 280.412 }} data-name="Rectangle" />
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 9.88, top: 110.09, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 11, top: 110.09, whiteSpace: "nowrap" }}>
             11:00 AM
           </p>
           <div style={{ position: "absolute", backgroundColor: "#ece8f6", height: 0.941, left: 62.1, top: 116.68, width: 280.412 }} data-name="Rectangle" />
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 9.88, top: 146.79, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 11, top: 146.79, whiteSpace: "nowrap" }}>
             12:00 PM
           </p>
           <div style={{ position: "absolute", backgroundColor: "#ece8f6", height: 0.941, left: 62.1, top: 153.38, width: 280.412 }} data-name="Rectangle" />
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 9.88, top: 183.49, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 11, top: 183.49, whiteSpace: "nowrap" }}>
             1:00 PM
           </p>
           <div style={{ position: "absolute", backgroundColor: "#ece8f6", height: 0.941, left: 56.46, top: 190.07, width: 280.412 }} data-name="Rectangle" />
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 9.88, top: 220.19, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 11, top: 220.19, whiteSpace: "nowrap" }}>
             2:00 PM
           </p>
           <div style={{ position: "absolute", backgroundColor: "#ece8f6", height: 0.941, left: 57.4, top: 226.77, width: 280.412 }} data-name="Rectangle" />
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 9.88, top: 256.89, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 0, color: "#121212", fontSize: 11, top: 256.89, whiteSpace: "nowrap" }}>
             3:00 PM
           </p>
           <div style={{ position: "absolute", backgroundColor: "#ece8f6", height: 0.941, left: 58.34, top: 263.47, width: 280.412 }} data-name="Rectangle" />
@@ -907,7 +908,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
               <p style={{ fontFamily: "var(--font)", fontWeight: 600, lineHeight: "15.997px", position: "relative", flexShrink: 0, color: "#17191f", fontSize: 11.292 }}>
                 Team standup
               </p>
-              <p style={{ fontFamily: "var(--font)", fontWeight: 400, lineHeight: "13.174px", position: "relative", flexShrink: 0, color: "#158961", fontSize: 9.41 }}>
+              <p style={{ fontFamily: "var(--font)", fontWeight: 400, lineHeight: "13.174px", position: "relative", flexShrink: 0, color: "#158961", fontSize: 10.5 }}>
                 12:00 – 12:35 PM · starts in 23 min
               </p>
             </div>
@@ -937,7 +938,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
               <p style={{ fontFamily: "var(--font)", fontWeight: 600, lineHeight: "14.115px", position: "relative", flexShrink: 0, color: "#17191f", fontSize: 11.292 }}>
                 Campaign launch
               </p>
-              <p style={{ fontFamily: "var(--font)", fontWeight: 400, lineHeight: "13.174px", position: "relative", flexShrink: 0, color: "#f70", fontSize: 9.41 }}>
+              <p style={{ fontFamily: "var(--font)", fontWeight: 400, lineHeight: "13.174px", position: "relative", flexShrink: 0, color: "#f70", fontSize: 10.5 }}>
                 2:00 – 2:45 PM
               </p>
             </div>
@@ -967,7 +968,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
               <p style={{ fontFamily: "var(--font)", fontWeight: 600, lineHeight: "14.115px", position: "relative", flexShrink: 0, color: "#17191f", fontSize: 11.292, width: "100%" }}>
                 Client call
               </p>
-              <p style={{ fontFamily: "var(--font)", fontWeight: 400, lineHeight: "13.174px", position: "relative", flexShrink: 0, color: "#2563eb", fontSize: 9.41, width: "100%" }}>
+              <p style={{ fontFamily: "var(--font)", fontWeight: 400, lineHeight: "13.174px", position: "relative", flexShrink: 0, color: "#2563eb", fontSize: 10.5, width: "100%" }}>
                 9:00 – 9:45 AM
               </p>
             </div>
@@ -996,10 +997,10 @@ export default function DashboardContent({ onNav, filters = {} }) {
             <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("union.svg")} />
           </div>
           <div style={{ position: "absolute", backgroundColor: "#f70", height: 20.702, left: 9.41, borderRadius: 11.292, top: 124.21, width: 39.521 }} />
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "'Inter', var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 19.76, fontSize: 7.528, color: "#fff", top: 124.21, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "'Inter', var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 19.76, fontSize: 8.5, color: "#fff", top: 124.21, whiteSpace: "nowrap" }}>
             NOW
           </p>
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "'Inter', var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 19.76, fontSize: 7.528, color: "#fff", top: 131.73, whiteSpace: "nowrap" }}>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "'Inter', var(--font)", fontWeight: 500, lineHeight: "13.174px", left: 19.76, fontSize: 8.5, color: "#fff", top: 131.73, whiteSpace: "nowrap" }}>
             11:37
           </p>
         </div>

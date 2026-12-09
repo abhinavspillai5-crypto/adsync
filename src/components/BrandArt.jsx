@@ -1,0 +1,53 @@
+// Original artwork for the sample brands: a coloured field, a pattern that fits the brand and a
+// white badge with a simple mark and the name. Used on campaign and asset cards instead of a flat
+// colour block. Pure SVG: nothing to download, scales to any card.
+const BRANDS = {
+  monsoon: { name: 'Monsoon', a: '#ff9a3c', b: '#ff5e7a', ink: '#c2410c', pattern: 'rain', mark: 'umbrella' },
+  lumen: { name: 'Lumen', a: '#8fb4ff', b: '#d5a6ff', ink: '#4a3fb8', pattern: 'dots', mark: 'drop' },
+  saffron: { name: 'Saffron', a: '#ffb86b', b: '#ff7ab0', ink: '#b4306b', pattern: 'rings', mark: 'leaf' },
+  kite: { name: 'Kite', a: '#7a8cff', b: '#b784ff', ink: '#3b2fa8', pattern: 'diamonds', mark: 'kite' },
+  northwind: { name: 'Northwind', a: '#5fd0c0', b: '#5f9bff', ink: '#0d6b6b', pattern: 'waves', mark: 'compass' },
+  brewhaus: { name: 'Brewhaus', a: '#d99a6c', b: '#8a5a3c', ink: '#5a3418', pattern: 'beans', mark: 'cup' },
+}
+
+function Pattern({ kind }) {
+  const W = '#fff'
+  switch (kind) {
+    case 'rain': return <g stroke={W} strokeOpacity=".4" strokeWidth="2" strokeLinecap="round">{Array.from({ length: 22 }, (_, i) => { const x = (i * 37) % 200, y = (i * 53) % 110; return <path key={i} d={`M${x} ${y}l-5 12`} /> })}</g>
+    case 'dots': return <g fill={W} fillOpacity=".35">{Array.from({ length: 30 }, (_, i) => <circle key={i} cx={(i * 41) % 200} cy={(i * 29) % 110} r={2 + (i % 4) * 2} />)}</g>
+    case 'rings': return <g fill="none" stroke={W} strokeOpacity=".4" strokeWidth="2">{[[30, 25, 22], [170, 85, 28], [150, 15, 12], [20, 90, 14]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} />)}</g>
+    case 'diamonds': return <g fill={W} fillOpacity=".3">{Array.from({ length: 14 }, (_, i) => { const x = (i * 47) % 200, y = (i * 31) % 110, s = 6 + (i % 3) * 4; return <path key={i} d={`M${x} ${y - s}l${s} ${s}l${-s} ${s}l${-s} ${-s}z`} /> })}</g>
+    case 'waves': return <g fill="none" stroke={W} strokeOpacity=".45" strokeWidth="2.2" strokeLinecap="round">{[18, 44, 70, 96].map((y, i) => <path key={i} d={`M-5 ${y}q12.5 -12 25 0t25 0t25 0t25 0t25 0t25 0t25 0t25 0t25 0`} />)}</g>
+    default: return <g fill={W} fillOpacity=".3">{Array.from({ length: 12 }, (_, i) => <ellipse key={i} cx={(i * 43) % 200} cy={(i * 37) % 110} rx="7" ry="4.5" transform={`rotate(${i * 40} ${(i * 43) % 200} ${(i * 37) % 110})`} />)}</g>
+  }
+}
+
+function Mark({ kind, ink }) {
+  const p = { fill: 'none', stroke: ink, strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round' }
+  switch (kind) {
+    case 'umbrella': return <g {...p}><path d="M-9 1a9 9 0 0 1 18 0z" /><path d="M0 1v8a2.4 2.4 0 0 1-4.8 0" /></g>
+    case 'drop': return <g {...p}><path d="M0 -9c5 6 7 9 7 12a7 7 0 0 1-14 0c0-3 2-6 7-12z" /></g>
+    case 'leaf': return <g {...p}><path d="M-8 7C-8 -4 0 -9 9 -9c0 9-5 17-14 17" /><path d="M-8 7l8-8" /></g>
+    case 'kite': return <g {...p}><path d="M0 -10l8 7-8 12-8-12z" /><path d="M-8 -3h16" /></g>
+    case 'compass': return <g {...p}><circle r="9" /><path d="M4 -4l-2 6-6 2 2-6z" /></g>
+    default: return <g {...p}><path d="M-8 -4h14v6a7 7 0 0 1-14 0z" /><path d="M6 -2h2a3 3 0 0 1 0 6h-2" /></g>
+  }
+}
+
+export default function BrandArt({ brand = 'monsoon', className = '', name }) {
+  const b = BRANDS[brand] || BRANDS.monsoon
+  const label = name || b.name
+  const id = `ba-${brand}`
+  return (
+    <svg className={`brand-art ${className}`} viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${label} brand artwork`} style={{ display: 'block', width: '100%', height: '100%' }}>
+      <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={b.a} /><stop offset="1" stopColor={b.b} /></linearGradient></defs>
+      <rect width="200" height="110" fill={`url(#${id})`} />
+      <Pattern kind={b.pattern} />
+      <g transform="translate(100 55)">
+        <rect x="-50" y="-19" width="100" height="38" rx="19" fill="#fff" fillOpacity=".93" />
+        <g transform="translate(-31 0)"><Mark kind={b.mark} ink={b.ink} /></g>
+        <text x="-14" y="5" fontFamily="Urbanist, system-ui, sans-serif" fontWeight="800" fontSize="13.5" fill={b.ink} letterSpacing="-.2">{label}</text>
+      </g>
+    </svg>
+  )
+}

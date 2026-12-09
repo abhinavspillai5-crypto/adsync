@@ -29,3 +29,8 @@
 .dp-task__foot { flex-wrap: wrap; row-gap: 8px; }
 .dp-task__foot > .dp-badge { margin-left: auto; }
 .dp-task__moves { flex: none; }
+
+
+/* brand artwork thumbnail on campaign rows */
+.dp-thumb { flex: none; width: 64px; height: 40px; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(115, 89, 229, .18); }
+.dp-line--click .dp-thumb { margin-right: 4px; }

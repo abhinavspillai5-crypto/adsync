@@ -1,3 +1,4 @@
+import BrandArt from '../components/BrandArt.jsx'
 import { isValidElement, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES, PUBLISHING, REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
@@ -249,6 +250,7 @@ function ProjectDetail({ id, go }) {
 function CampaignRow({ c, go }) {
   return (
     <button className="dp-line dp-line--click" onClick={() => go(`advertising/${c.id}`)}>
+      <span className="dp-thumb"><BrandArt brand={c.client} /></span>
       <span className="dp-line__main"><b>{c.name}</b><small>{c.channel} · {c.start} – {c.end}</small></span>
       <span className="dp-line__bar"><Bar value={Math.round((c.spend / c.budget) * 100)} /><small>{inr(c.spend)} of {inr(c.budget)}</small></span>
       <Badge>{c.status}</Badge>
