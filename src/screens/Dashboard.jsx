@@ -147,6 +147,18 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
   const allowedHere = canPage(role, pageKey)
   const roleName = ROLES[role].person ? (TEAM.find((p) => p.id === ROLES[role].person)?.name.split(' ')[0] || name) : 'there'
   const menuOk = ([label]) => canPage(role, slug(label) || 'dashboard')
+  // Jacob's law: people expect the shortcuts they know from other apps: "/" or Ctrl/⌘+K focuses search.
+  useEffect(() => {
+    const k = (e) => {
+      const t = e.target, typing = t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
+      if ((e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+        const el = document.getElementById('dash-search-input')
+        if (el) { e.preventDefault(); el.focus() }
+      }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [])
   const changeRole = (r) => {
     demo.setRole(r)
     if (!canPage(r, pageKey)) go(firstPage(r) === 'dashboard' ? '' : firstPage(r))
@@ -221,7 +233,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
           <label className="dash-search">
             <img src={D('search.svg')} alt="" width="18" height="18" />
             <input
-              type="search" placeholder="Search clients, projects, tasks…" aria-label="Search clients, projects, tasks"
+              id="dash-search-input" type="search" placeholder="Search clients, projects, tasks…  ( / )" aria-label="Search clients, projects, tasks"
               value={query} role="combobox" aria-expanded={searchOpen && results.length > 0} aria-controls="dash-results"
               onChange={(e) => { setQuery(e.target.value); setSearchOpen(true) }}
               onFocus={() => setSearchOpen(true)}

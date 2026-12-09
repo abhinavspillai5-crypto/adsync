@@ -21,6 +21,7 @@ const fresh = () => ({
   events: CAL_EVENTS.map((e) => ({ ...e })),
   time: SEED_TIME.map((x) => ({ ...x })),
   role: 'owner',
+  last: null, // the most recently changed task, so the board can highlight it (change blindness)
   filters: { range: 'Last 30 days', client: 'All clients', project: 'All projects' },
 })
 
@@ -30,7 +31,7 @@ export function DemoProvider({ children }) {
 
   const api = useMemo(() => ({
     ...state,
-    setTaskStatus: (id, status) => patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, status } : t)) })),
+    setTaskStatus: (id, status) => patch((s) => ({ last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((t) => (t.id === id ? { ...t, status } : t)) })),
     decide: (id, decision, by = 'Abhi Nair') => patch((s) => ({ approvals: s.approvals.map((a) => (a.id === id ? { ...a, decision, log: decision ? [...a.log, { id: `l${a.log.length + 1}`, by, text: decision === 'Approved' ? 'approved this' : 'requested changes', when: stamp(), tone: decision === 'Approved' ? 'green' : 'orange' }] : a.log.slice(0, -1) } : a)) })),
     addComment: (id, text, by = 'Abhi Nair', role = 'Team') => patch((s) => ({ approvals: s.approvals.map((a) => (a.id === id ? { ...a, comments: [...a.comments, { id: `c${a.comments.length + 10}`, by, role, text, when: stamp() }] } : a)) })),
     addProject: (p) => patch((s) => ({ projects: [{ ...p, demo: true }, ...s.projects] })),

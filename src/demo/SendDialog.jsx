@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { MiddleText } from '../components/Flash.jsx'
 
 // "Send to client": shows the email that would go out. The public demo never sends anything.
 export default function SendDialog({ to, name, subject, attachment, onClose, onSent }) {
@@ -18,7 +19,7 @@ export default function SendDialog({ to, name, subject, attachment, onClose, onS
         <label className="dp-field"><span>To</span><input value={to} readOnly /></label>
         <label className="dp-field"><span>Subject</span><input value={subject} readOnly /></label>
         <label className="dp-field"><span>Message</span><textarea rows={5} value={msg} maxLength={1000} onChange={(e) => setMsg(e.target.value)} autoFocus /></label>
-        <p className="dp-muted">📎 {attachment}</p>
+        <p className="dp-muted dp-attach">📎 <MiddleText text={attachment} keep={9} /></p>
         <div className="dialog__actions">
           <button type="button" className="btn btn--back btn--small" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn btn--pill">Send (demo)</button>

@@ -10,6 +10,7 @@ import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
 import { useDemo } from './store.jsx'
+import { Flash, MiddleText } from '../components/Flash.jsx'
 import { ACTIONS, ACTION_LABELS, CAPACITY, CLIENT_ROLE_CLIENT, capToDate, MAX_ENTRY_HOURS, PAGE_ACCESS, ROLES, ROLE_KEYS, WEEK, fmtH, hoursOf, utilOf } from './roles.js'
 import { CampaignDetailPage, Metric, NewProjectPage } from './ProjectPages.jsx'
 
@@ -173,7 +174,7 @@ function ClientDetail({ id, go }) {
         <Card title="Contact">
           <div className="dp-kv"><span>Name</span><b>{c.contact}</b></div>
           <div className="dp-kv"><span>Role</span><b>{c.role}</b></div>
-          <div className="dp-kv"><span>Email</span><b>{c.email}</b></div>
+          <div className="dp-kv"><span>Email</span><b><MiddleText text={c.email} keep={10} /></b></div>
           <div className="dp-kv"><span>Account lead</span><b>{person(c.owner).name}</b></div>
           <p className="dp-note">Contact details are fictional demo data.</p>
         </Card>
@@ -332,7 +333,7 @@ function TimeForm({ task, onDone }) {
   )
 }
 function Tasks({ go, focus }) {
-  const { tasks, setTaskStatus, can, time, role } = useDemo()
+  const { tasks, setTaskStatus, can, time, role, last } = useDemo()
   const canMove = can('moveTask')
   const [logFor, setLogFor] = useState(null) // task id whose time form is open
   const { match, control } = useClientFilter()
@@ -356,12 +357,12 @@ function Tasks({ go, focus }) {
             onDragOver={(e) => { if (drag) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== col) setOver(col) } }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver((o) => (o === col ? null : o)) }}
             onDrop={(e) => { e.preventDefault(); drop(col) }}>
-            <h2>{col} <span>{list.filter((t) => t.status === col).length}</span></h2>
+            <h2>{col} <Flash value={list.filter((t) => t.status === col).length}>{list.filter((t) => t.status === col).length}</Flash></h2>
             {list.filter((t) => t.status === col).map((t) => (
-              <div key={t.id} className={`dp-task${focus === t.id ? ' is-focus' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable={canMove}
+              <div key={t.id} className={`dp-task${last?.id === t.id ? ' chg-card' : ''}${focus === t.id ? ' is-focus' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable={canMove}
                 onDragStart={(e) => { setDrag(t.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id) }}
                 onDragEnd={() => { setDrag(null); setOver(null) }}>
-                <b>{t.title}</b>
+                <b className="dp-clamp" title={t.title}>{t.title}</b>
                 <button className="dp-inline" onClick={() => go(`projects/${t.project}`)}>{project(t.project).name}</button>
                 <small className={t.dueKey === 0 ? 'is-red' : t.dueKey < 0 ? 'is-muted' : ''}>{t.due}</small>
                 <span className="dp-task__foot">
@@ -373,7 +374,7 @@ function Tasks({ go, focus }) {
                   </span>
                 </span>
                 <span className="tt-row">
-                  <span className="tt-total">⏱ {fmtH(hoursOf(time, (x) => x.task === t.id))} logged</span>
+                  <span className="tt-total">⏱ <Flash value={hoursOf(time, (x) => x.task === t.id)}>{fmtH(hoursOf(time, (x) => x.task === t.id))}</Flash> logged</span>
                   {can('logTime') && <button type="button" className="dp-inline" aria-expanded={logFor === t.id} onClick={() => setLogFor(logFor === t.id ? null : t.id)}>{logFor === t.id ? 'Close' : 'Log time'}</button>}
                 </span>
                 {logFor === t.id && <TimeForm task={t} onDone={(msg) => { setLogFor(null); setNote(msg) }} />}
@@ -684,7 +685,7 @@ function Assets() {
         {list.map((a) => (
           <div key={a.id} className="dp-card dp-asset">
             <span className="dp-asset__art" style={{ background: a.tone }} />
-            <b>{a.title}</b>
+            <b className="dp-clamp" title={a.title}>{a.title}</b>
             <small>{a.kind} - {a.version} - {a.date}</small>
             <Badge>{a.status}</Badge>
           </div>
