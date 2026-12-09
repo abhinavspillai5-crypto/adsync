@@ -132,12 +132,16 @@
   .dash-nav__item.is-active .ni { animation: mi-pop .45s cubic-bezier(.34, 1.56, .64, 1); }
 }
 
-/* Active Campaigns bar chart: the bars rise and fall like a live meter. Each bar bobs on its own beat
-   (negative delays so it is already moving on load); hovering the card speeds the whole chart up.
-   Bars shrink toward their base, so the baseline never moves. Only `scale` animates. */
+/* Active Campaigns bar chart: the bars grow from the baseline up to their data height, left to right, once
+   when the page loads. No loop. Hovering the card sends one small ripple through the bars (a transition,
+   so it settles back by itself). Only `scale`/`translate` move, so the baseline and layout never change. */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes dz-bob { from { scale: 1 1; } to { scale: 1 var(--lo, .6); } }
-  .dz-bar { transform-origin: 50% 100%; animation: dz-bob var(--dur, 2.6s) ease-in-out calc(var(--i, 0) * -.37s) infinite alternate; }
-  .dz-kpi:hover .dz-bar { --dur: 1s; }
+  @keyframes dz-grow { from { scale: 1 0; } to { scale: 1 1; } }
+  .dz-bar {
+    transform-origin: 50% 100%;
+    animation: dz-grow .75s cubic-bezier(.16, 1, .3, 1) calc(.45s + var(--i, 0) * 50ms) backwards;
+    transition: translate .35s cubic-bezier(.65, 0, .35, 1) calc(var(--i, 0) * 25ms), filter .2s ease;
+  }
+  .dz-kpi:hover .dz-bar { translate: 0 -4px; }
   .dz-kpi:hover .dz-bar:hover { filter: saturate(1.4) brightness(1.05); }
 }
