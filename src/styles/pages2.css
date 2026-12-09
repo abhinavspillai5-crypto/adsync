@@ -34,3 +34,29 @@
 /* brand artwork thumbnail on campaign rows */
 .dp-thumb { flex: none; width: 64px; height: 40px; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(115, 89, 229, .18); }
 .dp-line--click .dp-thumb { margin-right: 4px; }
+
+/* ---- Today's schedule: event details that open over the dashboard ---- */
+.dz-ev-arrow { transition: scale .25s cubic-bezier(.34, 1.56, .64, 1); border-radius: 50%; }
+.dz-ev-arrow:hover, .dz-ev-arrow:focus-visible { scale: 1.12; outline: none; }
+.dz-ev-arrow:focus-visible { box-shadow: 0 0 0 3px #8f8bf6; }
+.ev-pop { position: fixed; z-index: 120; width: 268px; padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 8px; border-radius: 22px; color: #14141f; font-family: var(--font); transform-origin: right var(--oy); }
+.ev-pop[data-side="below"] { transform-origin: 80% 0; }
+.ev-pop h3 { margin: 0; font: 700 18px/1.2 var(--font); letter-spacing: -.01em; }
+.ev-pop__tag { align-self: flex-start; padding: 3px 10px; border-radius: 12px; font: 700 11.5px/1.3 var(--font); }
+.ev-pop__row { margin: 0; display: grid; grid-template-columns: 42px 1fr; gap: 8px; font: 500 13px/1.35 var(--font); }
+.ev-pop__row b { color: #6a6a7c; font-weight: 600; }
+.ev-pop__faces { display: flex; align-items: center; padding-left: 6px; margin: 2px 0; }
+.ev-pop__faces img { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; margin-left: -6px; object-fit: cover; background: #000; }
+.ev-pop__faces span { margin-left: 6px; font: 600 12px var(--font); color: #4b4b5c; }
+.ev-pop__actions { display: flex; gap: 8px; margin-top: 4px; }
+.ev-pop__btn { height: 34px; padding: 0 14px; border-radius: 17px; border: 0; cursor: pointer; font: 700 12.5px var(--font); background: rgba(255, 255, 255, .85); color: #14141f; box-shadow: inset 0 0 0 1.5px #ddd5fb; transition: scale .2s, background .2s; }
+.ev-pop__btn--dark { background: #000; color: #fff; box-shadow: none; }
+.ev-pop__btn:hover { scale: 1.04; } .ev-pop__btn:active { scale: .96; }
+.ev-pop__btn:focus-visible { outline: 3px solid #8f8bf6; outline-offset: 2px; }
+.ev-pop__note { margin: 0; font: 500 11px var(--font); color: #77748c; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ev-in { 0% { opacity: 0; scale: .5 .4; filter: blur(5px); } 55% { opacity: 1; scale: 1.03 1.02; filter: blur(0); } 100% { scale: 1; } }
+  .ev-pop { animation: ev-in .42s cubic-bezier(.2, .9, .25, 1) both, lg-flow 14s ease-in-out .4s infinite alternate; }
+  .ev-pop > * { animation: glass-content .4s cubic-bezier(.22, 1, .36, 1) .1s both; }
+  .ev-pop > :nth-child(n+4) { animation-delay: .16s; }
+}

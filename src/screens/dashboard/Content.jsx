@@ -4,6 +4,8 @@
 
 import TaskStack from './TaskStack.jsx'
 import BrandArt from '../../components/BrandArt.jsx'
+import SchedulePop from './SchedulePop.jsx'
+import { useRef, useState } from 'react'
 
 const D = (f) => `./assets/dash/${f}`
 
@@ -121,11 +123,23 @@ const labelOf = (el) => {
   return text[0] || 'This view'
 }
 
-export default function DashboardContent({ onNav, filters = {} }) {
+export default function DashboardContent({ onNav, notify, filters = {} }) {
+  const [ev, setEv] = useState(null) // { id, el, pinned }
+  const leave = useRef(0)
+  const show = (el, pinned) => { clearTimeout(leave.current); setEv((cur) => ({ id: el.dataset.ev, el, pinned: pinned || (cur?.id === el.dataset.ev && cur.pinned) })) }
+  const hide = () => { clearTimeout(leave.current); leave.current = setTimeout(() => setEv((cur) => (cur?.pinned ? cur : null)), 160) }
   const act = (e) => {
+    const arrow = e.target.closest('.dz-ev-arrow, [data-name^="Event"]')
+    if (arrow) { // events open their details in place; only "View all" goes to the calendar
+      const a = arrow.matches('.dz-ev-arrow') ? arrow : arrow.querySelector('.dz-ev-arrow')
+      if (a) setEv((cur) => (cur?.id === a.dataset.ev && cur.pinned ? null : { id: a.dataset.ev, el: a, pinned: true }))
+      return
+    }
     const el = e.target.closest(ACTIONABLE)
     if (el) onNav?.(labelOf(el), el)
   }
+  const over = (e) => { const a = e.target.closest?.('.dz-ev-arrow'); if (a) show(a, false) }
+  const out = (e) => { if (e.target.closest?.('.dz-ev-arrow')) hide() }
   const key = (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="link"], [role="button"]')) {
       e.preventDefault()
@@ -133,7 +147,8 @@ export default function DashboardContent({ onNav, filters = {} }) {
     }
   }
   return (
-    <div className="dz-frame" onClick={act} onKeyDown={key}>
+    <div className="dz-frame" onClick={act} onKeyDown={key} onPointerOver={over} onPointerOut={out} onFocus={over}>
+      {ev && <SchedulePop ev={ev} onClose={() => setEv(null)} onEnter={() => clearTimeout(leave.current)} onLeave={hide} onCalendar={() => { onNav?.('Open in calendar', ev.el); setEv(null) }} notify={notify} />}
       <div className="dz dz--heroglow" style={{ position: "absolute", height: 77, left: 42, top: 38, width: 1030 }}>
         <div style={{ position: "absolute", height: 74, left: 18, top: 16, width: 1012 }}>
           <div style={{ position: "absolute", top: "-76.35%", right: "-5.58%", bottom: "-76.35%", left: "-5.58%" }}>
@@ -912,7 +927,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
                 12:00 – 12:35 PM · starts in 23 min
               </p>
             </div>
-            <div style={{ position: "relative", flexShrink: 0, width: 37.639, height: 37.639 }}>
+            <div className="dz-ev-arrow" data-ev="e2" role="button" tabIndex={0} aria-haspopup="dialog" aria-label="Details for Team standup" style={{ position: "relative", flexShrink: 0, width: 37.639, height: 37.639, cursor: "pointer" }}>
               <div style={{ position: "absolute", left: 0, width: 37.639, height: 37.639, top: 0 }}>
                 <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("ellipse-9.svg")} />
               </div>
@@ -942,7 +957,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
                 2:00 – 2:45 PM
               </p>
             </div>
-            <div style={{ position: "relative", flexShrink: 0, width: 37.639, height: 37.639 }}>
+            <div className="dz-ev-arrow" data-ev="e3" role="button" tabIndex={0} aria-haspopup="dialog" aria-label="Details for Campaign launch" style={{ position: "relative", flexShrink: 0, width: 37.639, height: 37.639, cursor: "pointer" }}>
               <div style={{ position: "absolute", left: 0, width: 37.639, height: 37.639, top: 0 }}>
                 <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("ellipse-10.svg")} />
               </div>
@@ -972,7 +987,7 @@ export default function DashboardContent({ onNav, filters = {} }) {
                 9:00 – 9:45 AM
               </p>
             </div>
-            <div style={{ position: "relative", flexShrink: 0, width: 37.639, height: 37.639 }}>
+            <div className="dz-ev-arrow" data-ev="e1" role="button" tabIndex={0} aria-haspopup="dialog" aria-label="Details for Client call" style={{ position: "relative", flexShrink: 0, width: 37.639, height: 37.639, cursor: "pointer" }}>
               <div style={{ position: "absolute", left: 0, width: 37.639, height: 37.639, top: 0 }}>
                 <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("ellipse-11.svg")} />
               </div>
