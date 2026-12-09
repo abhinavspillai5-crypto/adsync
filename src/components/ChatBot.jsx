@@ -69,14 +69,17 @@ export default function ChatBot() {
   const up = useRef(null)
   const cam = useRef(null)
   const timer = useRef(0)
+  const rec = useRef(null)
+  const [listening, setListening] = useState(false)
+  const SR = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => () => { clearTimeout(timer.current); rec.current?.abort?.() }, [])
   useEffect(() => {
     if (!open) return undefined
     input.current?.focus({ preventScroll: true })
     const k = (e) => e.key === 'Escape' && setOpen(false)
     window.addEventListener('keydown', k)
-    return () => window.removeEventListener('keydown', k)
+    return () => { window.removeEventListener('keydown', k); rec.current?.abort?.() }
   }, [open])
   useLayoutEffect(() => { const el = log.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }) }, [msgs, typing])
 
@@ -87,6 +90,20 @@ export default function ChatBot() {
     setText('')
     setTyping(true)
     timer.current = setTimeout(() => { setMsgs((m) => [...m, { from: 'bot', ...answer(t, demo) }]); setTyping(false) }, 650)
+  }
+  // Voice: the browser's own speech recognition. Nothing is recorded or stored by this site; the
+  // browser may send the audio to its speech service (Chrome, Safari), so it is off until pressed.
+  const talk = () => {
+    if (listening) { rec.current?.stop(); return }
+    if (!SR) { setMsgs((m) => [...m, { from: 'bot', text: 'Voice input is not supported in this browser. Try Chrome, Edge or Safari, or type your question.' }]); return }
+    const r = new SR()
+    r.lang = 'en-IN'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false
+    let heard = ''
+    r.onresult = (e) => { heard = Array.from(e.results).map((x) => x[0].transcript).join(' '); setText(heard) }
+    r.onerror = (e) => { setListening(false); if (e.error === 'not-allowed' || e.error === 'service-not-allowed') setMsgs((m) => [...m, { from: 'bot', text: 'Microphone access is blocked. Allow it in the browser’s site settings to talk to me.' }]) }
+    r.onend = () => { setListening(false); if (heard.trim()) ask(heard) }
+    rec.current = r
+    try { r.start(); setListening(true) } catch { setListening(false) }
   }
   const attach = (e, kind) => {
     const f = e.target.files?.[0]; e.target.value = ''
@@ -122,7 +139,7 @@ export default function ChatBot() {
                   <button type="button" onClick={() => up.current?.click()}>Upload a brief<i aria-hidden="true">↑</i></button>
                   <button type="button" onClick={() => cam.current?.click()}>Take a photo<i aria-hidden="true">◉</i></button>
                 </div>
-                <p className="cb-demo">Demo assistant · answers come from sample data only</p>
+                <p className="cb-demo">Demo assistant · sample data only · mic is optional</p>
               </div>
             )}
             {msgs.map((m, i) => (
@@ -134,8 +151,11 @@ export default function ChatBot() {
             {typing && <div className="cb-msg cb-msg--bot cb-typing" aria-label="Typing"><span /><span /><span /></div>}
           </div>
           <form className="cb-bar" onSubmit={(e) => { e.preventDefault(); ask(text) }}>
-            <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type a message..." aria-label="Message" maxLength={200} />
-            <button type="button" className="cb-round" aria-label="Attach a photo or file" onClick={() => up.current?.click()}>
+            <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={listening ? 'Listening…' : 'Type a message...'} aria-label="Message" maxLength={200} />
+            <button type="button" className={`cb-round cb-mic${listening ? ' is-on' : ''}`} aria-label={listening ? 'Stop listening' : 'Speak your question'} aria-pressed={listening} data-tip={listening ? 'Stop' : 'Speak'} data-tip-side="top" onClick={talk}>
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
+            </button>
+            <button type="button" className="cb-round cb-attach" aria-label="Attach a photo or file" onClick={() => up.current?.click()}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 4h-5L8 6H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3z" /><circle cx="12" cy="13" r="3.5" /></svg>
             </button>
             <button type="submit" className="cb-round cb-send" aria-label="Send" disabled={!text.trim() || typing}>
