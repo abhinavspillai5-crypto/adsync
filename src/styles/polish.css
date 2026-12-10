@@ -110,3 +110,40 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .mt-b { flex: none; white-space: nowrap; }
 .dp-kv b:has(> .mt) { min-width: 0; flex: 1; display: flex; justify-content: flex-end; }
 .dp-attach { display: flex; gap: 6px; min-width: 0; } .dp-attach .mt { flex: 1; }
+
+/* ---------- KPI cards on Advertising / Analytics / Invoices: same type scale as the dashboard home cards ---------- */
+.pg-kpi h3 {
+  left: 78px; width: 170px; font-size: 16px; font-weight: 600; color: #17191f; letter-spacing: 0;
+  overflow: hidden; text-overflow: ellipsis; display: block; -webkit-line-clamp: unset;
+}
+.pg-kpi h3.is-big { top: 11.12px; font-size: 16px; }
+.pg-kpi strong {
+  left: 15.75px; top: 66px; max-width: 224px; overflow: hidden; text-overflow: ellipsis;
+  font-size: 41px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+}
+.pg-kpi small {
+  left: 15.5px; top: 126px; width: 224px; font-size: 13px; font-weight: 600; line-height: 1.35; color: #6a7597;
+  white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.pg-kpi small.is-green { color: #158961; } .pg-kpi small.is-red { color: #bc0000; }
+.pg-kpi .pg-track { top: 163px; }
+/* Four cards per row where the content area allows (4 × 252.6px + gaps), otherwise they wrap evenly. */
+.dp-grid:has(> .pg-kpi) { column-gap: 4px; row-gap: 14px; }
+
+/* Dashboard campaign cards: the schedule line is two tidy, single-line rows that never leave the card. */
+.dz-cmeta { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 13px; }
+.dz-cmeta:first-child { font-weight: 600; }
+.dz-cmeta:last-child { color: #4b5068; max-width: 128px; } /* stays clear of the "..." notch */
+
+/* Onboarding: clear heading / sub-heading hierarchy. */
+.intro { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.intro h1 { font-weight: 700; font-size: 40px; line-height: 1.15; letter-spacing: -.015em; max-width: 14em; }
+.intro--ink h1 { font-size: 40px; }
+.intro p { font-weight: 400; font-size: 18px; line-height: 1.5; color: #4b5068; max-width: 28em; letter-spacing: 0; }
+.intro--ink p { color: #3d4259; }
+.progress__label { font-weight: 500; font-size: 13px; color: #4b5068; }
+@media (max-width: 759px) {
+  .intro { gap: 10px; }
+  .intro h1, .intro--ink h1 { font-size: 28px; }
+  .intro p { font-size: 16px; }
+}

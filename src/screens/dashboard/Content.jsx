@@ -610,7 +610,7 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
             <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
               <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
             </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.43, width: 189 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.43, width: 189 }}><span className="dz-cmeta">10 Oct – 24 Nov</span><span className="dz-cmeta">Next: hero banner · 28 Oct</span></p>
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
           </div>
@@ -644,7 +644,7 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
             <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
               <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
             </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.42, width: 189 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.42, width: 189 }}><span className="dz-cmeta">10 Oct – 24 Nov</span><span className="dz-cmeta">Next: hero banner · 28 Oct</span></p>
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
           </div>
@@ -678,7 +678,7 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
             <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
               <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
             </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.42, width: 189 }}>{`10 oct- 24 nov . next: finalize hero banner set . 28 oct `}</p>
+            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.42, width: 189 }}><span className="dz-cmeta">10 Oct – 24 Nov</span><span className="dz-cmeta">Next: hero banner · 28 Oct</span></p>
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
             <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
           </div>
