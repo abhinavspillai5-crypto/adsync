@@ -147,3 +147,5 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
   .intro h1, .intro--ink h1 { font-size: 28px; }
   .intro p { font-size: 16px; }
 }
+/* KPI progress bar: green / red fills follow the card's tone so the bar reads at a glance. */
+.pg-kpi .pg-track { height: 10px; }

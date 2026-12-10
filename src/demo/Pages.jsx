@@ -79,10 +79,10 @@ const KPI_ICON = [
   [/due|date|end|schedule/i, 'icon-cal.svg'],
 ]
 const kpiIcon = (label) => (KPI_ICON.find(([re]) => re.test(label)) || [, 'icon-owner.svg'])[1]
-const Stat = ({ label, value, note, tone }) => {
-  const bar = isValidElement(note) ? note.props : null
+const Stat = ({ label, value, note, tone, meter }) => {
+  const bar = isValidElement(note) ? note.props : meter != null ? { value: meter, tone: tone === 'red' ? 'red' : undefined } : null
   return (
-    <Metric icon={kpiIcon(label)} label={label} value={value} note={bar ? null : note} tone={tone}>
+    <Metric icon={kpiIcon(label)} label={label} value={value} note={bar && meter == null ? null : note} tone={tone}>
       {bar && (
         <span className="pg-track" role="meter" aria-label={label} aria-valuenow={bar.value} aria-valuemin={0} aria-valuemax={100}>
           <i style={{ width: `${Math.min(100, bar.value)}%`, ...(bar.tone === 'red' ? { background: '#e5484d' } : null) }} />
@@ -269,13 +269,14 @@ function Advertising({ go }) {
   const list = CAMPAIGNS.filter((c) => (tab === 'All' || c.status === tab) && match(c.client))
   const live = CAMPAIGNS.filter((c) => c.status === 'Live')
   const spend = CAMPAIGNS.reduce((s, c) => s + c.spend, 0)
+  const atRisk = CAMPAIGNS.filter((c) => c.status === 'At risk').length
   return (
     <Page title="Advertising" sub="Campaigns across every client and channel" actions={control}>
       <div className="dp-grid dp-grid--4">
-        <Stat label="Live campaigns" value={live.length} note="+2 vs. previous month" tone="green" />
-        <Stat label="Spend this month" value={inr(spend)} note="74% of plan" />
-        <Stat label="Avg. ROAS" value="3.2×" note="+10.4% vs. previous month" tone="green" />
-        <Stat label="At risk" value={CAMPAIGNS.filter((c) => c.status === 'At risk').length} note="Over 85% of budget" tone="red" />
+        <Stat label="Live campaigns" value={live.length} note={`${live.length} of ${CAMPAIGNS.length} campaigns are live`} tone="green" meter={Math.round((live.length / CAMPAIGNS.length) * 100)} />
+        <Stat label="Spend this month" value={inr(spend)} note="74% of plan used" meter={74} />
+        <Stat label="Avg. ROAS" value="3.2×" note="3.2× of a 4× target" tone="green" meter={80} />
+        <Stat label="At risk" value={atRisk} note={`${atRisk} of ${CAMPAIGNS.length} campaigns over 85% of budget`} tone="red" meter={Math.round((atRisk / CAMPAIGNS.length) * 100)} />
       </div>
       <Tabs label="Campaign status" value={tab} options={['All', 'Live', 'In review', 'Scheduled', 'At risk']} onChange={setTab} />
       <Card>
@@ -607,10 +608,10 @@ function Analytics({ go }) {
   return (
     <Page title="Analytics" sub="Agency performance · last 6 months">
       <div className="dp-grid dp-grid--4">
-        <Stat label="Monthly revenue" value="₹15L" note="+10.4% vs. previous month" tone="green" />
-        <Stat label="Active projects" value="12" note="10 on track, 2 at risk" />
-        <Stat label="On-time delivery" value="91%" note="+4 pts this quarter" tone="green" />
-        <Stat label="Client NPS" value="62" note="Sample survey of 6 clients" />
+        <Stat label="Monthly revenue" value="₹15L" note="83% of the ₹18L target" tone="green" meter={83} />
+        <Stat label="Active projects" value="12" note="10 of 12 on track, 2 at risk" meter={83} />
+        <Stat label="On-time delivery" value="91%" note="+4 pts this quarter" tone="green" meter={91} />
+        <Stat label="Client NPS" value="62" note="Score out of 100 · sample of 6 clients" meter={62} />
       </div>
       <div className="dp-grid dp-grid--2">
         <Card title="Revenue (₹ lakh)">
@@ -705,15 +706,17 @@ function Invoices({ go, notify }) {
   const INVOICES = ALL_INVOICES.filter((i) => !isClient || i.client === CLIENT_ROLE_CLIENT)
   const list = INVOICES.filter((i) => tab === 'All' || i.status === tab)
   const total = (s) => INVOICES.filter((i) => i.status === s).reduce((n, i) => n + i.amount, 0)
+  const billed = INVOICES.reduce((n, i) => n + i.amount, 0) || 1
+  const pct = (s) => Math.round((total(s) / billed) * 100)
   return (
     <Page title="Invoices" sub="Finance overview · sample figures"
       actions={can('exportFinance') && <button className="dp-pill dp-pill--light" onClick={() => invoiceCsv(list, `invoices-${tab.toLowerCase()}.csv`)}>Export CSV</button>}>
       {send && <SendDialog to={client(send.client).email} name={client(send.client).contact} subject={`Invoice ${send.id} from Adsync`} attachment={`${send.id}.pdf`} onClose={() => setSend(null)} onSent={() => notify(`Demo: nothing was sent. A live workspace would email ${client(send.client).email}`)} />}
       <div className="dp-grid dp-grid--4">
-        {!isClient && <Stat label="Monthly revenue" value="₹15L" note="+10.4% vs. previous month" tone="green" />}
-        <Stat label="Outstanding" value={inr(total('Due'))} note="2 invoices due 15 Nov" />
-        <Stat label="Overdue" value={inr(total('Overdue'))} note="Kite Finance · 12 days" tone="red" />
-        <Stat label="Collected (Oct)" value={inr(total('Paid'))} tone="green" />
+        {!isClient && <Stat label="Monthly revenue" value="₹15L" note="83% of the ₹18L target" tone="green" meter={83} />}
+        <Stat label="Outstanding" value={inr(total('Due'))} note={`${pct('Due')}% of billed · due 15 Nov`} meter={pct('Due')} />
+        <Stat label="Overdue" value={inr(total('Overdue'))} note={`${pct('Overdue')}% of billed · Kite Finance`} tone="red" meter={pct('Overdue')} />
+        <Stat label="Collected (Oct)" value={inr(total('Paid'))} note={`${pct('Paid')}% of billed`} tone="green" meter={pct('Paid')} />
       </div>
       <Tabs label="Invoice status" value={tab} options={['All', 'Due', 'Overdue', 'Paid']} onChange={setTab} />
       <Card>
