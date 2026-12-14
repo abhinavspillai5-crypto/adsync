@@ -3,6 +3,7 @@ import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
 import CoverArt, { CoverThumb } from '../components/CoverArt.jsx'
 import AssetPreview from './AssetPreview.jsx'
 import MyData from './MyData.jsx'
+import { useRealData } from './realData.js'
 import { isValidElement, useCallback, useRef, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
@@ -131,7 +132,39 @@ function useClientFilter() {
 }
 
 // ---------- Clients ----------
+function RealClients({ rows, go }) {
+  const [q, setQ] = useState('')
+  const list = rows.clients.filter((c) => `${c.name} ${c.industry || ''}`.toLowerCase().includes(q.toLowerCase()))
+  const owed = (id) => rows.invoices.filter((i) => i.client_id === id && i.status !== 'Paid').reduce((n, i) => n + Number(i.amount_inr || 0), 0)
+  return (
+    <Page title="Clients" sub={`${rows.clients.length} ${rows.clients.length === 1 ? "client" : "clients"} · your real data`}
+      actions={<input className="dp-search" type="search" placeholder="Filter clients…" aria-label="Filter clients" value={q} onChange={(e) => setQ(e.target.value)} />}>
+      <div className="dp-grid dp-grid--3">
+        {list.map((c) => (
+          <div key={c.id} className="dp-card dp-clientcard">
+            <span className="dp-clientcover"><BrandArt brand={c.brand || 'monsoon'} /></span>
+            <span className="dp-client">
+              <span className="dp-mono">{c.name[0]}</span>
+              <span><b>{c.name}</b><small>{c.industry || 'No industry set'}</small></span>
+            </span>
+            <span className="dp-row"><span>Campaigns</span><b>{rows.campaigns.filter((x) => x.client_id === c.id).length}</b></span>
+            <span className="dp-row"><span>Awaiting approval</span><b>{rows.approvals.filter((x) => x.client_id === c.id && !x.decision).length}</b></span>
+            <span className="dp-row"><span>Unpaid invoices</span><b>{inr(owed(c.id))}</b></span>
+          </div>
+        ))}
+        {!list.length && <Empty>No clients match “{q}”.</Empty>}
+      </div>
+      <p className="dp-note">Add or remove clients in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+    </Page>
+  )
+}
 function Clients({ go }) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.rows && role !== 'client') return <RealClients rows={real.rows} go={go} />
+  return <SampleClients go={go} />
+}
+function SampleClients({ go }) {
   const { projects } = useDemo()
   const [q, setQ] = useState('')
   const list = CLIENTS.filter((c) => `${c.name} ${c.industry} ${c.city}`.toLowerCase().includes(q.toLowerCase()))
@@ -809,7 +842,44 @@ function Assets({ go }) {
 }
 
 // ---------- Finance ----------
-function Invoices({ go, notify }) {
+function RealInvoices({ rows, go }) {
+  const [tab, setTab] = useState('All')
+  const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
+  const all = rows.invoices
+  const list = all.filter((i) => tab === 'All' || i.status === tab)
+  const total = (st) => all.filter((i) => i.status === st).reduce((n, i) => n + Number(i.amount_inr || 0), 0)
+  const billed = all.reduce((n, i) => n + Number(i.amount_inr || 0), 0) || 1
+  const pct = (st) => Math.round((total(st) / billed) * 100)
+  return (
+    <Page title="Invoices" sub="Finance overview · your real data">
+      <div className="dp-grid dp-grid--3">
+        <Stat label="Outstanding" value={inr(total('Due'))} note={`${pct('Due')}% of billed`} meter={pct('Due')} />
+        <Stat label="Overdue" value={inr(total('Overdue'))} note={`${pct('Overdue')}% of billed`} tone="red" meter={pct('Overdue')} />
+        <Stat label="Collected" value={inr(total('Paid'))} note={`${pct('Paid')}% of billed`} tone="green" meter={pct('Paid')} />
+      </div>
+      <Tabs label="Invoice status" value={tab} options={['All', 'Due', 'Overdue', 'Paid']} onChange={setTab} />
+      <Card>
+        {list.map((i) => (
+          <div key={i.id} className="dp-line">
+            <span className="dp-line__main"><b>{i.number}</b><small>{i.issued_on ? `Issued ${i.issued_on}` : 'No issue date'}{i.due_on ? ` · due ${i.due_on}` : ''}</small></span>
+            <span>{name(i.client_id)}</span>
+            <b>{inr(i.amount_inr)}</b>
+            <Badge>{i.status}</Badge>
+          </div>
+        ))}
+        {!list.length && <Empty>No invoices here yet.</Empty>}
+      </Card>
+      <p className="dp-note">Add or update invoices in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+    </Page>
+  )
+}
+function Invoices(props) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.rows && role !== 'client') return <RealInvoices rows={real.rows} go={props.go} />
+  return <SampleInvoices {...props} />
+}
+function SampleInvoices({ go, notify }) {
   const [tab, setTab] = useState('All')
   const [send, setSend] = useState(null)
   const { role, can } = useDemo()

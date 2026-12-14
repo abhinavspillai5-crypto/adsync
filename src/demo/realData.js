@@ -1,0 +1,32 @@
+import { useCallback, useEffect, useState } from 'react'
+import { getSession, isSupabaseConfigured, portal } from '../lib/supabase.js'
+
+// Real rows for the main pages. Returns { ready, rows } where rows is null unless a signed-in agency with at
+// least one client of its own is present. The public demo (no accounts / no sign-in) always gets null, so it
+// keeps showing sample data. Row access is enforced by the database (RLS), not here.
+export function useRealData() {
+  const [state, setState] = useState({ ready: !isSupabaseConfigured, rows: null })
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured) return setState({ ready: true, rows: null })
+    try {
+      const s = await getSession()
+      if (!s) return setState({ ready: true, rows: null })
+      const d = await portal.load()
+      if (!d.isAgency) return setState({ ready: true, rows: null })
+      const clients = d.clients.filter((c) => c.owner_id === d.userId)
+      if (!clients.length) return setState({ ready: true, rows: null })
+      const ids = new Set(clients.map((c) => c.id))
+      setState({
+        ready: true,
+        rows: {
+          clients,
+          campaigns: d.campaigns.filter((x) => ids.has(x.client_id)),
+          invoices: d.invoices.filter((x) => ids.has(x.client_id)),
+          approvals: d.approvals.filter((x) => ids.has(x.client_id)),
+        },
+      })
+    } catch { setState({ ready: true, rows: null }) }
+  }, [])
+  useEffect(() => { load() }, [load])
+  return state
+}
