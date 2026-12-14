@@ -214,7 +214,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
   return (
     <div
       className={`dash${drawer ? ' dash--drawer' : ''}${collapsed ? ' dash--min' : ''}${entering && !sub.page ? ' dash--enter' : ''}`}
-      style={{ '--hero-glow': `url(${D('frame-2147265694.svg')})` }}
+      style={{ '--hero-glow': `url(${new URL(D('frame-2147265694.svg'), document.baseURI).href})` }}
     >
       <header className="dash-brand">
         <button className="dash-burger" aria-label="Open menu" aria-expanded={drawer} onClick={() => setDrawer((v) => !v)}>
