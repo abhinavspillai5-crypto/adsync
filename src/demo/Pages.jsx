@@ -202,24 +202,38 @@ function ClientDetail({ id, go }) {
 }
 
 // ---------- Projects ----------
+// "2 of 5 tasks done", counted from the live task list so it follows changes made on the board.
+const taskLabel = (ts) => (ts.length ? `${ts.filter((t) => t.status === 'Done').length} of ${ts.length} task${ts.length === 1 ? '' : 's'} done` : 'No tasks yet')
 function ProjectRow({ p, go }) {
+  const { tasks } = useDemo()
+  const ts = tasks.filter((t) => t.project === p.id)
   return (
     <button className="dp-line dp-line--click" onClick={() => go(`projects/${p.id}`)}>
       <span className="dp-line__main"><b>{p.name}</b><small>{client(p.client).name} · due {p.due}</small></span>
-      <span className="dp-line__bar"><Bar value={p.progress} /><small>{p.progress}%</small></span>
+      <span className="dp-line__bar"><Bar value={p.progress} /><small>{p.progress}% · {taskLabel(ts)}</small></span>
       <Badge>{p.status}</Badge>
     </button>
   )
 }
 const STATUSES = ['All', 'Live', 'In progress', 'In review', 'Planning', 'At risk', 'Completed']
 function Projects({ go, openNew }) {
-  const { projects, can } = useDemo()
+  const { projects, tasks, can } = useDemo()
   const [tab, setTab] = useState('All')
   const { match, control } = useClientFilter()
   const list = projects.filter((p) => (tab === 'All' || p.status === tab) && match(p.client))
+  const activeP = projects.filter((p) => p.status !== 'Completed')
+  const riskP = projects.filter((p) => p.status === 'At risk').length
+  const doneT = tasks.filter((t) => t.status === 'Done').length
+  const donePct = tasks.length ? Math.round((doneT / tasks.length) * 100) : 0
   return (
     <Page title="Projects" sub={`${projects.filter((p) => p.status !== 'Completed').length} active · ${projects.filter((p) => p.status === 'At risk').length} at risk`}
       actions={<>{control}{can('newProject') && <button className="dp-pill dp-pill--light" onClick={openNew}>New Project +</button>}</>}>
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Active projects" value={activeP.length} note={`${projects.length} projects in total`} />
+        <Stat label="At risk" value={riskP} note={`${riskP} of ${activeP.length} active projects`} tone="red" meter={activeP.length ? Math.round((riskP / activeP.length) * 100) : 0} />
+        <Stat label="Tasks done" value={`${doneT} of ${tasks.length}`} note={`${donePct}% of all tasks complete`} tone="green" meter={donePct} />
+        <Stat label="Open tasks" value={tasks.length - doneT} note={`${tasks.filter((t) => t.status !== 'Done' && t.priority === 'High').length} high priority`} meter={100 - donePct} />
+      </div>
       <Tabs label="Project status" value={tab} options={STATUSES} onChange={setTab} />
       <Card>
         {list.map((p) => <ProjectRow key={p.id} p={p} go={go} />)}
@@ -240,7 +254,7 @@ function ProjectDetail({ id, go }) {
       <div className="dp-grid dp-grid--4">
         <Stat label="Progress" value={`${p.progress}%`} note={<Bar value={p.progress} />} />
         <Stat label="Budget" value={inr(p.budget)} note={`${inr(p.spent)} spent`} />
-        <Stat label="Tasks open" value={ts.filter((t) => t.status !== 'Done').length} note={`${ts.length} in total`} />
+        <Stat label="Tasks open" value={ts.filter((t) => t.status !== 'Done').length} note={taskLabel(ts)} meter={ts.length ? Math.round((ts.filter((t) => t.status === 'Done').length / ts.length) * 100) : 0} />
         <Stat label="Lead" value={person(p.lead).name.split(' ')[0]} note={person(p.lead).role} />
       </div>
       <div className="dp-grid dp-grid--2-1">
