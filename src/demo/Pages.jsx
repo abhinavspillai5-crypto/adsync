@@ -1094,7 +1094,7 @@ function RealDeliveryReports({ rows, go }) {
         {stats.map((r) => (
           <div key={r.c.id} className="dp-line">
             <span className="dp-line__main"><b>{r.c.name}</b><small>{r.projects ? `${r.done} of ${r.projects} projects delivered · ${r.tasksDone} of ${r.tasks} tasks done` : 'No projects yet'}</small></span>
-            <span className="dp-line__bar"><small>{r.approvals ? `${r.decided} of ${r.approvals} approvals decided` : 'No approvals'} · {inr(r.paid)} paid{r.unpaid ? ` · ${inr(r.unpaid)} unpaid` : ''}</small></span>
+            <span className="dp-line__sum"><small>{r.approvals ? `${r.decided} of ${r.approvals} approvals decided` : 'No approvals'} · {inr(r.paid)} paid{r.unpaid ? ` · ${inr(r.unpaid)} unpaid` : ''}</small></span>
           </div>
         ))}
         {!stats.length && <Empty>Add a client and a project to see delivery reports.</Empty>}
@@ -1147,8 +1147,44 @@ function Reports(props) {
   if (real.rows && role !== 'client') return modules.ads ? <RealReports rows={real.rows} go={props.go} /> : <RealDeliveryReports rows={real.rows} go={props.go} />
   return <SampleReports {...props} />
 }
+function SampleDeliveryReports({ go }) {
+  const { role, projects, tasks, approvals } = useDemo()
+  const list = CLIENTS.filter((c) => role !== 'client' || c.id === CLIENT_ROLE_CLIENT)
+  const stats = list.map((c) => {
+    const ps = projects.filter((p) => p.client === c.id)
+    const ids = new Set(ps.map((p) => p.id))
+    const ts = tasks.filter((t) => ids.has(t.project))
+    const ap = approvals.filter((x) => x.client === c.id)
+    const inv = ALL_INVOICES.filter((i) => i.client === c.id)
+    const sum = (st) => inv.filter((i) => i.status === st).reduce((n, i) => n + i.amount, 0)
+    return { c, projects: ps.length, done: ps.filter((p) => p.status === 'Completed').length, tasks: ts.length, tasksDone: ts.filter((t) => t.status === 'Done').length, decided: ap.filter((x) => x.decision).length, approvals: ap.length, paid: sum('Paid'), unpaid: sum('Due') + sum('Overdue') }
+  })
+  const tot = (k) => stats.reduce((n, r) => n + r[k], 0)
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0)
+  return (
+    <Page title="Reports" sub="Delivery per client, from projects, tasks, approvals and invoices">
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Projects delivered" value={`${tot('done')} of ${tot('projects')}`} note="Marked Completed" tone="green" meter={pct(tot('done'), tot('projects'))} />
+        <Stat label="Tasks done" value={`${tot('tasksDone')} of ${tot('tasks')}`} note="Across all projects" meter={pct(tot('tasksDone'), tot('tasks'))} />
+        <Stat label="Approvals decided" value={`${tot('decided')} of ${tot('approvals')}`} note="Client and internal sign-offs" meter={pct(tot('decided'), tot('approvals'))} />
+        <Stat label="Collected" value={inr(tot('paid'))} note={`${inr(tot('unpaid'))} still unpaid`} tone="green" />
+      </div>
+      <Card>
+        {stats.map((r) => (
+          <button key={r.c.id} className="dp-line dp-line--click" onClick={() => go(`clients/${r.c.id}`)}>
+            <span className="dp-line__main"><b>{r.c.name}</b><small>{r.projects ? `${r.done} of ${r.projects} projects delivered · ${r.tasksDone} of ${r.tasks} tasks done` : 'No projects yet'}</small></span>
+            <span className="dp-line__sum"><small>{r.approvals ? `${r.decided} of ${r.approvals} approvals decided` : 'No approvals'} · {inr(r.paid)} paid{r.unpaid ? ` · ${inr(r.unpaid)} unpaid` : ''}</small></span>
+          </button>
+        ))}
+        {!stats.length && <Empty>No clients to report on.</Empty>}
+      </Card>
+      <p className="dp-note">Sample figures. Running ads? Switch the Advertising tools on in <button className="dp-inline" onClick={() => go('settings')}>Settings</button> to get campaign reports.</p>
+    </Page>
+  )
+}
 function SampleReports({ go, notify }) {
-  const { role, can } = useDemo()
+  const { role, can, modules } = useDemo()
+  if (!modules.ads) return <SampleDeliveryReports go={go} />
   const REPORTS = ALL_REPORTS.filter((r) => role !== 'client' || r.client === CLIENT_ROLE_CLIENT)
   const sent = REPORTS.filter((r) => r.status === 'Sent').length
   const drafts = REPORTS.filter((r) => r.status === 'Draft').length
