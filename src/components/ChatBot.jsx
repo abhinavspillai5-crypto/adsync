@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDemo } from '../demo/store.jsx'
-import { CAMPAIGNS, CLIENTS, inr, num, person, project, client } from '../demo/data.js'
+import { CAMPAIGNS, CLIENTS, INVOICES, inr, num, person, project, client } from '../demo/data.js'
 
 // Assistant for the public demo. Questions go to /api/chat (a Vercel function that holds the AI
 // key server-side) and are answered from the sample data only. If that function isn't there, or
@@ -31,6 +31,14 @@ function answer(raw, demo) {
       ? { text: `${t.length} task${t.length > 1 ? 's are' : ' is'} due today:`, rows: t.map((x) => [x.title, `${pn(x.project)} · ${x.priority}`]) }
       : { text: 'Nothing is due today. Here is what is next:', rows: open.slice(0, 3).map((x) => [x.title, x.due]) }
   }
+  if (has(q, 'invoice', 'unpaid', 'payment', 'billing', 'owe')) {
+    const od = has(q, 'overdue', 'late')
+    const list = INVOICES.filter((i) => (od ? i.status === 'Overdue' : i.status !== 'Paid'))
+    const total = list.reduce((n, i) => n + i.amount, 0)
+    return list.length
+      ? { text: `${list.length} ${od ? 'overdue' : 'unpaid'} invoice${list.length > 1 ? 's' : ''}, ${inr(total)} in total:`, rows: list.map((i) => [`${i.id} · ${client(i.client)?.name}`, `${inr(i.amount)} · ${i.status} · due ${i.due}`]) }
+      : { text: od ? 'No invoice is overdue.' : 'Every invoice is paid.' }
+  }
   if (has(q, 'overdue', 'late')) return { text: 'There is nothing overdue in the sample data. Closest deadlines:', rows: open.slice(0, 3).map((x) => [x.title, x.due]) }
   if (has(q, 'task', 'todo', 'to do', 'work')) {
     return { text: `${open.length} open tasks, ${open.filter((x) => x.priority === 'High').length} marked high priority:`, rows: open.filter((x) => x.priority === 'High').map((x) => [x.title, `${pn(x.project)} · ${x.due}`]) }
@@ -60,7 +68,7 @@ function answer(raw, demo) {
   if (has(q, 'project', 'status')) return { text: `${demo.projects.length} projects in total:`, rows: demo.projects.slice(0, 4).map((p) => [p.name, `${p.status} · ${p.progress}%`]) }
   if (has(q, 'team', 'who', 'workload')) { const l = person('kabir'); return { text: `The team is ${l ? 'led day to day by ' + l.name : 'small and busy'}. Open Team in the sidebar for workload.` } }
   if (has(q, 'hi', 'hello', 'hey')) return { text: `Hi! Ask me about tasks, approvals, projects, clients or campaigns.` }
-  return { text: 'I only know the sample agency data in this demo. Try asking about tasks, approvals, projects at risk, clients, budgets or campaigns.' }
+  return { text: 'I only know the sample agency data in this demo. Try asking about tasks, approvals, invoices, projects at risk, clients, budgets or campaigns.' }
 }
 
 export default function ChatBot() {
