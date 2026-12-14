@@ -1,4 +1,5 @@
 import BrandArt from '../components/BrandArt.jsx'
+import Poster, { ASSET_POSTER } from '../components/Poster.jsx'
 import { isValidElement, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
@@ -685,7 +686,7 @@ function Assets() {
       <div className="dp-grid dp-grid--3">
         {list.map((a) => (
           <div key={a.id} className="dp-card dp-asset">
-            <span className="dp-asset__art" style={{ background: a.tone }} />
+            <span className="dp-asset__art">{ASSET_POSTER[a.id] ? <Poster {...ASSET_POSTER[a.id]} label={`${a.title} cover`} /> : null}</span>
             <b className="dp-clamp" title={a.title}>{a.title}</b>
             <small>{a.kind} - {a.version} - {a.date}</small>
             <Badge>{a.status}</Badge>

@@ -149,3 +149,11 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 }
 /* KPI progress bar: green / red fills follow the card's tone so the bar reads at a glance. */
 .pg-kpi .pg-track { height: 10px; }
+
+/* ---------- Poster covers (Assets cards, campaign page) ---------- */
+.dp-asset__art { height: auto; aspect-ratio: 16 / 10; overflow: hidden; background: #f0eefb; box-shadow: 0 6px 16px rgba(60, 40, 120, .14); }
+.dp-asset__art .poster, .pg-cover .poster { display: block; width: 100%; height: 100%; }
+.pg-cover { margin-top: 20px; height: 232px; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 28px rgba(60, 40, 120, .16); }
+@media (min-width: 760px) { .poster--card { display: none !important; } }
+@media (max-width: 759px) { .pg-cover { height: auto; aspect-ratio: 16 / 10; border-radius: 18px; } .poster--wide { display: none !important; } }
+.pg-kpi small.pg-kpi__of { top: 142px; font-size: 12px; }
