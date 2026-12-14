@@ -833,7 +833,50 @@ function Analytics({ go }) {
     </Page>
   )
 }
-function Reports({ go, notify }) {
+function RealReports({ rows, go }) {
+  const stats = rows.clients.map((c) => {
+    const cs = rows.campaigns.filter((x) => x.client_id === c.id)
+    const sum = (k) => cs.reduce((n, x) => n + Number(x[k] || 0), 0)
+    const spend = sum('spend'), reach = sum('reach'), clicks = sum('clicks'), conv = sum('conversions')
+    return { c, n: cs.length, spend, reach, clicks, conv, ctr: reach ? (clicks / reach) * 100 : 0, cpa: conv ? spend / conv : 0 }
+  })
+  const withData = stats.filter((r) => r.n)
+  const total = (k) => stats.reduce((n, r) => n + r[k], 0)
+  const csv = () => {
+    const q = (v) => `"${String(v).replace(/"/g, '""')}"`
+    const head = ['Client', 'Campaigns', 'Spend (INR)', 'Reach', 'Clicks', 'Conversions', 'CTR %', 'Cost per conversion (INR)']
+    const body = stats.map((r) => [r.c.name, r.n, r.spend, r.reach, r.clicks, r.conv, r.ctr.toFixed(2), r.cpa ? r.cpa.toFixed(0) : ''])
+    const blob = new Blob([[head, ...body].map((l) => l.map(q).join(',')).join('\n')], { type: 'text/csv' })
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'client-performance.csv'; a.click(); URL.revokeObjectURL(a.href)
+  }
+  return (
+    <Page title="Reports" sub="Performance per client, calculated from your real campaigns">
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Clients covered" value={withData.length} note={`of ${stats.length} clients have campaigns`} meter={stats.length ? Math.round((withData.length / stats.length) * 100) : 0} />
+        <Stat label="Total spend" value={inr(total('spend'))} note={`${num(total('clicks'))} clicks`} />
+        <Stat label="Reach" value={num(total('reach'))} note="Across all campaigns" />
+        <Stat label="Conversions" value={num(total('conv'))} note={total('conv') ? `${inr(Math.round(total('spend') / total('conv')))} per conversion` : 'No conversions yet'} tone="green" />
+      </div>
+      <Card>
+        {stats.map((r) => (
+          <div key={r.c.id} className="dp-line">
+            <span className="dp-line__main"><b>{r.c.name}</b><small>{r.n ? `${r.n} ${r.n === 1 ? 'campaign' : 'campaigns'} · ${inr(r.spend)} spent · ${num(r.reach)} reach` : 'No campaigns yet'}</small></span>
+            <span className="dp-line__bar"><small>{r.n ? `${num(r.clicks)} clicks · ${r.ctr.toFixed(1)}% CTR · ${num(r.conv)} conversions${r.cpa ? ` · ${inr(Math.round(r.cpa))} each` : ''}` : '—'}</small></span>
+          </div>
+        ))}
+        {!stats.length && <Empty>Add a client and campaigns in My data to see reports.</Empty>}
+      </Card>
+      <p className="dp-note">Figures come from the campaigns in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>. <button className="dp-inline" onClick={csv}>Download (CSV)</button></p>
+    </Page>
+  )
+}
+function Reports(props) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.rows && role !== 'client') return <RealReports rows={real.rows} go={props.go} />
+  return <SampleReports {...props} />
+}
+function SampleReports({ go, notify }) {
   const { role, can } = useDemo()
   const REPORTS = ALL_REPORTS.filter((r) => role !== 'client' || r.client === CLIENT_ROLE_CLIENT)
   const sent = REPORTS.filter((r) => r.status === 'Sent').length
