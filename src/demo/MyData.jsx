@@ -11,6 +11,7 @@ const CAMPAIGN_STATUS = ['Live', 'In review', 'Scheduled', 'At risk', 'Completed
 const INVOICE_STATUS = ['Due', 'Overdue', 'Paid']
 const STAGES = ['Client review', 'Internal review']
 const PROJECT_STATUS = ['Planning', 'Active', 'On hold', 'At risk', 'Completed']
+const STRATEGY_STATUS = ['Draft', 'In review', 'Approved']
 const TASK_STATUS = ['To do', 'In progress', 'In review', 'Done']
 
 const f = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...extra })
@@ -49,6 +50,15 @@ const SECTIONS = {
       f('assignee', 'Assigned to', 'text', { max: 80 }), f('due_on', 'Due', 'date'),
     ],
   },
+  Strategy: {
+    table: 'portal_strategies', noun: 'strategy', needsClient: true,
+    fields: [
+      f('title', 'Strategy name', 'text', { required: true, max: 160 }), f('pillar', 'Pillar', 'text', { max: 80, hint: 'e.g. Creator proof' }),
+      f('goal', 'Goal', 'text', { max: 300, hint: 'e.g. Grow repeat buyers to 30%' }),
+      f('status', 'Status', 'select', { options: STRATEGY_STATUS, init: 'Draft' }),
+      f('progress', 'Progress to goal (%)', 'number', { pct: true }), f('review_on', 'Review date', 'date'),
+    ],
+  },
   Approvals: {
     table: 'portal_approvals', noun: 'approval', needsClient: true,
     fields: [
@@ -58,7 +68,7 @@ const SECTIONS = {
     ],
   },
 }
-const KEY = { Clients: 'clients', Campaigns: 'campaigns', Invoices: 'invoices', Projects: 'projects', Tasks: 'tasks', Approvals: 'approvals' }
+const KEY = { Clients: 'clients', Campaigns: 'campaigns', Invoices: 'invoices', Projects: 'projects', Tasks: 'tasks', Strategy: 'strategies', Approvals: 'approvals' }
 
 const initial = (sec) => Object.fromEntries(sec.fields.map((x) => [x.key, x.init ?? '']))
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`
@@ -81,7 +91,8 @@ function toRow(sec, values, parentId) {
     if (x.type === 'number') {
       const n = v === '' ? 0 : Number(v)
       if (!Number.isFinite(n) || n < 0) return { error: `${x.label} must be a number, 0 or more.` }
-      row[x.key] = n
+      if (x.pct && (n > 100 || !Number.isInteger(n))) return { error: `${x.label} must be a whole number from 0 to 100.` }
+      row[x.key] = x.pct && v === '' ? null : n
     } else if (x.type === 'date') row[x.key] = v || null
     else row[x.key] = v
   }
@@ -177,7 +188,7 @@ export default function MyData() {
     try {
       await portal.remove(sec.table, id)
       setData((d) => (tab === 'Clients'
-        ? { ...d, clients: d.clients.filter((x) => x.id !== id), projects: d.projects.filter((x) => x.client_id !== id), tasks: d.tasks.filter((x) => myProjects.find((p) => p.id === x.project_id)?.client_id !== id), campaigns: d.campaigns.filter((x) => x.client_id !== id), approvals: d.approvals.filter((x) => x.client_id !== id), invoices: d.invoices.filter((x) => x.client_id !== id) }
+        ? { ...d, clients: d.clients.filter((x) => x.id !== id), strategies: d.strategies.filter((x) => x.client_id !== id), projects: d.projects.filter((x) => x.client_id !== id), tasks: d.tasks.filter((x) => myProjects.find((p) => p.id === x.project_id)?.client_id !== id), campaigns: d.campaigns.filter((x) => x.client_id !== id), approvals: d.approvals.filter((x) => x.client_id !== id), invoices: d.invoices.filter((x) => x.client_id !== id) }
         : tab === 'Projects'
           ? { ...d, projects: d.projects.filter((x) => x.id !== id), tasks: d.tasks.filter((x) => x.project_id !== id) }
           : { ...d, [KEY[tab]]: d[KEY[tab]].filter((x) => x.id !== id) }))
@@ -200,7 +211,7 @@ export default function MyData() {
   }[phase]
 
   return (
-    <Page title="My data" sub="Real clients, campaigns, invoices, projects, tasks and approvals, saved to your account. Other pages still show sample data.">
+    <Page title="My data" sub="Real clients, campaigns, invoices, projects, tasks, strategies and approvals, saved to your account. Other pages still show sample data.">
       {phase === 'loading' && <Card><p className="dp-muted">Loading your data…</p></Card>}
       {gate && (
         <Card title={gate[0]}>
@@ -227,6 +238,7 @@ export default function MyData() {
               ))}
               {tab === 'Projects' && rows.map((p) => <Row key={p.id} name={p.name} line={`${name(p.client_id)} · ${inr(p.budget_inr)} budget${p.due_on ? ` · due ${p.due_on}` : ''}`} extra={<Badge>{p.status}</Badge>} onDelete={() => del(p.id)} />)}
               {tab === 'Tasks' && rows.map((t) => <Row key={t.id} name={t.title} line={`${pName(t.project_id)}${t.assignee ? ` · ${t.assignee}` : ''}${t.due_on ? ` · due ${t.due_on}` : ''}`} extra={<Badge>{t.status}</Badge>} onDelete={() => del(t.id)} />)}
+              {tab === 'Strategy' && rows.map((x) => <Row key={x.id} name={x.title} line={`${name(x.client_id)}${x.pillar ? ` · ${x.pillar}` : ''}${x.progress != null ? ` · ${x.progress}% to goal` : ''}`} extra={<Badge>{x.status}</Badge>} onDelete={() => del(x.id)} />)}
               {tab === 'Approvals' && rows.map((a) => <Row key={a.id} name={a.title} line={`${name(a.client_id)} · ${a.kind || 'No type'} · ${a.version}`} extra={<Badge>{a.decision || a.stage}</Badge>} onDelete={() => del(a.id)} />)}
             </Card>
             <Card title={`Add ${sec.noun}`}>

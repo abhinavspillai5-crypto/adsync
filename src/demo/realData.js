@@ -28,6 +28,7 @@ export function useRealData() {
           approvals: d.approvals.filter((x) => ids.has(x.client_id)),
           projects,
           tasks: pt.tasks.filter((x) => pids.has(x.project_id)),
+          strategies: pt.strategies.filter((x) => ids.has(x.client_id)),
         },
       })
     } catch { setState({ ready: true, rows: null }) }

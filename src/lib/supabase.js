@@ -200,11 +200,12 @@ export const portal = {
   // Projects and tasks live in supabase/projects.sql; if that hasn't been run yet this just returns empty lists.
   async loadProjects() {
     const sb = await client()
-    const [pr, tk] = await Promise.all([
+    const [pr, tk, st] = await Promise.all([
       sb.from('portal_projects').select('*').order('created_at'),
       sb.from('portal_tasks').select('*').order('created_at'),
+      sb.from('portal_strategies').select('*').order('created_at'),
     ])
-    return { projects: pr.error ? [] : pr.data, tasks: tk.error ? [] : tk.data }
+    return { projects: pr.error ? [] : pr.data, tasks: tk.error ? [] : tk.data, strategies: st.error ? [] : st.data }
   },
   async add(table, row) {
     const { data, error } = await (await client()).from(table).insert(row).select().single()

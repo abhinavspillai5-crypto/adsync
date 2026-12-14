@@ -854,7 +854,48 @@ function Publishing() {
 }
 
 // ---------- Strategy ----------
-function Strategy({ go }) {
+function RealStrategy({ rows, go }) {
+  const all = rows.strategies
+  const count = (st) => all.filter((s) => s.status === st).length
+  const pct = (k) => (all.length ? Math.round((k / all.length) * 100) : 0)
+  const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
+  return (
+    <Page title="Strategy" sub="Positioning and goals for each client · your real data">
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Strategies" value={all.length} note={`Across ${new Set(all.map((s) => s.client_id)).size === 1 ? "1 client" : `${new Set(all.map((s) => s.client_id)).size} clients`}`} />
+        <Stat label="Approved" value={count('Approved')} note={`${count('Approved')} of ${all.length} signed off`} tone="green" meter={pct(count('Approved'))} />
+        <Stat label="In review" value={count('In review')} note="With the client for feedback" meter={pct(count('In review'))} />
+        <Stat label="Drafts" value={count('Draft')} note="Still being written" meter={pct(count('Draft'))} />
+      </div>
+      <div className="dp-grid dp-grid--3">
+        {all.map((s) => {
+          const live = rows.campaigns.filter((x) => x.client_id === s.client_id)
+          const channels = [...new Set(live.map((x) => x.channel).filter(Boolean))]
+          return (
+            <div key={s.id} className="dp-card dp-strat">
+              <span className="dp-card__head"><h2>{s.title}</h2><Badge>{s.status}</Badge></span>
+              <span className="dp-muted">{name(s.client_id)}{s.pillar ? ` · ${s.pillar}` : ''}</span>
+              {s.goal && <span className="dp-big">{s.goal}</span>}
+              {s.progress != null
+                ? <span className="dp-strat__prog"><small>Progress to goal</small><Bar value={s.progress} /><b>{s.progress}%</b></span>
+                : s.review_on && <span className="dp-strat__prog"><small>Review {s.review_on}</small></span>}
+              <span className="dp-strat__foot"><small>{live.length ? `${live.length} campaign${live.length === 1 ? '' : 's'}${channels.length ? ` · ${channels.join(', ')}` : ''}` : 'No campaigns yet'}</small></span>
+            </div>
+          )
+        })}
+        {!all.length && <Empty>No strategies yet. Add one in My data.</Empty>}
+      </div>
+      <p className="dp-note">Add or remove strategies in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+    </Page>
+  )
+}
+function Strategy(props) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.rows && role !== 'client') return <RealStrategy rows={real.rows} go={props.go} />
+  return <SampleStrategy {...props} />
+}
+function SampleStrategy({ go }) {
   const n = STRATEGY.length
   const count = (st) => STRATEGY.filter((s) => s.status === st).length
   const pct = (k) => Math.round((k / n) * 100)

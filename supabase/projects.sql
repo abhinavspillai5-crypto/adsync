@@ -57,3 +57,24 @@ drop policy if exists "tasks: agency" on public.portal_tasks;
 create policy "tasks: agency" on public.portal_tasks for all to authenticated
   using (project_id in (select public.portal_owned_project_ids()))
   with check (project_id in (select public.portal_owned_project_ids()));
+
+-- ---- Strategy (agency-only: positioning and goals per client; clients never see these rows) ----
+create table if not exists public.portal_strategies (
+  id         uuid primary key default gen_random_uuid(),
+  client_id  uuid not null references public.portal_clients (id) on delete cascade,
+  title      text not null check (char_length(title) between 1 and 160),
+  pillar     text not null default '' check (char_length(pillar) <= 80),
+  goal       text not null default '' check (char_length(goal) <= 300),
+  status     text not null default 'Draft' check (status in ('Draft', 'In review', 'Approved')),
+  progress   integer check (progress between 0 and 100),
+  review_on  date,
+  created_at timestamptz not null default now()
+);
+create index if not exists portal_strategies_client_idx on public.portal_strategies (client_id);
+alter table public.portal_strategies enable row level security;
+revoke all on public.portal_strategies from anon, public;
+grant select, insert, update, delete on public.portal_strategies to authenticated;
+drop policy if exists "strategies: agency" on public.portal_strategies;
+create policy "strategies: agency" on public.portal_strategies for all to authenticated
+  using (client_id in (select public.portal_owned_client_ids()))
+  with check (client_id in (select public.portal_owned_client_ids()));
