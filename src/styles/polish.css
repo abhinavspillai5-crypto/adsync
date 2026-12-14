@@ -254,8 +254,9 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .btn--primary:active { transform: translateY(0) scale(.98); }
 
 /* Left-hand intro keeps its original position; only the text spacing is evened out */
-.card__body .intro h1 { letter-spacing: -.005em; word-spacing: 0; line-height: 1.18; }
-.card__body .intro p { letter-spacing: 0; word-spacing: 0; line-height: 1.5; }
+.card__body .intro { gap: 10px; }
+.card__body .intro h1 { letter-spacing: 0; word-spacing: .02em; line-height: 1.2; }
+.card__body .intro p { letter-spacing: .01em; word-spacing: .02em; line-height: 1.45; }
 
 /* ---- New task panel ---- */
 .nt-form { display: grid; gap: 12px; padding: 16px; margin-bottom: 14px; border-radius: 18px; background: #fff; border: 1px solid #e5e3fb; }
