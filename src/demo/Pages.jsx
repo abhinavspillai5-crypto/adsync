@@ -576,19 +576,42 @@ function Member({ id, go }) {
 // ---------- Calendar (Month / Week / Day) lives in ./Calendar.jsx ----------
 const CalendarPage = ({ focus, go, notify }) => <Calendar view={focus} go={go} notify={notify} />
 
+// The visual each scheduled post uses (an asset or campaign cover), and a simple glyph for its channel.
+const POST_ART = {
+  q1: ['as1', ASSET_POSTER.as1], q2: ['as4', ASSET_POSTER.as4], q3: ['as6', ASSET_POSTER.as6],
+  q4: ['c-northwind', CAMPAIGN_POSTER['c-northwind']], q5: ['c-monsoon-yt', CAMPAIGN_POSTER['c-monsoon-yt']],
+}
+function ChannelGlyph({ channel }) {
+  const c = channel.toLowerCase()
+  const kind = c.includes('youtube') ? 'yt' : c.includes('facebook') ? 'fb' : 'ig'
+  return (
+    <span className={`dp-chan dp-chan--${kind}`} title={channel} aria-hidden="true">
+      {kind === 'ig' && <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#fff" strokeWidth="2"><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1" fill="#fff" stroke="none" /></svg>}
+      {kind === 'fb' && <svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21z" /></svg>}
+      {kind === 'yt' && <svg viewBox="0 0 24 24" width="14" height="14" fill="#fff"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z" /></svg>}
+    </span>
+  )
+}
 function Publishing() {
   const { match, control } = useClientFilter()
   const list = PUBLISHING.filter((q) => match(q.client))
   return (
     <Page title="Publishing" sub="Scheduled posts across channels" actions={control}>
       <Card>
-        {list.map((q) => (
-          <div key={q.id} className="dp-line">
-            <span className="dp-line__main"><b>{q.title}</b><small>{client(q.client).name} · {q.channel}</small></span>
-            <span className="dp-muted">{q.when}</span>
-            <Badge>{q.status}</Badge>
-          </div>
-        ))}
+        {list.map((q) => {
+          const [artId, poster] = POST_ART[q.id] || []
+          return (
+            <div key={q.id} className="dp-line">
+              <span className="dp-post">
+                <span className="dp-post__thumb">{poster ? <CoverThumb id={artId} poster={poster} label={`${q.title} preview`} /> : <BrandArt brand={q.client} />}</span>
+                <ChannelGlyph channel={q.channel} />
+              </span>
+              <span className="dp-line__main"><b>{q.title}</b><small>{client(q.client).name} · {q.channel}</small></span>
+              <span className="dp-muted">{q.when}</span>
+              <Badge>{q.status}</Badge>
+            </div>
+          )
+        })}
         {!list.length && <Empty>Nothing scheduled for this client.</Empty>}
         <p className="dp-note">Publishing to real social accounts is turned off in the demo.</p>
       </Card>
