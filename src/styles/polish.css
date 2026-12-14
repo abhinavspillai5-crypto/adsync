@@ -243,3 +243,18 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .md-confirm { display: inline-flex; gap: 8px; align-items: center; }
 .md-danger { background: #b42318 !important; color: #fff !important; border-color: #b42318 !important; }
 .md-status { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid #d0d5dd; background: #fff; }
+
+/* ---- Onboarding polish ---- */
+/* Continue / primary buttons fill with the brand gradient when touched, hovered or focused */
+.btn--primary:hover, .btn--primary:active, .btn--primary:focus-visible {
+  border-color: transparent; color: #0d0d1f; font-weight: 600;
+  background: linear-gradient(120deg, #8fb0ff 0%, #f6b4ff 55%, #ffb067 100%) padding-box, linear-gradient(120deg, #8fb0ff, #f6b4ff, #ffb067) border-box;
+  box-shadow: 0 6px 18px rgba(150, 120, 255, .28);
+}
+.btn--primary:active { transform: translateY(0) scale(.98); }
+
+/* Left-hand intro: heading and line sit together, closer to the progress bar, with even spacing */
+.card__body .intro { align-self: start; margin-top: clamp(40px, 11vh, 104px); padding: 0; gap: 12px; }
+.card__body .intro h1 { line-height: 1.18; letter-spacing: -.01em; word-spacing: normal; text-wrap: balance; }
+.card__body .intro p { line-height: 1.5; word-spacing: normal; margin: 0 auto; }
+@media (max-width: 760px) { .card__body .intro { margin-top: 8px; padding: 8px 0 4px; gap: 8px; } }
