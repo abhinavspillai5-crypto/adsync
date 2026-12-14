@@ -1211,7 +1211,14 @@ function SampleReports({ go, notify }) {
 }
 function ReportDetail({ id, go, notify }) {
   const [send, setSend] = useState(null)
-  const { role, can } = useDemo()
+  const { role, can, modules } = useDemo()
+  if (!modules.ads) {
+    return (
+      <Page title="Campaign reports are switched off" sub="Advertising tools are turned off for this workspace." back={{ label: 'Reports', go: () => go('reports') }}>
+        <Card><Empty>Campaign reports need the Advertising tools. The owner can switch them on in Settings.</Empty></Card>
+      </Page>
+    )
+  }
   const r = byId(ALL_REPORTS, id)
   if (!r || (role === 'client' && r.client !== CLIENT_ROLE_CLIENT)) return <NotFound go={go} />
   const cs = CAMPAIGNS.filter((c) => c.client === r.client)
