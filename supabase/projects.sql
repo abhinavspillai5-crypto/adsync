@@ -1,0 +1,59 @@
+-- ADSYNC: projects and tasks for the agency's own clients. Run after portal.sql (it uses its helper functions).
+-- Safe to re-run. RLS is on for both tables; anon has no access; no service key is involved.
+--   portal_projects: the agency has full access to projects of its own clients; a client member can read their own.
+--   portal_tasks:    internal to the agency (clients never see tasks).
+
+create table if not exists public.portal_projects (
+  id          uuid primary key default gen_random_uuid(),
+  client_id   uuid not null references public.portal_clients (id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 160),
+  status      text not null default 'Planning' check (status in ('Planning', 'Active', 'On hold', 'At risk', 'Completed')),
+  starts_on   date,
+  due_on      date,
+  budget_inr  numeric(14, 2) not null default 0 check (budget_inr >= 0),
+  note        text not null default '' check (char_length(note) <= 500),
+  created_at  timestamptz not null default now()
+);
+create index if not exists portal_projects_client_idx on public.portal_projects (client_id);
+
+create table if not exists public.portal_tasks (
+  id          uuid primary key default gen_random_uuid(),
+  project_id  uuid not null references public.portal_projects (id) on delete cascade,
+  title       text not null check (char_length(title) between 1 and 160),
+  status      text not null default 'To do' check (status in ('To do', 'In progress', 'In review', 'Done')),
+  assignee    text not null default '' check (char_length(assignee) <= 80),
+  due_on      date,
+  created_at  timestamptz not null default now()
+);
+create index if not exists portal_tasks_project_idx on public.portal_tasks (project_id);
+
+create or replace function public.portal_owned_project_ids()
+returns setof uuid language sql stable security definer set search_path = '' as $$
+  select p.id from public.portal_projects p
+  where p.client_id in (select c.id from public.portal_clients c where c.owner_id = (select auth.uid()))
+$$;
+revoke execute on function public.portal_owned_project_ids() from public, anon;
+grant execute on function public.portal_owned_project_ids() to authenticated;
+
+alter table public.portal_projects enable row level security;
+alter table public.portal_tasks    enable row level security;
+revoke all on public.portal_projects, public.portal_tasks from anon, public;
+grant select, insert, update, delete on public.portal_projects, public.portal_tasks to authenticated;
+
+drop policy if exists "projects: read"          on public.portal_projects;
+drop policy if exists "projects: agency add"    on public.portal_projects;
+drop policy if exists "projects: agency change" on public.portal_projects;
+drop policy if exists "projects: agency remove" on public.portal_projects;
+create policy "projects: read" on public.portal_projects for select to authenticated
+  using (client_id in (select public.portal_member_client_ids()) or client_id in (select public.portal_owned_client_ids()));
+create policy "projects: agency add" on public.portal_projects for insert to authenticated
+  with check (client_id in (select public.portal_owned_client_ids()));
+create policy "projects: agency change" on public.portal_projects for update to authenticated
+  using (client_id in (select public.portal_owned_client_ids())) with check (client_id in (select public.portal_owned_client_ids()));
+create policy "projects: agency remove" on public.portal_projects for delete to authenticated
+  using (client_id in (select public.portal_owned_client_ids()));
+
+drop policy if exists "tasks: agency" on public.portal_tasks;
+create policy "tasks: agency" on public.portal_tasks for all to authenticated
+  using (project_id in (select public.portal_owned_project_ids()))
+  with check (project_id in (select public.portal_owned_project_ids()));
