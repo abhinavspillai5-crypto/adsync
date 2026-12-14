@@ -317,7 +317,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
         {ADMIN.some(menuOk) && <h2 className="dash-heading dash-heading--admin">Administration</h2>}
         <nav className="dash-nav dash-nav--admin">
           {ADMIN.filter(menuOk).map(([label, icon]) => (
-            <button key={label} className={`dash-nav__item${active === label ? ' is-active' : ''}`} aria-current={active === label ? 'page' : undefined} data-tip={collapsed ? label : undefined} data-tip-side="right" onClick={() => go(slug(label))}>
+            <button key={label} className={`dash-nav__item${active === label ? ' is-active dash-nav__item--main' : ''}`} aria-current={active === label ? 'page' : undefined} data-tip={collapsed ? label : undefined} data-tip-side="right" onClick={() => go(slug(label))}>
               <NavIcon name={icon} />
               <span>{label}</span>
             </button>

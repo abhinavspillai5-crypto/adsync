@@ -262,3 +262,6 @@
   @keyframes dz-up { from { opacity: 0; translate: 0 16px; } }
   @keyframes dz-fade { from { opacity: 0; } }
 }
+/* Administration items (Team, Invoices, Settings) use the same active pill as the main menu. */
+.dash-nav--admin .dash-nav__item--main { width: 251px; height: 40px; border-radius: 18px; font-size: 18px; font-weight: 700; }
+.dash-nav--admin .dash-nav__item--main .ni { width: 20px; height: 20px; }
