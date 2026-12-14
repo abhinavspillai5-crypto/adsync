@@ -4,6 +4,7 @@ import CoverArt, { CoverThumb } from '../components/CoverArt.jsx'
 import AssetPreview from './AssetPreview.jsx'
 import MyData from './MyData.jsx'
 import { useRealData } from './realData.js'
+import { friendly, portal } from '../lib/supabase.js'
 import { isValidElement, useCallback, useRef, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
@@ -451,7 +452,50 @@ function Tasks({ go, focus }) {
 // ---------- Approvals ----------
 // The asset each approval is about, so the list can show what is being reviewed.
 const APPROVAL_ASSET = { a1: 'as1', a2: 'as2', a3: 'as3', a4: 'as4', a5: 'as5' }
+function RealApprovals({ real, go }) {
+  const { rows, replace } = real
+  const [tab, setTab] = useState('Waiting')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState('')
+  const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
+  const list = rows.approvals.filter((a) => (tab === 'Waiting' ? !a.decision : !!a.decision))
+  const decide = async (a, decision) => {
+    setBusy(a.id); setMsg('')
+    try { replace('approvals', await portal.change('portal_approvals', a.id, { decision })) } catch (e) { setMsg(friendly(e)) } finally { setBusy('') }
+  }
+  return (
+    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · your real data`}>
+      <Tabs label="Approval state" value={tab} options={['Waiting', 'Decided']} onChange={setTab} />
+      {msg && <p className="md-err" role="alert">{msg}</p>}
+      <div className="dp-grid dp-grid--2">
+        {list.map((a) => (
+          <div key={a.id} className="dp-card">
+            <div className="dp-card__head"><h2>{a.title}</h2><Badge>{a.decision || a.stage}</Badge></div>
+            <p className="dp-muted">{[a.kind, a.version, name(a.client_id), a.requested_on && `requested ${a.requested_on}`].filter(Boolean).join(' · ')}</p>
+            {a.note && <p>{a.note}</p>}
+            <div className="dp-actions">
+              {a.decision
+                ? <button className="dp-pill dp-pill--light" disabled={busy === a.id} onClick={() => decide(a, null)}>Undo</button>
+                : <>
+                    <button className="dp-pill" disabled={busy === a.id} onClick={() => decide(a, 'Approved')}>Approve</button>
+                    <button className="dp-pill dp-pill--light" disabled={busy === a.id} onClick={() => decide(a, 'Changes requested')}>Request changes</button>
+                  </>}
+            </div>
+          </div>
+        ))}
+        {!list.length && <Empty>{tab === 'Waiting' ? 'All caught up. Nothing waiting for approval.' : 'No decisions yet.'}</Empty>}
+      </div>
+      <p className="dp-note">Add or remove approvals in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+    </Page>
+  )
+}
 function Approvals({ go }) {
+  const real = useRealData()
+  const { role: r0 } = useDemo()
+  if (real.rows && r0 !== 'client') return <RealApprovals real={real} go={go} />
+  return <SampleApprovals go={go} />
+}
+function SampleApprovals({ go }) {
   const { approvals: all, decide, can, role } = useDemo()
   const approvals = role === 'client' ? all.filter((a) => a.client === CLIENT_ROLE_CLIENT) : all
   const canDecide = can('decide')

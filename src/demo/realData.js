@@ -28,5 +28,7 @@ export function useRealData() {
     } catch { setState({ ready: true, rows: null }) }
   }, [])
   useEffect(() => { load() }, [load])
-  return state
+  // Swap one saved row into the local copy after a successful write.
+  const replace = useCallback((key, row) => setState((st) => (st.rows ? { ...st, rows: { ...st.rows, [key]: st.rows[key].map((x) => (x.id === row.id ? row : x)) } } : st)), [])
+  return { ...state, replace }
 }
