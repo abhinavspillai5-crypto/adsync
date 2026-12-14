@@ -4,7 +4,7 @@ import DashboardContent from './dashboard/Content.jsx'
 import ChatBot from '../components/ChatBot.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
-import { AD_PAGES, AD_SERVICES, ROLES, ROLE_KEYS, canPage as canPageRole, firstPage } from '../demo/roles.js'
+import { AD_PAGES, AD_SERVICES, ROLES, ROLE_KEYS, canPage as canPageRole, firstPage, roleFromJob } from '../demo/roles.js'
 import { useRealData, viewMode, setViewMode } from '../demo/realData.js'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { CAMPAIGNS, HOME_CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
@@ -64,7 +64,7 @@ const FILTERS = {
 
 export default function Dashboard(props) {
   return (
-    <DemoProvider>
+    <DemoProvider initialRole={roleFromJob(props.jobRole)}>
       <DashboardShell {...props} />
     </DemoProvider>
   )
@@ -76,6 +76,9 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
   // Advertising pages are shown only if the agency runs advertising. Seeded once from the services picked in onboarding
   // (no services chosen, e.g. someone who skipped onboarding, keeps everything on); the owner can change it in Settings.
   useEffect(() => { if (services?.length) demo.seedAds(services.some((s) => AD_SERVICES.includes(s))) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // A signed-in agency with real data is the owner of that data, whatever job role they picked.
+  const isReal = !!real.rows
+  useEffect(() => { if (isReal) demo.setRole('owner') }, [isReal]) // eslint-disable-line react-hooks/exhaustive-deps
   const canPage = (r, page) => canPageRole(r, page) && (demo.modules.ads || !AD_PAGES.includes(page || 'dashboard'))
   const [sub, setSub] = useState(readSub)
   const [drawer, setDrawer] = useState(false)

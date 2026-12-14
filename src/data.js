@@ -8,7 +8,7 @@ export const STEPS = [
   { id: 'review', label: 'Review & Launch' },
 ]
 
-export const JOB_ROLES = ['Agency Owner', 'Agency Operations Manager', 'Project Manager', 'Account Manager', 'Other']
+export const JOB_ROLES = ['Agency Owner', 'Agency Operations Manager', 'Project Manager', 'Account Manager', 'Designer', 'Client', 'Other']
 export const AGENCY_SIZES = ['Just me', '2–5 members', '6–15 members', '16–30 members', '30+ members', '100+ members']
 export const SERVICES = [
   'Social Media Advertising', 'Performance Marketing', 'Brand Strategy', 'Creative Design',

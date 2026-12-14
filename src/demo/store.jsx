@@ -29,8 +29,8 @@ const fresh = () => ({
   filters: { range: 'Last 30 days', client: 'All clients', project: 'All projects' },
 })
 
-export function DemoProvider({ children }) {
-  const [state, setState] = useState(fresh)
+export function DemoProvider({ children, initialRole }) {
+  const [state, setState] = useState(() => ({ ...fresh(), ...(ROLES[initialRole] ? { role: initialRole } : {}) }))
   const patch = useCallback((fn) => setState((s) => ({ ...s, ...fn(s) })), [])
 
   const api = useMemo(() => ({
@@ -86,7 +86,7 @@ export function DemoProvider({ children }) {
     can: (action) => canDo(state.role, action),
     canPage: (page) => canPage(state.role, page),
     setFilter: (key, value) => patch((s) => ({ filters: { ...s.filters, [key]: value } })),
-    reset: () => setState(fresh()),
+    reset: () => setState({ ...fresh(), ...(ROLES[initialRole] ? { role: initialRole } : {}) }),
   }), [state, patch])
 
   return <DemoCtx.Provider value={api}>{children}</DemoCtx.Provider>

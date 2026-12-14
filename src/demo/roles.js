@@ -8,6 +8,17 @@ export const ROLES = {
   client: { label: 'Client', person: null, blurb: 'Read-only: approvals, reports and invoices for their own brand.' },
 }
 export const ROLE_KEYS = Object.keys(ROLES)
+// The job role picked in onboarding decides which view the demo dashboard starts in. "Other" starts as Designer, the
+// most limited internal view. The "View as" switch in the sidebar can still change it (it is a demo switch, not a login).
+export const roleFromJob = (job) => ({
+  'Agency Owner': 'owner',
+  'Agency Operations Manager': 'manager',
+  'Project Manager': 'manager',
+  'Account Manager': 'manager',
+  Designer: 'designer',
+  Client: 'client',
+  Other: 'designer',
+}[job] || 'owner')
 export const CLIENT_ROLE_CLIENT = 'monsoon' // the brand the demo "Client" role belongs to
 
 const ALL = ['dashboard', 'clients', 'projects', 'strategy', 'tasks', 'content-calendar', 'approvals', 'publishing', 'advertising', 'analytics', 'reports', 'assets', 'team', 'invoices', 'settings', 'my-data']
