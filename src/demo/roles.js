@@ -10,10 +10,10 @@ export const ROLES = {
 export const ROLE_KEYS = Object.keys(ROLES)
 export const CLIENT_ROLE_CLIENT = 'monsoon' // the brand the demo "Client" role belongs to
 
-const ALL = ['dashboard', 'clients', 'projects', 'strategy', 'tasks', 'content-calendar', 'approvals', 'publishing', 'advertising', 'analytics', 'reports', 'assets', 'team', 'invoices', 'settings']
+const ALL = ['dashboard', 'clients', 'projects', 'strategy', 'tasks', 'content-calendar', 'approvals', 'publishing', 'advertising', 'analytics', 'reports', 'assets', 'team', 'invoices', 'settings', 'my-data']
 export const PAGE_ACCESS = {
   owner: ALL,
-  manager: ALL.filter((p) => p !== 'settings'),
+  manager: ALL.filter((p) => p !== 'settings' && p !== 'my-data'),
   designer: ['projects', 'tasks', 'content-calendar', 'approvals', 'publishing', 'assets', 'team'],
   client: ['approvals', 'reports', 'invoices'],
 }

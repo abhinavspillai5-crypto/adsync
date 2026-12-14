@@ -34,6 +34,7 @@ const ADMIN = [
   ['Team', 'nav-team'],
   ['Invoices', 'nav-invoices'],
   ['Settings', 'nav-settings'],
+  ['My data', 'nav-database'],
 ]
 const slug = (label) => (label === 'Dashboard' ? '' : label.toLowerCase().replace(/\s+/g, '-'))
 

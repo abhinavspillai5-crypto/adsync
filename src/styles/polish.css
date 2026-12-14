@@ -231,3 +231,15 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .dp-insight b { font-weight: 700; color: #14141f; }
 .dp-insight__tag { flex: none; font: 700 11px/1 var(--font); letter-spacing: .04em; text-transform: uppercase; color: #fff; padding: 6px 10px; border-radius: 999px; background: linear-gradient(135deg, #ff8a7a, #8b6bff); }
 @media (max-width: 560px) { .dp-insight { flex-direction: column; align-items: flex-start; gap: 8px; } }
+
+/* ---- My data (real entry) ---- */
+.md-form { display: grid; gap: 12px; }
+.md-form__foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.md-err { color: #b42318; font-size: 13px; }
+.md-msg { margin: 8px 0; font-size: 13px; color: #1a6b3c; }
+.md-row { display: flex; align-items: center; gap: 10px; }
+.md-row .dp-line__main { flex: 1; min-width: 0; display: grid; }
+.md-row small { color: #6b7280; }
+.md-confirm { display: inline-flex; gap: 8px; align-items: center; }
+.md-danger { background: #b42318 !important; color: #fff !important; border-color: #b42318 !important; }
+.md-status { font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 8px; border: 1px solid #d0d5dd; background: #fff; }

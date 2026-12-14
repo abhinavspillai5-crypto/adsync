@@ -5,6 +5,12 @@
 // s = body shape (fills when selected), l = inner detail (becomes a cut-out), t = detail that
 // sits outside the body (keeps the icon colour).
 const ICONS = {
+  'nav-database': (
+    <>
+      <ellipse className="s" cx="12" cy="6" rx="8" ry="3" /><path className="s" d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6c0 1.7-3.6 3-8 3S4 7.7 4 6z" />
+      <path className="l" d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3" />
+    </>
+  ),
   'nav-layout-dashboard': (
     <>
       <rect className="s" x="3" y="3" width="7.5" height="9.5" rx="2" /><rect className="s" x="13.5" y="3" width="7.5" height="5.5" rx="2" />

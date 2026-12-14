@@ -2,6 +2,7 @@ import BrandArt from '../components/BrandArt.jsx'
 import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
 import CoverArt, { CoverThumb } from '../components/CoverArt.jsx'
 import AssetPreview from './AssetPreview.jsx'
+import MyData from './MyData.jsx'
 import { isValidElement, useCallback, useRef, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
@@ -28,7 +29,7 @@ const face = (id) => {
 }
 
 // ---------- building blocks ----------
-function Page({ title, sub, actions, children, back }) {
+export function Page({ title, sub, actions, children, back }) {
   return (
     <section className="dp" aria-labelledby="step-title">
       {back && <button className="dp-back" onClick={back.go}>← {back.label}</button>}
@@ -43,7 +44,7 @@ function Page({ title, sub, actions, children, back }) {
     </section>
   )
 }
-const Card = ({ title, link, children, className = '' }) => (
+export const Card = ({ title, link, children, className = '' }) => (
   <div className={`dp-card ${className}`}>
     {(title || link) && (
       <div className="dp-card__head">
@@ -98,7 +99,7 @@ const Stat = ({ label, value, note, tone, meter }) => {
     </Metric>
   )
 }
-function Tabs({ value, options, onChange, label }) {
+export function Tabs({ value, options, onChange, label }) {
   return (
     <div className="dp-tabs" role="tablist" aria-label={label}>
       {options.map((o) => (
@@ -117,7 +118,7 @@ function Select({ value, options, onChange, label }) {
     </label>
   )
 }
-const Empty = ({ children }) => <p className="dp-empty">{children}</p>
+export const Empty = ({ children }) => <p className="dp-empty">{children}</p>
 const Locked = ({ children = 'Disabled in the public demo' }) => <span className="dp-locked">🔒 {children}</span>
 
 // Filters shared with the dashboard's hero pills
@@ -907,7 +908,7 @@ const CampaignDetail = ({ id, go, notify }) => <CampaignDetailPage id={id} go={g
 const PAGES = {
   clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
   'content-calendar': [CalendarPage], approvals: [Approvals, ApprovalDetail], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
-  analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings],
+  analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings], 'my-data': [MyData],
 }
 export const hasPage = (page) => !!PAGES[page]
 

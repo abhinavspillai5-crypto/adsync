@@ -195,6 +195,22 @@ export const portal = {
     const { error } = await (await client()).from('portal_invites').delete().eq('id', id)
     if (error) throw error
   },
+  // ---- Agency writes. Each runs as the signed-in user, so row-level security (supabase/portal.sql) is what
+  // decides: you can only add, change or remove rows under clients you own. Nothing here uses a service key.
+  async add(table, row) {
+    const { data, error } = await (await client()).from(table).insert(row).select().single()
+    if (error) throw error
+    return data
+  },
+  async change(table, id, patch) {
+    const { data, error } = await (await client()).from(table).update(patch).eq('id', id).select().single()
+    if (error) throw error
+    return data
+  },
+  async remove(table, id) {
+    const { error } = await (await client()).from(table).delete().eq('id', id)
+    if (error) throw error
+  },
   async createSample(name, email) {
     const { data, error } = await (await client()).rpc('portal_create_sample', { p_name: name, p_email: email || '' })
     if (error) throw error
