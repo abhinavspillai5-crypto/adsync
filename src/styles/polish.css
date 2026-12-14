@@ -203,3 +203,11 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .dp-chan--fb { background: #1877f2; }
 .dp-chan--yt { background: #e5231b; }
 @media (max-width: 560px) { .dp-post__thumb { width: 72px; height: 45px; } }
+
+/* Clients: brand cover on each card and on the client page */
+.dp-clientcard { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.dp-clientcover { display: block; width: 100%; height: 110px; border-radius: 14px; overflow: hidden; background: #f0eefb; box-shadow: 0 4px 12px rgba(60, 40, 120, .12); margin-bottom: 4px; }
+.dp-clientcover .brand-art, .dp-clientcover .cover-img { display: block; width: 100%; height: 100%; }
+.pg-cover--client { height: 170px; margin-bottom: 4px; }
+.pg-cover--client .brand-art { display: block; width: 100%; height: 100%; }
+@media (max-width: 759px) { .pg-cover--client { aspect-ratio: auto; height: 140px; } }

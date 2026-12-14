@@ -140,7 +140,8 @@ function Clients({ go }) {
         {list.map((c) => {
           const ps = projects.filter((p) => p.client === c.id && p.status !== 'Completed')
           return (
-            <button key={c.id} className="dp-card dp-card--click" onClick={() => go(`clients/${c.id}`)}>
+            <button key={c.id} className="dp-card dp-card--click dp-clientcard" onClick={() => go(`clients/${c.id}`)}>
+              <span className="dp-clientcover"><CoverThumb id={`client-${c.id}`} fallback={<BrandArt brand={c.id} />} /></span>
               <span className="dp-client">
                 <span className="dp-mono" style={{ background: c.color }}>{c.name[0]}</span>
                 <span><b>{c.name}</b><small>{c.industry} · {c.city}</small></span>
@@ -167,6 +168,7 @@ function ClientDetail({ id, go }) {
   return (
     <Page title={c.name} sub={`${c.industry} · ${c.city} · client since ${c.since}`} back={{ label: 'Clients', go: () => go('clients') }}
       actions={<><Badge>{c.health}</Badge><a className="dp-pill dp-pill--light" href={`#portal/${c.id}`} target="_blank" rel="noreferrer">Preview client portal ↗</a></>}>
+      <div className="pg-cover pg-cover--client"><CoverArt id={`client-${c.id}`} wide fallback={<BrandArt brand={c.id} />} label={`${c.name} brand cover`} /></div>
       <div className="dp-grid dp-grid--4">
         <Stat label="Projects" value={ps.length} note={`${ps.filter((p) => p.status !== 'Completed').length} active`} />
         <Stat label="Campaigns" value={cs.length} note={`${cs.filter((x) => x.status === 'Live').length} live`} tone="green" />

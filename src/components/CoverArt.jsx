@@ -27,7 +27,7 @@ function shrink(file) {
   })
 }
 
-export default function CoverArt({ id, poster, wide = false, label, editable = true }) {
+export default function CoverArt({ id, poster, wide = false, label, editable = true, fallback = null }) {
   const { covers, setCover, clearCover, can } = useDemo()
   const input = useRef(null)
   const [err, setErr] = useState('')
@@ -50,7 +50,7 @@ export default function CoverArt({ id, poster, wide = false, label, editable = t
         ? <img className={`cover-img no-dark ${wide ? 'cover-img--wide' : ''}`} src={custom} alt={label || ''} />
         : photo
           ? <img className="cover-img no-dark" src={photo.src} style={{ objectPosition: (wide && photo.wide) || photo.pos }} alt={label || ''} loading="lazy" />
-          : <>
+          : fallback ? fallback : <>
             {wide
               ? <><Poster ratio="wide" className="poster--wide" {...poster} label={label} /><Poster className="poster--card" {...poster} label="" /></>
               : <Poster {...poster} label={label} />}
@@ -70,11 +70,12 @@ export default function CoverArt({ id, poster, wide = false, label, editable = t
 }
 
 // Small read-only version for list rows: an uploaded cover, else the photo, else the drawn poster.
-export function CoverThumb({ id, poster, label }) {
+export function CoverThumb({ id, poster, label, fallback = null }) {
   const { covers } = useDemo()
   const custom = covers[id]
   const photo = COVER_PHOTO[id]
   if (custom) return <img className="cover-img no-dark" src={custom} alt="" />
   if (photo) return <img className="cover-img no-dark" src={photo.src} style={{ objectPosition: photo.pos }} alt="" loading="lazy" />
+  if (!poster && fallback) return fallback
   return <Poster {...poster} thumb label={label || ''} />
 }
