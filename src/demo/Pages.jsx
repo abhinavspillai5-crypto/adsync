@@ -2,7 +2,7 @@ import BrandArt from '../components/BrandArt.jsx'
 import Poster, { ASSET_POSTER } from '../components/Poster.jsx'
 import { isValidElement, useState } from 'react'
 import {
-  ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
+  ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
   byId, client, inr, num, person, project,
 } from './data.js'
 import Calendar from './Calendar.jsx'
@@ -609,12 +609,14 @@ function Strategy({ go }) {
 
 // ---------- Analytics / reports ----------
 function Analytics({ go }) {
+  const activeP = PROJECTS.filter((p) => p.status !== 'Completed')
+  const riskP = activeP.filter((p) => p.status === 'At risk').length
   const max = Math.max(...REVENUE.map((r) => r.value))
   return (
     <Page title="Analytics" sub="Agency performance · last 6 months">
       <div className="dp-grid dp-grid--4">
         <Stat label="Monthly revenue" value="₹15L" note="83% of the ₹18L target" tone="green" meter={83} />
-        <Stat label="Active projects" value="12" note="10 of 12 on track, 2 at risk" meter={83} />
+        <Stat label="Active projects" value={activeP.length} note={`${activeP.length - riskP} of ${activeP.length} on track, ${riskP} at risk`} meter={Math.round(((activeP.length - riskP) / activeP.length) * 100)} />
         <Stat label="On-time delivery" value="91%" note="+4 pts this quarter" tone="green" meter={91} />
         <Stat label="Client NPS" value="62" note="Score out of 100 · sample of 6 clients" meter={62} />
       </div>

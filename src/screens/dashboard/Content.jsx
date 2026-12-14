@@ -6,6 +6,8 @@ import TaskStack from './TaskStack.jsx'
 import BrandArt from '../../components/BrandArt.jsx'
 import SchedulePop from './SchedulePop.jsx'
 import { useRef, useState } from 'react'
+import { CAMPAIGNS, PROJECTS } from '../../demo/data.js'
+import { useDemo } from '../../demo/store.jsx'
 
 const D = (f) => `./assets/dash/${f}`
 
@@ -124,6 +126,13 @@ const labelOf = (el) => {
 }
 
 export default function DashboardContent({ onNav, notify, filters = {} }) {
+  // Headline figures come from the same sample data (and live approval state) as the other pages.
+  const { approvals } = useDemo()
+  const activeProjects = PROJECTS.filter((p) => p.status !== 'Completed')
+  const atRiskProjects = activeProjects.filter((p) => p.status === 'At risk').length
+  const liveCampaigns = CAMPAIGNS.filter((c) => c.status === 'Live').length
+  const pending = approvals.filter((a) => !a.decision)
+  const clientPending = pending.filter((a) => a.stage === 'Client review').length
   const [ev, setEv] = useState(null) // { id, el, pinned }
   const leave = useRef(0)
   const show = (el, pinned) => { clearTimeout(leave.current); setEv((cur) => ({ id: el.dataset.ev, el, pinned: pinned || (cur?.id === el.dataset.ev && cur.pinned) })) }
@@ -232,13 +241,13 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
             Active Projects
           </p>
           <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 15.33, fontSize: 41.148, color: "#000", top: 61.73, whiteSpace: "nowrap" }}>
-            12
+            {activeProjects.length}
           </p>
           <div style={{ wordBreak: "break-word", position: "absolute", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 600, justifyContent: "center", lineHeight: "0", left: 14.01, fontSize: 13.133, color: "rgba(0,0,0,0.6)", top: 120.95, whiteSpace: "nowrap", transform: "translateY(-50%)" }}>
             <p>
-              <span style={{ lineHeight: "normal", color: "#6a7597" }}>10 on track</span>
+              <span style={{ lineHeight: "normal", color: "#6a7597" }}>{`${activeProjects.length - atRiskProjects} on track`}</span>
               <span style={{ lineHeight: "normal" }}>{`, `}</span>
-              <span style={{ lineHeight: "normal", color: "#bc0000" }}>2 at risk</span>
+              <span style={{ lineHeight: "normal", color: "#bc0000" }}>{`${atRiskProjects} at risk`}</span>
             </p>
           </div>
           <div style={{ position: "absolute", backgroundColor: "#fff", borderWidth: 1, borderStyle: "solid", borderColor: "#fff", display: "flex", height: 34.147, alignItems: "center", justifyContent: "center", left: 138.78, paddingLeft: 7.88, paddingRight: 7.88, paddingTop: 5.253, paddingBottom: 5.253, borderRadius: 274.488, top: 161.54, width: 116.887 }}>
@@ -373,12 +382,12 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
             </div>
           </div>
           <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 15.33, fontSize: 41.148, color: "#000", top: 61.73, whiteSpace: "nowrap" }}>
-            12
+            {liveCampaigns}
           </p>
           <div style={{ wordBreak: "break-word", position: "absolute", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 600, justifyContent: "center", lineHeight: "0", left: 14.92, fontSize: 13.133, color: "rgba(0,0,0,0.6)", top: 128.95, width: 111.634, transform: "translateY(-50%)" }}>
             <p>
-              <span style={{ lineHeight: "normal", color: "#bc0000" }}>+10.4%</span>
-              <span style={{ lineHeight: "normal" }}>{` vs. previous month`}</span>
+              <span style={{ lineHeight: "normal", color: "#158961" }}>{`${liveCampaigns} live`}</span>
+              <span style={{ lineHeight: "normal" }}>{` of ${CAMPAIGNS.length} campaigns`}</span>
             </p>
           </div>
           <div style={{ position: "absolute", backgroundColor: "#fff", borderWidth: 1, borderStyle: "solid", borderColor: "#fff", display: "flex", height: 34.147, alignItems: "center", justifyContent: "center", left: 138.78, paddingLeft: 7.88, paddingRight: 7.88, paddingTop: 5.253, paddingBottom: 5.253, borderRadius: 274.488, top: 161.54, width: 116.887 }}>
@@ -411,10 +420,10 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
             </div>
           </div>
           <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 15.33, fontSize: 41.148, color: "#000", top: 61.73, whiteSpace: "nowrap" }}>
-            12
+            {pending.length}
           </p>
           <div style={{ wordBreak: "break-word", position: "absolute", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 600, justifyContent: "center", lineHeight: "0", left: 15.83, fontSize: 13.133, color: "rgba(0,0,0,0.6)", top: 134.08, whiteSpace: "nowrap", transform: "translateY(-50%)" }}>
-            <p style={{ lineHeight: "normal" }}>3 awaiting clients review</p>
+            <p style={{ lineHeight: "normal" }}>{`${clientPending} awaiting clients review`}</p>
           </div>
           <div style={{ wordBreak: "break-word", position: "absolute", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 600, justifyContent: "center", lineHeight: "0", left: 104, color: "#ff8500", fontSize: 13.133, top: 69.73, whiteSpace: "nowrap", transform: "translateY(-50%)" }}>
             <ul>
@@ -555,7 +564,7 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
             </div>
           </div>
           <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 15.33, fontSize: 41.148, color: "#000", top: 61.73, whiteSpace: "nowrap" }}>
-            $15k
+            ₹15L
           </p>
           <div style={{ position: "absolute", backgroundColor: "#fff", borderWidth: 1, borderStyle: "solid", borderColor: "#fff", display: "flex", height: 34.147, alignItems: "center", justifyContent: "center", left: 138.78, paddingLeft: 7.88, paddingRight: 7.88, paddingTop: 5.253, paddingBottom: 5.253, borderRadius: 274.488, top: 161.54, width: 116.887 }}>
             <p style={{ wordBreak: "break-word", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "13.133px", position: "relative", flexShrink: 0, color: "#2563eb", fontSize: 13.133, whiteSpace: "nowrap" }}>
