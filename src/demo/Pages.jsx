@@ -398,6 +398,8 @@ function Tasks({ go, focus }) {
 }
 
 // ---------- Approvals ----------
+// The asset each approval is about, so the list can show what is being reviewed.
+const APPROVAL_ASSET = { a1: 'as1', a2: 'as2', a3: 'as3', a4: 'as4', a5: 'as5' }
 function Approvals({ go }) {
   const { approvals: all, decide, can, role } = useDemo()
   const approvals = role === 'client' ? all.filter((a) => a.client === CLIENT_ROLE_CLIENT) : all
@@ -409,7 +411,9 @@ function Approvals({ go }) {
       <Tabs label="Approval state" value={tab} options={['Waiting', 'Decided']} onChange={setTab} />
       <div className="dp-grid dp-grid--2">
         {list.map((a) => (
-          <div key={a.id} className="dp-card">
+          <div key={a.id} className="dp-card dp-appr">
+            <span className="dp-appr__thumb"><CoverThumb id={APPROVAL_ASSET[a.id]} poster={ASSET_POSTER[APPROVAL_ASSET[a.id]]} label={`${a.title} preview`} /></span>
+            <div className="dp-appr__body">
             <div className="dp-card__head"><h2>{a.title}</h2><Badge>{a.decision || a.stage}</Badge></div>
             <p className="dp-muted">{a.kind} · {a.version} · {client(a.client).name} · requested {a.requested} by {person(a.from).name}</p>
             <p>{a.note}</p>
@@ -425,6 +429,7 @@ function Approvals({ go }) {
                 <small className="dp-muted">Your role can’t approve</small>
               )}
               <button className="dp-link" onClick={() => go(`approvals/${a.id}`)}>Open review →</button>
+            </div>
             </div>
           </div>
         ))}

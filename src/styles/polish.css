@@ -186,3 +186,10 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .dp-thumb--poster .poster { display: block; width: 100%; height: 100%; }
 .dp-thumb--poster .cover-img { border-radius: 0; }
 @media (max-width: 560px) { .dp-thumb--poster { width: 72px; height: 45px; } }
+
+/* Approvals list: thumbnail of the asset under review */
+.dp-card.dp-appr { display: flex; flex-direction: row; gap: 16px; align-items: flex-start; }
+.dp-appr__thumb { flex: none; width: 148px; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: #f0eefb; box-shadow: 0 4px 12px rgba(60, 40, 120, .14); }
+.dp-appr__thumb .poster { display: block; width: 100%; height: 100%; }
+.dp-appr__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 560px) { .dp-card.dp-appr { flex-direction: column; } .dp-appr__thumb { width: 100%; } }
