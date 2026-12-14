@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import BrandArt from '../components/BrandArt.jsx'
+import BrandArt, { lookOf } from '../components/BrandArt.jsx'
 import { Badge } from '../demo/Pages.jsx'
 import { inr, num } from '../demo/data.js'
 import { friendly, getSession, isSupabaseConfigured, onAuthChange, portal, signIn, signOut } from '../lib/supabase.js'
@@ -145,7 +145,7 @@ export default function ClientPortal() {
               <section className="rv-card" aria-labelledby="cp-c"><h2 id="cp-c">Campaigns</h2>
                 {campaigns.map((x) => (
                   <div key={x.id} className="po-row">
-                    <span className="po-thumb"><BrandArt brand={c?.brand || 'monsoon'} /></span>
+                    <span className="po-thumb"><BrandArt brand={c?.brand || 'monsoon'} look={lookOf(c)} /></span>
                     <span className="po-main"><b>{x.name}</b><small>{x.channel} · {dm(x.starts_on)} – {dm(x.ends_on)}</small></span>
                     <span className="po-num"><small>Reach</small><b>{x.reach ? num(Number(x.reach)) : '—'}</b></span>
                     <span className="po-num"><small>Conversions</small><b>{x.conversions ? num(Number(x.conversions)) : '—'}</b></span>

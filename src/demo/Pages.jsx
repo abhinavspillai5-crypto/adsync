@@ -1,4 +1,6 @@
 import BrandArt from '../components/BrandArt.jsx'
+import BrandLookEditor from '../components/BrandLookEditor.jsx'
+import { presetLook, lookOf } from '../components/BrandArt.jsx'
 import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
 import CoverArt, { CoverThumb } from '../components/CoverArt.jsx'
 import AssetPreview from './AssetPreview.jsx'
@@ -144,7 +146,7 @@ function RealClients({ rows, go }) {
       <div className="dp-grid dp-grid--3">
         {list.map((c) => (
           <div key={c.id} className="dp-card dp-clientcard">
-            <span className="dp-clientcover"><BrandArt brand={c.brand || 'monsoon'} /></span>
+            <span className="dp-clientcover"><BrandArt brand={c.brand || 'monsoon'} look={lookOf(c)} name={lookOf(c) ? undefined : c.name.slice(0, 18)} /></span>
             <span className="dp-client">
               <span className="dp-mono" style={{ background: '#8f8bf6' }}>{c.name[0]}</span>
               <span><b>{c.name}</b><small>{c.industry || 'No industry set'}</small></span>
@@ -195,7 +197,8 @@ function SampleClients({ go }) {
   )
 }
 function ClientDetail({ id, go }) {
-  const { projects, tasks } = useDemo()
+  const { projects, tasks, can, brandLooks, setBrandLook, clearBrandLook } = useDemo()
+  const [editLook, setEditLook] = useState(false)
   const c = client(id)
   if (!c) return <NotFound go={go} />
   const ps = projects.filter((p) => p.client === c.id)
@@ -206,6 +209,18 @@ function ClientDetail({ id, go }) {
     <Page title={c.name} sub={`${c.industry} · ${c.city} · client since ${c.since}`} back={{ label: 'Clients', go: () => go('clients') }}
       actions={<><Badge>{c.health}</Badge><a className="dp-pill dp-pill--light" href={`#portal/${c.id}`} target="_blank" rel="noreferrer">Preview client portal ↗</a></>}>
       <div className="pg-cover pg-cover--client"><CoverArt id={`client-${c.id}`} wide fallback={<BrandArt brand={c.id} />} label={`${c.name} brand cover`} /></div>
+      {can('editCover') && (
+        <div className="bl-bar">
+          <button type="button" className="dp-pill dp-pill--light" aria-expanded={editLook} onClick={() => setEditLook((v) => !v)}>{editLook ? 'Close brand look' : 'Customise brand look'}</button>
+          <small className="dp-muted">Colours, pattern and mark used on this client’s cards. Demo only, resets on reload.</small>
+        </div>
+      )}
+      {editLook && can('editCover') && (
+        <BrandLookEditor key={c.id} initial={brandLooks[c.id] || presetLook(c.id)} defaultName={c.name}
+          onSave={(l) => { setBrandLook(c.id, l); setEditLook(false) }}
+          onReset={brandLooks[c.id] ? () => { clearBrandLook(c.id); setEditLook(false) } : undefined}
+          onClose={() => setEditLook(false)} />
+      )}
       <div className="dp-grid dp-grid--4">
         <Stat label="Projects" value={ps.length} note={`${ps.filter((p) => p.status !== 'Completed').length} active`} />
         <Stat label="Campaigns" value={cs.length} note={`${cs.filter((x) => x.status === 'Live').length} live`} tone="green" />
@@ -386,7 +401,7 @@ function RealAdvertising({ rows, go }) {
       <Card>
         {list.map((c) => (
           <div key={c.id} className="dp-line">
-            <span className="dp-thumb dp-thumb--poster"><BrandArt brand={rows.clients.find((x) => x.id === c.client_id)?.brand || 'monsoon'} /></span>
+            <span className="dp-thumb dp-thumb--poster"><BrandArt brand={rows.clients.find((x) => x.id === c.client_id)?.brand || 'monsoon'} look={lookOf(rows.clients.find((x) => x.id === c.client_id))} /></span>
             <span className="dp-line__main"><b>{c.name}</b><small>{name(c.client_id)} · {c.channel || 'No channel'}{c.starts_on ? ` · ${c.starts_on}${c.ends_on ? ` – ${c.ends_on}` : ''}` : ''}</small></span>
             <span className="dp-line__bar"><small>{inr(c.spend)} spent · {num(c.reach)} reach</small></span>
             <Badge>{c.status}</Badge>

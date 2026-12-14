@@ -1,3 +1,4 @@
+import { useDemo } from '../demo/store.jsx'
 // Original artwork for the sample brands: a coloured field, a pattern that fits the brand and a
 // white badge with a simple mark and the name. Used on campaign and asset cards instead of a flat
 // colour block. Pure SVG: nothing to download, scales to any card.
@@ -8,6 +9,23 @@ const BRANDS = {
   kite: { name: 'Kite', a: '#7a8cff', b: '#b784ff', ink: '#3b2fa8', pattern: 'diamonds', mark: 'kite' },
   northwind: { name: 'Northwind', a: '#5fd0c0', b: '#5f9bff', ink: '#0d6b6b', pattern: 'waves', mark: 'compass' },
   brewhaus: { name: 'Brewhaus', a: '#d99a6c', b: '#8a5a3c', ink: '#5a3418', pattern: 'beans', mark: 'cup' },
+}
+
+export const PATTERNS = ['rain', 'dots', 'rings', 'diamonds', 'waves', 'beans']
+export const MARKS = ['umbrella', 'drop', 'leaf', 'kite', 'compass', 'cup', 'star', 'bolt', 'heart', 'bag']
+export const PRESET_KEYS = Object.keys(BRANDS)
+export const presetLook = (key) => { const b = BRANDS[key] || BRANDS.monsoon; return { a: b.a, b: b.b, pattern: b.pattern, mark: b.mark, name: b.name } }
+// The custom look saved on a client row (null when it has none, so the sample brand is used instead).
+export const lookOf = (c) => (c ? cleanLook({ a: c.brand_a, b: c.brand_b, pattern: c.brand_pattern, mark: c.brand_mark, name: c.brand_label || c.name }) : null)
+export const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)
+// A look is valid only if every part is on the allowed lists; anything else is ignored (never rendered).
+export const cleanLook = (l) => (l && isHex(l.a) && isHex(l.b) && PATTERNS.includes(l.pattern) && MARKS.includes(l.mark)
+  ? { a: l.a, b: l.b, pattern: l.pattern, mark: l.mark, name: String(l.name || '').trim().slice(0, 24) } : null)
+// The badge text colour: the second colour, darkened so it stays readable on the white badge.
+function darken(hex, k = 0.5) {
+  const n = parseInt(hex.slice(1), 16)
+  const c = (v) => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0')
+  return `#${c((n >> 16) & 255)}${c((n >> 8) & 255)}${c(n & 255)}`
 }
 
 function Pattern({ kind }) {
@@ -30,14 +48,21 @@ function Mark({ kind, ink }) {
     case 'leaf': return <g {...p}><path d="M-8 7C-8 -4 0 -9 9 -9c0 9-5 17-14 17" /><path d="M-8 7l8-8" /></g>
     case 'kite': return <g {...p}><path d="M0 -10l8 7-8 12-8-12z" /><path d="M-8 -3h16" /></g>
     case 'compass': return <g {...p}><circle r="9" /><path d="M4 -4l-2 6-6 2 2-6z" /></g>
+    case 'star': return <g {...p}><path d="M0 -10l3 6.5 7 .8-5.2 4.8 1.4 7L0 5.6-6.2 9.1l1.4-7L-10 -2.7l7-.8z" transform="scale(.85)" /></g>
+    case 'bolt': return <g {...p}><path d="M2 -10l-9 12h7l-2 9 9-12h-7z" /></g>
+    case 'heart': return <g {...p}><path d="M0 8C-10 1-9 -8-3 -7.5 -1.5 -7.3 0 -5.5 0 -5.5s1.5-1.8 3-2c6-.5 7 8.5-3 15.5z" /></g>
+    case 'bag': return <g {...p}><path d="M-8 -4h16l-1.5 13h-13z" /><path d="M-4 -4a4 4 0 0 1 8 0" /></g>
     default: return <g {...p}><path d="M-8 -4h14v6a7 7 0 0 1-14 0z" /><path d="M6 -2h2a3 3 0 0 1 0 6h-2" /></g>
   }
 }
 
-export default function BrandArt({ brand = 'monsoon', className = '', name }) {
-  const b = BRANDS[brand] || BRANDS.monsoon
-  const label = name || b.name
-  const id = `ba-${brand}`
+export default function BrandArt({ brand = 'monsoon', className = '', name, look }) {
+  // A custom look (from the database, or one chosen in the demo) wins over the built-in sample brand.
+  const demoLook = useDemo()?.brandLooks?.[brand]
+  const custom = cleanLook(look) || cleanLook(demoLook)
+  const b = custom ? { ...custom, ink: darken(custom.b), name: custom.name } : (BRANDS[brand] || BRANDS.monsoon)
+  const label = name || b.name || ''
+  const id = `ba-${String(brand).replace(/[^a-zA-Z0-9_-]/g, '')}${custom ? `-${custom.a.slice(1)}${custom.b.slice(1)}` : ''}`
   return (
     <svg className={`brand-art ${className}`} viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${label} brand artwork`} style={{ display: 'block', width: '100%', height: '100%' }}>
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={b.a} /><stop offset="1" stopColor={b.b} /></linearGradient></defs>
@@ -46,7 +71,7 @@ export default function BrandArt({ brand = 'monsoon', className = '', name }) {
       <g transform="translate(100 55)">
         <rect x="-50" y="-19" width="100" height="38" rx="19" fill="#fff" fillOpacity=".93" />
         <g transform="translate(-31 0)"><Mark kind={b.mark} ink={b.ink} /></g>
-        <text x="-14" y="5" fontFamily="Urbanist, system-ui, sans-serif" fontWeight="800" fontSize="13.5" fill={b.ink} letterSpacing="-.2">{label}</text>
+        <text x="-14" y="5" fontFamily="Urbanist, system-ui, sans-serif" fontWeight="800" fontSize={label.length > 14 ? 8.5 : label.length > 10 ? 10.5 : 13.5} fill={b.ink} letterSpacing="-.2">{label}</text>
       </g>
     </svg>
   )

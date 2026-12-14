@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import { APPROVALS, PROJECTS, TASKS, TEAM } from './data.js'
+import { APPROVALS, CLIENTS, PROJECTS, TASKS, TEAM } from './data.js'
+import { cleanLook } from '../components/BrandArt.jsx'
 import { CAL_EVENTS } from './calendar-data.js'
 import { MAX_ENTRY_HOURS, SEED_TIME, WEEK, canDo, canPage, ROLES } from './roles.js'
 
@@ -21,6 +22,7 @@ const fresh = () => ({
   events: CAL_EVENTS.map((e) => ({ ...e })),
   time: SEED_TIME.map((x) => ({ ...x })),
   role: 'owner',
+  brandLooks: {}, // custom brand looks by client id (in memory only)
   covers: {}, // user-chosen cover pictures by asset / campaign id (in memory only)
   last: null, // the most recently changed task, so the board can highlight it (change blindness)
   filters: { range: 'Last 30 days', client: 'All clients', project: 'All projects' },
@@ -47,6 +49,9 @@ export function DemoProvider({ children }) {
     saveEvent: (e) => patch((s) => ({ events: s.events.some((x) => x.id === e.id) ? s.events.map((x) => (x.id === e.id ? e : x)) : [...s.events, e] })),
     removeEvent: (id) => patch((s) => ({ events: s.events.filter((x) => x.id !== id) })),
     toggleEventDone: (id) => patch((s) => ({ events: s.events.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })),
+    // Demo only. Validated against the allowed colours / patterns / marks, and only for roles that may change visuals.
+    setBrandLook: (id, look) => { const l = cleanLook(look); if (!l || !canDo(state.role, 'editCover') || !CLIENTS.some((c) => c.id === id)) return false; patch((s) => ({ brandLooks: { ...s.brandLooks, [id]: l } })); return true },
+    clearBrandLook: (id) => patch((s) => { if (!canDo(s.role, 'editCover')) return {}; const { [id]: _, ...rest } = s.brandLooks; return { brandLooks: rest } }),
     setCover: (id, url) => patch((s) => (canDo(s.role, 'editCover') && typeof url === 'string' && url.startsWith('data:image/') ? { covers: { ...s.covers, [id]: url } } : {})),
     clearCover: (id) => patch((s) => { if (!canDo(s.role, 'editCover')) return {}; const { [id]: _, ...rest } = s.covers; return { covers: rest } }),
     setRole: (role) => patch(() => (ROLES[role] ? { role } : {})),

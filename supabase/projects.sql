@@ -78,3 +78,11 @@ drop policy if exists "strategies: agency" on public.portal_strategies;
 create policy "strategies: agency" on public.portal_strategies for all to authenticated
   using (client_id in (select public.portal_owned_client_ids()))
   with check (client_id in (select public.portal_owned_client_ids()));
+
+-- ---- Custom brand look per client (colours, pattern, mark and badge name; all validated by checks) ----
+alter table public.portal_clients
+  add column if not exists brand_a       text check (brand_a ~ '^#[0-9a-fA-F]{6}$'),
+  add column if not exists brand_b       text check (brand_b ~ '^#[0-9a-fA-F]{6}$'),
+  add column if not exists brand_pattern text check (brand_pattern in ('rain', 'dots', 'rings', 'diamonds', 'waves', 'beans')),
+  add column if not exists brand_mark    text check (brand_mark in ('umbrella', 'drop', 'leaf', 'kite', 'compass', 'cup', 'star', 'bolt', 'heart', 'bag')),
+  add column if not exists brand_label   text check (char_length(brand_label) <= 24);

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, Empty, Page, Tabs } from './Pages.jsx'
+import BrandLookEditor from '../components/BrandLookEditor.jsx'
+import { lookOf, presetLook } from '../components/BrandArt.jsx'
 import { friendly, getSession, isSupabaseConfigured, portal } from '../lib/supabase.js'
 
 // "My data": the one place in the dashboard that saves REAL rows. It is separate from the sample data on every
@@ -155,6 +157,8 @@ export default function MyData() {
   const [data, setData] = useState(null)
   const [tab, setTab] = useState('Clients')
   const [msg, setMsg] = useState('')
+  const [lookFor, setLookFor] = useState(null) // client id whose brand look is being edited
+  const [lookBusy, setLookBusy] = useState(false)
 
   const load = useCallback(async () => {
     setPhase('loading')
@@ -195,6 +199,17 @@ export default function MyData() {
       setMsg(`${sec.noun[0].toUpperCase()}${sec.noun.slice(1)} deleted.`)
     } catch (x) { setMsg(friendly(x)) }
   }
+  const saveLook = async (id, look) => {
+    setLookBusy(true)
+    try {
+      const patch = look
+        ? { brand_a: look.a, brand_b: look.b, brand_pattern: look.pattern, brand_mark: look.mark, brand_label: look.name }
+        : { brand_a: null, brand_b: null, brand_pattern: null, brand_mark: null, brand_label: null }
+      const saved = await portal.change('portal_clients', id, patch)
+      setData((d) => ({ ...d, clients: d.clients.map((x) => (x.id === id ? { ...x, ...saved } : x)) }))
+      setMsg(look ? 'Brand look saved.' : 'Brand look reset.'); setLookFor(null)
+    } catch (x) { setMsg(friendly(x)) } finally { setLookBusy(false) }
+  }
   const setInvoiceStatus = async (id, status) => {
     try {
       const saved = await portal.change('portal_invoices', id, { status })
@@ -227,10 +242,15 @@ export default function MyData() {
           <p className="dp-note">Only you can see these rows. Clients you invite from the client portal see their own client only, read-only. Nothing here touches the sample data.</p>
           <Tabs label="Data type" value={tab} options={Object.keys(SECTIONS)} onChange={(t) => { setTab(t); setMsg('') }} />
           {msg && <p className="md-msg" role="status">{msg}</p>}
+          {tab === 'Clients' && lookFor && mine.find((c) => c.id === lookFor) && (() => {
+            const c = mine.find((x) => x.id === lookFor)
+            return <BrandLookEditor key={c.id} initial={lookOf(c) || { ...presetLook(c.brand), name: c.name.slice(0, 24) }} defaultName={c.name} busy={lookBusy}
+              onSave={(l) => saveLook(c.id, l)} onReset={lookOf(c) ? () => saveLook(c.id, null) : undefined} onClose={() => setLookFor(null)} />
+          })()}
           <div className="dp-grid dp-grid--2-1">
             <Card title={`${tab} (${rows.length})`}>
               {rows.length === 0 && <Empty>{tab === 'Clients' ? 'No clients yet. Add your first one.' : (sec.needsProject ? myProjects.length : mine.length) ? `No ${tab.toLowerCase()} yet.` : sec.needsProject ? 'Add a project first.' : 'Add a client first.'}</Empty>}
-              {tab === 'Clients' && rows.map((c) => <Row key={c.id} name={c.name} line={c.industry || 'No industry set'} extra={c.is_sample ? <Badge>Draft</Badge> : null} onDelete={() => del(c.id)} />)}
+              {tab === 'Clients' && rows.map((c) => <Row key={c.id} name={c.name} line={c.industry || 'No industry set'} extra={<>{c.is_sample ? <Badge>Draft</Badge> : null}<button type="button" className="dp-link" onClick={() => setLookFor(lookFor === c.id ? null : c.id)} aria-label={`Brand look for ${c.name}`}>Brand look</button></>} onDelete={() => del(c.id)} />)}
               {tab === 'Campaigns' && rows.map((c) => <Row key={c.id} name={c.name} line={`${name(c.client_id)} · ${c.channel || 'No channel'} · ${inr(c.spend)} spent`} extra={<Badge>{c.status}</Badge>} onDelete={() => del(c.id)} />)}
               {tab === 'Invoices' && rows.map((i) => (
                 <Row key={i.id} name={i.number} line={`${name(i.client_id)} · ${inr(i.amount_inr)}${i.due_on ? ` · due ${i.due_on}` : ''}`} onDelete={() => del(i.id)}

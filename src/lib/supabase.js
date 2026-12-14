@@ -168,7 +168,7 @@ export const portal = {
     const { error: claimErr } = await sb.rpc('portal_claim')
     if (claimErr) throw claimErr
     const [clients, campaigns, approvals, invoices, ws, mine] = await Promise.all([
-      sb.from('portal_clients').select('id, name, industry, brand, is_sample, owner_id').order('created_at'),
+      sb.from('portal_clients').select('id, name, industry, brand, brand_a, brand_b, brand_pattern, brand_mark, brand_label, is_sample, owner_id').order('created_at'),
       sb.from('portal_campaigns').select('*').order('created_at'),
       sb.from('portal_approvals').select('*').order('created_at'),
       sb.from('portal_invoices').select('*').order('issued_on', { ascending: false }),
