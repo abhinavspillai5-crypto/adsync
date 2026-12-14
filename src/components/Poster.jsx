@@ -187,3 +187,9 @@ export const CAMPAIGN_POSTER = {
   'c-northwind': { brand: 'northwind', tag: 'Meta ads', lines: ['Monsoon', 'Getaways'], sub: 'Northwind Travel · from ₹9,999' },
   'c-saffron': { brand: 'saffron', tag: 'Instagram', lines: ['Winter', 'Menu'], sub: 'Warm bowls, long evenings' },
 }
+
+// Real photographs for the covers that have one (AI-generated sample images, no real brands or people).
+// Everything else keeps the drawn poster. `pos` is the focal point used when the frame crops the photo.
+const MONSOON = { src: './assets/covers/monsoon-hero.jpg', pos: '50% 26%' }
+const GLOW = { src: './assets/covers/glow-serum.jpg', pos: '50% 62%', wide: '50% 34%' }
+export const COVER_PHOTO = { as1: MONSOON, 'c-monsoon-ig': MONSOON, as4: GLOW, 'c-lumen-glow': GLOW }

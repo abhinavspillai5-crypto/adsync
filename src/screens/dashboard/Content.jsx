@@ -7,7 +7,7 @@ import BrandArt from '../../components/BrandArt.jsx'
 import SchedulePop from './SchedulePop.jsx'
 import { useRef, useState } from 'react'
 import { CAMPAIGNS, PROJECTS, HOME_CAMPAIGNS } from '../../demo/data.js'
-import Poster, { CAMPAIGN_POSTER } from '../../components/Poster.jsx'
+import Poster, { CAMPAIGN_POSTER, COVER_PHOTO } from '../../components/Poster.jsx'
 import { useDemo } from '../../demo/store.jsx'
 
 const D = (f) => `./assets/dash/${f}`
@@ -141,7 +141,7 @@ function HomeCampaignCard({ c }) {
       <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
         <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
       </div>
-      <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}><Poster {...post} thumb label={`${c.name} on ${c.channel}`} /></div>
+      <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}>{COVER_PHOTO[c.id] ? <img className="cover-img no-dark" src={COVER_PHOTO[c.id].src} style={{ objectPosition: COVER_PHOTO[c.id].pos }} alt={`${c.name} on ${c.channel}`} /> : <Poster {...post} thumb label={`${c.name} on ${c.channel}`} />}</div>
       <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, width: 189, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</p>
       <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>{c.channel}</p>
       <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>{c.progress}%</p>

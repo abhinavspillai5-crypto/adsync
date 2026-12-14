@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import Poster from './Poster.jsx'
+import Poster, { COVER_PHOTO } from './Poster.jsx'
 import { useDemo } from '../demo/store.jsx'
 
 // A cover that users can replace. The default is the drawn poster; an uploaded picture replaces it.
@@ -31,6 +31,7 @@ export default function CoverArt({ id, poster, wide = false, label, editable = t
   const { covers, setCover, clearCover, can } = useDemo()
   const input = useRef(null)
   const [err, setErr] = useState('')
+  const photo = COVER_PHOTO[id]
   const custom = covers[id]
   const allowed = editable && can('editCover')
 
@@ -47,7 +48,9 @@ export default function CoverArt({ id, poster, wide = false, label, editable = t
     <>
       {custom
         ? <img className={`cover-img no-dark ${wide ? 'cover-img--wide' : ''}`} src={custom} alt={label || ''} />
-        : <>
+        : photo
+          ? <img className="cover-img no-dark" src={photo.src} style={{ objectPosition: (wide && photo.wide) || photo.pos }} alt={label || ''} loading="lazy" />
+          : <>
             {wide
               ? <><Poster ratio="wide" className="poster--wide" {...poster} label={label} /><Poster className="poster--card" {...poster} label="" /></>
               : <Poster {...poster} label={label} />}
