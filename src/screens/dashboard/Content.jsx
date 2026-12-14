@@ -163,7 +163,8 @@ function HomeCampaignCard({ c }) {
 export default function DashboardContent({ onNav, notify, filters = {}, adsOn = true }) {
   const up = adsOn ? 0 : 291 // with ad tools off the campaigns row goes and the left column moves up
   // Headline figures come from the same sample data (and live approval state) as the other pages.
-  const { approvals } = useDemo()
+  const { approvals, projects: demoProjects } = useDemo()
+  const signOff = demoProjects.filter((p) => p.status === 'Ready for sign-off').length
   const activeProjects = PROJECTS.filter((p) => p.status !== 'Completed')
   const atRiskProjects = activeProjects.filter((p) => p.status === 'At risk').length
   const liveCampaigns = CAMPAIGNS.filter((c) => c.status === 'Live').length
@@ -307,6 +308,7 @@ export default function DashboardContent({ onNav, notify, filters = {}, adsOn = 
               <img alt="" style={{ display: "block", maxWidth: "none", width: "100%", height: "100%" }} src={D("vector-4.svg")} />
             </div>
           </div>
+          {adsOn && (
           <div style={{ position: "absolute", display: "contents", left: 139.18, top: 78.8 }}>
             <div style={{ position: "absolute", height: 11.82, left: 139.18, top: 122.14, width: 3.94 }}>
               <img alt="" className="dz-bar" style={{ "--i": 0, position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("frame-2147265734.svg")} />
@@ -401,6 +403,7 @@ export default function DashboardContent({ onNav, notify, filters = {}, adsOn = 
               </div>
             </div>
           </div>
+          )}
           <div style={{ position: "absolute", display: "flex", alignItems: "center", left: 13.61, width: 40.411, height: 40.411, top: 8.08 }} data-name="Container">
             <div style={{ display: "flex", alignItems: "center", position: "relative", flexShrink: 0, width: 40.411, height: 40.411 }} data-name="Container">
               <div style={{ display: "flex", alignItems: "center", position: "relative", flexShrink: 0, width: 40.411, height: 40.411 }} data-name="Card title row">
@@ -418,20 +421,20 @@ export default function DashboardContent({ onNav, notify, filters = {}, adsOn = 
             </div>
           </div>
           <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 15.33, fontSize: 41.148, color: "#000", top: 61.73, whiteSpace: "nowrap" }}>
-            {liveCampaigns}
+            {adsOn ? liveCampaigns : signOff}
           </p>
           <div style={{ wordBreak: "break-word", position: "absolute", display: "flex", flexDirection: "column", fontFamily: "var(--font)", fontWeight: 600, justifyContent: "center", lineHeight: "0", left: 14.92, fontSize: 13.133, color: "rgba(0,0,0,0.6)", top: 128.95, width: 111.634, transform: "translateY(-50%)" }}>
             <p>
-              <span style={{ lineHeight: "normal", color: "#158961" }}>{`${liveCampaigns} live`}</span>
-              <span style={{ lineHeight: "normal" }}>{` of ${CAMPAIGNS.length} campaigns`}</span>
+              <span style={{ lineHeight: "normal", color: "#158961" }}>{adsOn ? `${liveCampaigns} live` : `${signOff} waiting`}</span>
+              <span style={{ lineHeight: "normal" }}>{adsOn ? ` of ${CAMPAIGNS.length} campaigns` : ' for the client to confirm'}</span>
             </p>
           </div>
           <div style={{ position: "absolute", backgroundColor: "#fff", borderWidth: 1, borderStyle: "solid", borderColor: "#fff", display: "flex", height: 34.147, alignItems: "center", justifyContent: "center", left: 138.78, paddingLeft: 7.88, paddingRight: 7.88, paddingTop: 5.253, paddingBottom: 5.253, borderRadius: 274.488, top: 161.54, width: 116.887 }}>
             <p style={{ wordBreak: "break-word", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "13.133px", position: "relative", flexShrink: 0, color: "#2563eb", fontSize: 13.133, whiteSpace: "nowrap" }}>
-              View campaigns
+              {adsOn ? 'View campaigns' : 'View projects'}
             </p>
           </div>
-          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "20.205px", left: 102.91, color: "#17191f", fontSize: 16.164, top: 9.19, whiteSpace: "nowrap" }}>{`Active Campaigns `}</p>
+          <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "20.205px", left: 102.91, color: "#17191f", fontSize: 16.164, top: 9.19, whiteSpace: "nowrap" }}>{adsOn ? 'Active Campaigns ' : 'Awaiting sign-off '}</p>
         </div>
         <div className="dz-kpi" style={{ height: 197.001, position: "relative", flexShrink: 0, width: 252.566 }}>
           <div style={{ position: "absolute", height: 197.001, left: 3.51, top: 0, width: 249.855 }}>
