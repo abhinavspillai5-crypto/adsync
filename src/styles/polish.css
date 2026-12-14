@@ -211,3 +211,17 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .pg-cover--client { height: 170px; margin-bottom: 4px; }
 .pg-cover--client .brand-art { display: block; width: 100%; height: 100%; }
 @media (max-width: 759px) { .pg-cover--client { aspect-ratio: auto; height: 140px; } }
+
+/* Assets: click a card to preview */
+.dp-asset--click { cursor: pointer; }
+.dp-asset__open { all: unset; display: block; cursor: pointer; max-width: 100%; box-sizing: border-box; }
+.dp-asset__open:focus-visible { outline: 2px solid #8b6bff; outline-offset: 3px; border-radius: 6px; }
+.dp-asset__open b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dp-asset--click:hover .dp-asset__open b { text-decoration: underline; text-underline-offset: 3px; }
+.dp-preview { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
+.dp-preview__art { position: relative; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; background: #f0eefb; box-shadow: 0 8px 22px rgba(60, 40, 120, .18); }
+.dp-preview__art .poster { display: block; width: 100%; height: 100%; }
+.dp-preview__art .cover-tools { opacity: 1; transform: none; }
+.dp-preview__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dp-preview__head h2 { margin: 0; }
+.dp-preview p { margin: 0; }

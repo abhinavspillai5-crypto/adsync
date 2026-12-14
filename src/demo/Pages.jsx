@@ -1,7 +1,8 @@
 import BrandArt from '../components/BrandArt.jsx'
 import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
 import CoverArt, { CoverThumb } from '../components/CoverArt.jsx'
-import { isValidElement, useState } from 'react'
+import AssetPreview from './AssetPreview.jsx'
+import { isValidElement, useCallback, useRef, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
   byId, client, inr, num, person, project,
@@ -762,24 +763,36 @@ function ReportDetail({ id, go, notify }) {
 }
 
 // ---------- Assets ----------
-function Assets() {
+function Assets({ go }) {
   const [tab, setTab] = useState('All')
+  const [open, setOpen] = useState(null)
+  const opener = useRef(null)
   const { match, control } = useClientFilter()
+  const { approvals } = useDemo()
   const list = ASSETS.filter((a) => (tab === 'All' || a.status === tab) && match(a.client))
+  const show = (a, el) => { opener.current = el; setOpen(a.id) }
+  const cur = ASSETS.find((a) => a.id === open)
+  const reviewId = cur && Object.keys(APPROVAL_ASSET).find((k) => APPROVAL_ASSET[k] === cur.id && approvals.some((x) => x.id === k))
+  const close = useCallback(() => setOpen(null), [])
   return (
     <Page title="Assets" sub="Creative files across clients" actions={control}>
       <Tabs label="Asset status" value={tab} options={['All', 'Approved', 'Client review', 'In review', 'Draft']} onChange={setTab} />
       <div className="dp-grid dp-grid--3">
         {list.map((a) => (
-          <div key={a.id} className="dp-card dp-asset">
+          <div key={a.id} className="dp-card dp-asset dp-asset--click" onClick={(e) => show(a, e.currentTarget.querySelector('.dp-asset__open'))}>
             <span className="dp-asset__art">{ASSET_POSTER[a.id] ? <CoverArt id={a.id} poster={ASSET_POSTER[a.id]} label={`${a.title} cover`} /> : null}</span>
-            <b className="dp-clamp" title={a.title}>{a.title}</b>
+            <button type="button" className="dp-asset__open dp-clamp" title={a.title} aria-haspopup="dialog" onClick={(e) => { e.stopPropagation(); show(a, e.currentTarget) }}><b>{a.title}</b></button>
             <small>{a.kind} - {a.version} - {a.date}</small>
             <Badge>{a.status}</Badge>
           </div>
         ))}
         {!list.length && <Empty>No assets match these filters.</Empty>}
       </div>
+      {cur && (
+        <AssetPreview title={cur.title} meta={`${cur.kind} · ${cur.version} · ${cur.date}`} status={<Badge>{cur.status}</Badge>} client={client(cur.client).name}
+          cover={<CoverArt id={cur.id} poster={ASSET_POSTER[cur.id]} label={`${cur.title} cover`} />} returnTo={opener} onClose={close}
+          actions={reviewId && <button type="button" className="dp-pill" onClick={() => { close(); go(`approvals/${reviewId}`) }}>Open review</button>} />
+      )}
     </Page>
   )
 }
