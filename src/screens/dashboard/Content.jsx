@@ -208,7 +208,7 @@ export default function DashboardContent({ onNav, notify, filters = {}, adsOn = 
             Agency Workspace
           </h1>
           <p style={{ position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "24px", left: 30, color: "#4b4b5c", fontSize: 14.932, top: 64 }}>
-            Your campaigns, projects, and team performance at a glance.
+            {adsOn ? 'Your campaigns, projects, and team performance at a glance.' : 'Your projects, approvals, and team workload at a glance.'}
           </p>
         </div>
         <div style={{ position: "absolute", display: "flex", gap: 4, alignItems: "center", left: 580, top: 38 }}>
@@ -409,7 +409,7 @@ export default function DashboardContent({ onNav, notify, filters = {}, adsOn = 
               <div style={{ display: "flex", alignItems: "center", position: "relative", flexShrink: 0, width: 40.411, height: 40.411 }} data-name="Card title row">
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", position: "relative", borderRadius: 8.061, flexShrink: 0, width: 40.411, height: 40.411, backgroundImage: "linear-gradient(246.11480276512432deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Icon tile">
                   <div style={{ position: "relative", flexShrink: 0, width: 24.246, height: 24.246 }} data-name="Megaphone">
-                    <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("megaphone.svg")} />
+                    <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D(adsOn ? "megaphone.svg" : "signoff-check.svg")} />
                   </div>
                 </div>
               </div>
