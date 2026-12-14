@@ -473,7 +473,64 @@ function TimeForm({ task, onDone }) {
     </form>
   )
 }
-function Tasks({ go, focus }) {
+function RealTasks({ real, go }) {
+  const { rows, replace } = real
+  const [drag, setDrag] = useState(null)
+  const [over, setOver] = useState(null)
+  const [note, setNote] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState('')
+  const projectOf = (id) => rows.projects.find((p) => p.id === id)
+  const list = rows.tasks
+  const setStatus = async (t, status) => {
+    if (!status || status === t.status || busy) return
+    setBusy(t.id); setErr('')
+    try { replace('tasks', await portal.change('portal_tasks', t.id, { status })); setNote(`${t.title} moved to ${status}`) } catch (e) { setErr(friendly(e)) } finally { setBusy('') }
+  }
+  const move = (t, dir) => setStatus(t, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
+  const drop = (col) => { const t = list.find((x) => x.id === drag); setDrag(null); setOver(null); if (t) setStatus(t, col) }
+  const today = new Date().toISOString().slice(0, 10)
+  return (
+    <Page title="Tasks" sub={`${list.filter((t) => t.status !== 'Done').length} open · ${list.filter((t) => t.status !== 'Done' && t.due_on && t.due_on < today).length} overdue · your real data`}>
+      {err && <p className="md-err" role="alert">{err}</p>}
+      <div className="dp-board">
+        {COLS.map((col) => (
+          <div key={col} className={`dp-col${over === col && drag ? ' is-over' : ''}`} data-col={col}
+            onDragOver={(e) => { if (drag) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== col) setOver(col) } }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver((o) => (o === col ? null : o)) }}
+            onDrop={(e) => { e.preventDefault(); drop(col) }}>
+            <h2>{col} <span>{list.filter((t) => t.status === col).length}</span></h2>
+            {list.filter((t) => t.status === col).map((t) => (
+              <div key={t.id} className={`dp-task${drag === t.id ? ' is-dragging' : ''}`} draggable
+                onDragStart={(e) => { setDrag(t.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id) }}
+                onDragEnd={() => { setDrag(null); setOver(null) }}>
+                <b className="dp-clamp" title={t.title}>{t.title}</b>
+                <small>{projectOf(t.project_id)?.name || 'Project'}</small>
+                <small className={t.status !== 'Done' && t.due_on && t.due_on < today ? 'is-red' : ''}>{t.due_on ? `Due ${t.due_on}` : 'No due date'}{t.assignee ? ` · ${t.assignee}` : ''}</small>
+                <span className="dp-task__foot">
+                  <span className="dp-task__moves">
+                    <button disabled={busy === t.id || col === COLS[0]} onClick={() => move(t, -1)} aria-label={`Move ${t.title} back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`}>‹</button>
+                    <button disabled={busy === t.id || col === COLS[3]} onClick={() => move(t, 1)} aria-label={`Move ${t.title} on to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`}>›</button>
+                  </span>
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      {!list.length && <Empty>No tasks yet. Add a project, then tasks, in My data.</Empty>}
+      <p className="dp-muted dp-hint">Drag a card to another column, or use the ‹ › buttons. Changes save to your account. Add tasks in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      <span className="sr-only" role="status" aria-live="polite">{note}</span>
+    </Page>
+  )
+}
+function Tasks(props) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.rows && role !== 'client') return <RealTasks real={real} go={props.go} />
+  return <SampleTasks {...props} />
+}
+function SampleTasks({ go, focus }) {
   const { tasks, setTaskStatus, can, time, role, last } = useDemo()
   const canMove = can('moveTask')
   const [logFor, setLogFor] = useState(null) // task id whose time form is open
