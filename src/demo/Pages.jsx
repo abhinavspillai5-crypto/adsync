@@ -73,10 +73,14 @@ const Bar = ({ value, tone }) => (
 // KPI card: the same Figma card as the dashboard home (tab, gradient icon tile, big number,
 // progress bar) so every page's figures look like the home screen's.
 const KPI_ICON = [
-  [/budget|spend|revenue|retainer|invoice|paid|overdue|cost/i, 'icon-budget.svg'],
-  [/campaign|reach|click|conversion|roas|analytics/i, 'icon-chart.svg'],
+  [/risk/i, 'icon-alert.svg'],
+  [/overdue|outstanding|hours|late/i, 'icon-clock.svg'],
+  [/roas/i, 'icon-target.svg'],
+  [/nps|satisf/i, 'icon-star.svg'],
+  [/collected|paid|on-time|delivery|progress|utili[sz]ation|tasks?\b|approval|decision/i, 'icon-check.svg'],
+  [/budget|spend|revenue|retainer|invoice|cost/i, 'icon-budget.svg'],
+  [/campaign|reach|click|conversion|analytics/i, 'icon-chart.svg'],
   [/project|asset/i, 'icon-folder.svg'],
-  [/task|approval|delivery|progress|utilization|decision/i, 'icon-ok.svg'],
   [/due|date|end|schedule/i, 'icon-cal.svg'],
 ]
 const kpiIcon = (label) => (KPI_ICON.find(([re]) => re.test(label)) || [, 'icon-owner.svg'])[1]
