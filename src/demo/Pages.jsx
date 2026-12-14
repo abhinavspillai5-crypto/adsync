@@ -252,7 +252,51 @@ function ProjectRow({ p, go }) {
   )
 }
 const STATUSES = ['All', 'Live', 'In progress', 'In review', 'Planning', 'At risk', 'Completed']
-function Projects({ go, openNew }) {
+function RealProjects({ rows, go }) {
+  const [tab, setTab] = useState('All')
+  const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
+  const tasksOf = (id) => rows.tasks.filter((t) => t.project_id === id)
+  const doneOf = (id) => tasksOf(id).filter((t) => t.status === 'Done').length
+  const all = rows.projects
+  const list = all.filter((p) => tab === 'All' || p.status === tab)
+  const active = all.filter((p) => p.status !== 'Completed')
+  const risk = all.filter((p) => p.status === 'At risk').length
+  const doneT = rows.tasks.filter((t) => t.status === 'Done').length
+  const donePct = rows.tasks.length ? Math.round((doneT / rows.tasks.length) * 100) : 0
+  return (
+    <Page title="Projects" sub={`${active.length} active · ${risk} at risk · your real data`}>
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Active projects" value={active.length} note={`${all.length} projects in total`} />
+        <Stat label="At risk" value={risk} note={`${risk} of ${active.length} active projects`} tone="red" meter={active.length ? Math.round((risk / active.length) * 100) : 0} />
+        <Stat label="Tasks done" value={`${doneT} of ${rows.tasks.length}`} note={`${donePct}% of all tasks complete`} tone="green" meter={donePct} />
+        <Stat label="Open tasks" value={rows.tasks.length - doneT} note="Not yet marked Done" meter={rows.tasks.length ? 100 - donePct : 0} />
+      </div>
+      <Tabs label="Project status" value={tab} options={['All', ...new Set(all.map((p) => p.status))]} onChange={setTab} />
+      <Card>
+        {list.map((p) => {
+          const n = tasksOf(p.id).length
+          const pct = n ? Math.round((doneOf(p.id) / n) * 100) : 0
+          return (
+            <div key={p.id} className="dp-line">
+              <span className="dp-line__main"><b>{p.name}</b><small>{name(p.client_id)}{p.due_on ? ` · due ${p.due_on}` : ''}{p.budget_inr ? ` · ${inr(Number(p.budget_inr))} budget` : ''}</small></span>
+              <span className="dp-line__bar"><Bar value={pct} /><small>{n ? `${doneOf(p.id)} of ${n} tasks done` : 'No tasks yet'}</small></span>
+              <Badge>{p.status}</Badge>
+            </div>
+          )
+        })}
+        {!list.length && <Empty>{all.length ? 'No projects match.' : 'No projects yet.'}</Empty>}
+      </Card>
+      <p className="dp-note">Add or remove projects and tasks in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+    </Page>
+  )
+}
+function Projects(props) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.rows && role !== 'client') return <RealProjects rows={real.rows} go={props.go} />
+  return <SampleProjects {...props} />
+}
+function SampleProjects({ go, openNew }) {
   const { projects, tasks, can } = useDemo()
   const [tab, setTab] = useState('All')
   const { match, control } = useClientFilter()

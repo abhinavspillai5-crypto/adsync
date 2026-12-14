@@ -10,6 +10,8 @@ const BRANDS = ['monsoon', 'lumen', 'saffron', 'kite', 'northwind', 'brewhaus']
 const CAMPAIGN_STATUS = ['Live', 'In review', 'Scheduled', 'At risk', 'Completed']
 const INVOICE_STATUS = ['Due', 'Overdue', 'Paid']
 const STAGES = ['Client review', 'Internal review']
+const PROJECT_STATUS = ['Planning', 'Active', 'On hold', 'At risk', 'Completed']
+const TASK_STATUS = ['To do', 'In progress', 'In review', 'Done']
 
 const f = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...extra })
 const SECTIONS = {
@@ -33,6 +35,20 @@ const SECTIONS = {
       f('amount_inr', 'Amount (₹)', 'number'), f('status', 'Status', 'select', { options: INVOICE_STATUS, init: 'Due' }),
     ],
   },
+  Projects: {
+    table: 'portal_projects', noun: 'project', needsClient: true,
+    fields: [
+      f('name', 'Project name', 'text', { required: true, max: 160 }), f('status', 'Status', 'select', { options: PROJECT_STATUS, init: 'Planning' }),
+      f('starts_on', 'Starts', 'date'), f('due_on', 'Due', 'date'), f('budget_inr', 'Budget (₹)', 'number'), f('note', 'Note', 'text', { max: 500 }),
+    ],
+  },
+  Tasks: {
+    table: 'portal_tasks', noun: 'task', needsProject: true,
+    fields: [
+      f('title', 'Task', 'text', { required: true, max: 160 }), f('status', 'Status', 'select', { options: TASK_STATUS, init: 'To do' }),
+      f('assignee', 'Assigned to', 'text', { max: 80 }), f('due_on', 'Due', 'date'),
+    ],
+  },
   Approvals: {
     table: 'portal_approvals', noun: 'approval', needsClient: true,
     fields: [
@@ -42,17 +58,21 @@ const SECTIONS = {
     ],
   },
 }
-const KEY = { Clients: 'clients', Campaigns: 'campaigns', Invoices: 'invoices', Approvals: 'approvals' }
+const KEY = { Clients: 'clients', Campaigns: 'campaigns', Invoices: 'invoices', Projects: 'projects', Tasks: 'tasks', Approvals: 'approvals' }
 
 const initial = (sec) => Object.fromEntries(sec.fields.map((x) => [x.key, x.init ?? '']))
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`
 
 // Turns the form into a row, or returns { error } in plain words. The database re-checks all of this.
-function toRow(sec, values, clientId) {
+function toRow(sec, values, parentId) {
   const row = {}
   if (sec.needsClient) {
-    if (!clientId) return { error: 'Pick a client first.' }
-    row.client_id = clientId
+    if (!parentId) return { error: 'Pick a client first.' }
+    row.client_id = parentId
+  }
+  if (sec.needsProject) {
+    if (!parentId) return { error: 'Pick a project first.' }
+    row.project_id = parentId
   }
   for (const x of sec.fields) {
     const v = String(values[x.key] ?? '').trim()
@@ -65,28 +85,28 @@ function toRow(sec, values, clientId) {
     } else if (x.type === 'date') row[x.key] = v || null
     else row[x.key] = v
   }
-  if (row.starts_on && row.ends_on && row.ends_on < row.starts_on) return { error: 'The end date is before the start date.' }
+  if (row.starts_on && (row.ends_on || row.due_on) && (row.ends_on || row.due_on) < row.starts_on) return { error: 'The end date is before the start date.' }
   return { row }
 }
 
-function Form({ sec, clients, onAdd }) {
+function Form({ sec, clients, parents, onAdd }) {
   const [values, setValues] = useState(() => initial(sec))
   const [clientId, setClientId] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const submit = async (e) => {
     e.preventDefault()
-    const { row, error } = toRow(sec, values, clientId || clients[0]?.id)
+    const { row, error } = toRow(sec, values, clientId || parents[0]?.id)
     if (error) return setErr(error)
     setBusy(true); setErr('')
     try { await onAdd(row); setValues(initial(sec)) } catch (x) { setErr(friendly(x)) } finally { setBusy(false) }
   }
   return (
     <form className="md-form" onSubmit={submit} noValidate>
-      {sec.needsClient && (
-        <label className="dp-field"><span>Client</span>
-          <select value={clientId || clients[0]?.id || ''} onChange={(e) => setClientId(e.target.value)}>
-            {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      {(sec.needsClient || sec.needsProject) && (
+        <label className="dp-field"><span>{sec.needsProject ? 'Project' : 'Client'}</span>
+          <select value={clientId || parents[0]?.id || ''} onChange={(e) => setClientId(e.target.value)}>
+            {parents.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
       )}
@@ -131,7 +151,7 @@ export default function MyData() {
       const s = await getSession()
       if (!s) return setPhase('signedout')
       const d = await portal.load()
-      setData(d)
+      setData({ ...d, ...(await portal.loadProjects()) })
       setPhase(d.isAgency ? 'ready' : 'noworkspace')
     } catch (x) { setMsg(friendly(x)); setPhase('error') }
   }, [])
@@ -139,9 +159,14 @@ export default function MyData() {
 
   const mine = useMemo(() => (data ? data.clients.filter((c) => c.owner_id === data.userId) : []), [data])
   const owned = useMemo(() => new Set(mine.map((c) => c.id)), [mine])
+  const myProjects = useMemo(() => (data ? data.projects.filter((p) => owned.has(p.client_id)) : []), [data, owned])
+  const pOwned = useMemo(() => new Set(myProjects.map((p) => p.id)), [myProjects])
   const name = (id) => mine.find((c) => c.id === id)?.name || 'Client'
+  const pName = (id) => myProjects.find((p) => p.id === id)?.name || 'Project'
   const sec = SECTIONS[tab]
-  const rows = data ? (tab === 'Clients' ? mine : data[KEY[tab]].filter((r) => owned.has(r.client_id))) : []
+  const rows = !data ? [] : tab === 'Clients' ? mine : tab === 'Projects' ? myProjects
+    : tab === 'Tasks' ? data.tasks.filter((r) => pOwned.has(r.project_id)) : data[KEY[tab]].filter((r) => owned.has(r.client_id))
+  const parents = sec.needsProject ? myProjects : mine
 
   const add = async (row) => {
     const saved = await portal.add(sec.table, row)
@@ -152,8 +177,10 @@ export default function MyData() {
     try {
       await portal.remove(sec.table, id)
       setData((d) => (tab === 'Clients'
-        ? { ...d, clients: d.clients.filter((x) => x.id !== id), campaigns: d.campaigns.filter((x) => x.client_id !== id), approvals: d.approvals.filter((x) => x.client_id !== id), invoices: d.invoices.filter((x) => x.client_id !== id) }
-        : { ...d, [KEY[tab]]: d[KEY[tab]].filter((x) => x.id !== id) }))
+        ? { ...d, clients: d.clients.filter((x) => x.id !== id), projects: d.projects.filter((x) => x.client_id !== id), tasks: d.tasks.filter((x) => myProjects.find((p) => p.id === x.project_id)?.client_id !== id), campaigns: d.campaigns.filter((x) => x.client_id !== id), approvals: d.approvals.filter((x) => x.client_id !== id), invoices: d.invoices.filter((x) => x.client_id !== id) }
+        : tab === 'Projects'
+          ? { ...d, projects: d.projects.filter((x) => x.id !== id), tasks: d.tasks.filter((x) => x.project_id !== id) }
+          : { ...d, [KEY[tab]]: d[KEY[tab]].filter((x) => x.id !== id) }))
       setMsg(`${sec.noun[0].toUpperCase()}${sec.noun.slice(1)} deleted.`)
     } catch (x) { setMsg(friendly(x)) }
   }
@@ -173,7 +200,7 @@ export default function MyData() {
   }[phase]
 
   return (
-    <Page title="My data" sub="Real clients, campaigns, invoices and approvals, saved to your account. Other pages still show sample data.">
+    <Page title="My data" sub="Real clients, campaigns, invoices, projects, tasks and approvals, saved to your account. Other pages still show sample data.">
       {phase === 'loading' && <Card><p className="dp-muted">Loading your data…</p></Card>}
       {gate && (
         <Card title={gate[0]}>
@@ -191,19 +218,21 @@ export default function MyData() {
           {msg && <p className="md-msg" role="status">{msg}</p>}
           <div className="dp-grid dp-grid--2-1">
             <Card title={`${tab} (${rows.length})`}>
-              {rows.length === 0 && <Empty>{tab === 'Clients' ? 'No clients yet. Add your first one.' : mine.length ? `No ${tab.toLowerCase()} yet.` : 'Add a client first.'}</Empty>}
+              {rows.length === 0 && <Empty>{tab === 'Clients' ? 'No clients yet. Add your first one.' : (sec.needsProject ? myProjects.length : mine.length) ? `No ${tab.toLowerCase()} yet.` : sec.needsProject ? 'Add a project first.' : 'Add a client first.'}</Empty>}
               {tab === 'Clients' && rows.map((c) => <Row key={c.id} name={c.name} line={c.industry || 'No industry set'} extra={c.is_sample ? <Badge>Draft</Badge> : null} onDelete={() => del(c.id)} />)}
               {tab === 'Campaigns' && rows.map((c) => <Row key={c.id} name={c.name} line={`${name(c.client_id)} · ${c.channel || 'No channel'} · ${inr(c.spend)} spent`} extra={<Badge>{c.status}</Badge>} onDelete={() => del(c.id)} />)}
               {tab === 'Invoices' && rows.map((i) => (
                 <Row key={i.id} name={i.number} line={`${name(i.client_id)} · ${inr(i.amount_inr)}${i.due_on ? ` · due ${i.due_on}` : ''}`} onDelete={() => del(i.id)}
                   extra={<select className="md-status" aria-label={`Status of ${i.number}`} value={i.status} onChange={(e) => setInvoiceStatus(i.id, e.target.value)}>{INVOICE_STATUS.map((o) => <option key={o}>{o}</option>)}</select>} />
               ))}
+              {tab === 'Projects' && rows.map((p) => <Row key={p.id} name={p.name} line={`${name(p.client_id)} · ${inr(p.budget_inr)} budget${p.due_on ? ` · due ${p.due_on}` : ''}`} extra={<Badge>{p.status}</Badge>} onDelete={() => del(p.id)} />)}
+              {tab === 'Tasks' && rows.map((t) => <Row key={t.id} name={t.title} line={`${pName(t.project_id)}${t.assignee ? ` · ${t.assignee}` : ''}${t.due_on ? ` · due ${t.due_on}` : ''}`} extra={<Badge>{t.status}</Badge>} onDelete={() => del(t.id)} />)}
               {tab === 'Approvals' && rows.map((a) => <Row key={a.id} name={a.title} line={`${name(a.client_id)} · ${a.kind || 'No type'} · ${a.version}`} extra={<Badge>{a.decision || a.stage}</Badge>} onDelete={() => del(a.id)} />)}
             </Card>
             <Card title={`Add ${sec.noun}`}>
-              {sec.needsClient && !mine.length
-                ? <p className="dp-muted">Add a client first, then you can add {tab.toLowerCase()} for them.</p>
-                : <Form key={tab} sec={sec} clients={mine} onAdd={add} />}
+              {(sec.needsClient || sec.needsProject) && !parents.length
+                ? <p className="dp-muted">{sec.needsProject ? 'Add a project first, then you can add tasks to it.' : `Add a client first, then you can add ${tab.toLowerCase()} for them.`}</p>
+                : <Form key={tab} sec={sec} clients={mine} parents={parents} onAdd={add} />}
             </Card>
           </div>
         </>

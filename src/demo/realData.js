@@ -16,6 +16,9 @@ export function useRealData() {
       const clients = d.clients.filter((c) => c.owner_id === d.userId)
       if (!clients.length) return setState({ ready: true, rows: null })
       const ids = new Set(clients.map((c) => c.id))
+      const pt = await portal.loadProjects()
+      const projects = pt.projects.filter((x) => ids.has(x.client_id))
+      const pids = new Set(projects.map((x) => x.id))
       setState({
         ready: true,
         rows: {
@@ -23,6 +26,8 @@ export function useRealData() {
           campaigns: d.campaigns.filter((x) => ids.has(x.client_id)),
           invoices: d.invoices.filter((x) => ids.has(x.client_id)),
           approvals: d.approvals.filter((x) => ids.has(x.client_id)),
+          projects,
+          tasks: pt.tasks.filter((x) => pids.has(x.project_id)),
         },
       })
     } catch { setState({ ready: true, rows: null }) }

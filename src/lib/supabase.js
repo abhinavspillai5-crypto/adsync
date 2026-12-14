@@ -197,6 +197,15 @@ export const portal = {
   },
   // ---- Agency writes. Each runs as the signed-in user, so row-level security (supabase/portal.sql) is what
   // decides: you can only add, change or remove rows under clients you own. Nothing here uses a service key.
+  // Projects and tasks live in supabase/projects.sql; if that hasn't been run yet this just returns empty lists.
+  async loadProjects() {
+    const sb = await client()
+    const [pr, tk] = await Promise.all([
+      sb.from('portal_projects').select('*').order('created_at'),
+      sb.from('portal_tasks').select('*').order('created_at'),
+    ])
+    return { projects: pr.error ? [] : pr.data, tasks: tk.error ? [] : tk.data }
+  },
   async add(table, row) {
     const { data, error } = await (await client()).from(table).insert(row).select().single()
     if (error) throw error
