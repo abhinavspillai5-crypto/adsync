@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
-import { APPROVALS, PROJECTS, TASKS } from './data.js'
+import { APPROVALS, PROJECTS, TASKS, TEAM } from './data.js'
 import { CAL_EVENTS } from './calendar-data.js'
 import { MAX_ENTRY_HOURS, SEED_TIME, WEEK, canDo, canPage, ROLES } from './roles.js'
 
@@ -33,6 +33,14 @@ export function DemoProvider({ children }) {
   const api = useMemo(() => ({
     ...state,
     setTaskStatus: (id, status) => patch((s) => ({ last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((t) => (t.id === id ? { ...t, status } : t)) })),
+    // Demo only, in memory. Refused unless the role may create tasks; the form validates too.
+    addTask: (t) => {
+      const title = String(t?.title || '').trim()
+      if (!canDo(state.role, 'newTask') || !title || title.length > 160 || !state.projects.some((p) => p.id === t.project)) return false
+      const people = (t.people || []).filter((id) => TEAM.some((m) => m.id === id))
+      patch((s) => ({ last: { id: `t-new-${s.tasks.length + 1}`, n: (s.last?.n || 0) + 1 }, tasks: [{ id: `t-new-${s.tasks.length + 1}`, title, project: t.project, due: t.due || 'No due date', dueKey: t.dueKey ?? 9, priority: ['High', 'Medium', 'Low'].includes(t.priority) ? t.priority : 'Medium', status: 'To do', people, demo: true }, ...s.tasks] }))
+      return true
+    },
     decide: (id, decision, by = 'Abhi Nair') => patch((s) => ({ approvals: s.approvals.map((a) => (a.id === id ? { ...a, decision, log: decision ? [...a.log, { id: `l${a.log.length + 1}`, by, text: decision === 'Approved' ? 'approved this' : 'requested changes', when: stamp(), tone: decision === 'Approved' ? 'green' : 'orange' }] : a.log.slice(0, -1) } : a)) })),
     addComment: (id, text, by = 'Abhi Nair', role = 'Team') => patch((s) => ({ approvals: s.approvals.map((a) => (a.id === id ? { ...a, comments: [...a.comments, { id: `c${a.comments.length + 10}`, by, role, text, when: stamp() }] } : a)) })),
     addProject: (p) => patch((s) => ({ projects: [{ ...p, demo: true }, ...s.projects] })),

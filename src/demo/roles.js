@@ -21,6 +21,7 @@ export const PAGE_ACCESS = {
 // action → roles allowed
 export const ACTIONS = {
   moveTask: ['owner', 'manager', 'designer'],
+  newTask: ['owner', 'manager'],
   logTime: ['owner', 'manager', 'designer'],
   logTimeForOthers: ['owner', 'manager'],
   viewAllHours: ['owner', 'manager'],
@@ -32,7 +33,7 @@ export const ACTIONS = {
   manageRoles: ['owner'],
 }
 export const ACTION_LABELS = {
-  moveTask: 'Move tasks', logTime: 'Log time', logTimeForOthers: 'Log time for others', viewAllHours: 'See everyone’s hours',
+  moveTask: 'Move tasks', newTask: 'Create and assign tasks', logTime: 'Log time', logTimeForOthers: 'Log time for others', viewAllHours: 'See everyone’s hours',
   decide: 'Approve / request changes', newProject: 'Create projects', editCover: 'Change cover pictures', exportFinance: 'Export invoices & reports',
   sendToClient: 'Send to client', manageRoles: 'Manage roles',
 }

@@ -4,6 +4,7 @@ import CoverArt, { CoverThumb } from '../components/CoverArt.jsx'
 import AssetPreview from './AssetPreview.jsx'
 import MyData from './MyData.jsx'
 import { useRealData } from './realData.js'
+import { SampleNewTask, RealNewTask } from './NewTask.jsx'
 import { friendly, portal } from '../lib/supabase.js'
 import { isValidElement, useCallback, useRef, useState } from 'react'
 import {
@@ -474,7 +475,8 @@ function TimeForm({ task, onDone }) {
   )
 }
 function RealTasks({ real, go }) {
-  const { rows, replace } = real
+  const { rows, replace, append } = real
+  const [adding, setAdding] = useState(false)
   const [drag, setDrag] = useState(null)
   const [over, setOver] = useState(null)
   const [note, setNote] = useState('')
@@ -491,7 +493,9 @@ function RealTasks({ real, go }) {
   const drop = (col) => { const t = list.find((x) => x.id === drag); setDrag(null); setOver(null); if (t) setStatus(t, col) }
   const today = new Date().toISOString().slice(0, 10)
   return (
-    <Page title="Tasks" sub={`${list.filter((t) => t.status !== 'Done').length} open · ${list.filter((t) => t.status !== 'Done' && t.due_on && t.due_on < today).length} overdue · your real data`}>
+    <Page title="Tasks" sub={`${list.filter((t) => t.status !== 'Done').length} open · ${list.filter((t) => t.status !== 'Done' && t.due_on && t.due_on < today).length} overdue · your real data`}
+      actions={<button className="dp-pill dp-pill--light" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New task +'}</button>}>
+      {adding && <RealNewTask projects={rows.projects} onSaved={(r) => { append('tasks', r); setNote(`Task ${r.title} created`) }} onClose={() => setAdding(false)} />}
       {err && <p className="md-err" role="alert">{err}</p>}
       <div className="dp-board">
         {COLS.map((col) => (
@@ -530,8 +534,9 @@ function Tasks(props) {
   if (real.rows && role !== 'client') return <RealTasks real={real} go={props.go} />
   return <SampleTasks {...props} />
 }
-function SampleTasks({ go, focus }) {
-  const { tasks, setTaskStatus, can, time, role, last } = useDemo()
+function SampleTasks({ go, focus, notify }) {
+  const { tasks, setTaskStatus, can, time, role, last, projects, addTask } = useDemo()
+  const [adding, setAdding] = useState(false)
   const canMove = can('moveTask')
   const [logFor, setLogFor] = useState(null) // task id whose time form is open
   const { match, control } = useClientFilter()
@@ -548,7 +553,8 @@ function SampleTasks({ go, focus }) {
   const move = (t, dir) => canMove && setTaskStatus(t.id, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
   return (
     <Page title="Tasks" sub={`${tasks.filter((t) => t.status !== 'Done').length} open · ${tasks.filter((t) => t.dueKey === 0 && t.status !== 'Done').length} due today`}
-      actions={<>{control}<Select label="Whose tasks" value={mine} options={['All tasks', 'My tasks']} onChange={setMine} /></>}>
+      actions={<>{control}<Select label="Whose tasks" value={mine} options={['All tasks', 'My tasks']} onChange={setMine} />{can('newTask') && <button className="dp-pill dp-pill--light" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New task +'}</button>}</>}>
+      {adding && <SampleNewTask projects={projects.filter((p) => p.status !== 'Completed')} addTask={addTask} onClose={() => setAdding(false)} onAdded={(m) => { setNote(m); notify?.(m) }} />}
       <div className="dp-board">
         {COLS.map((col) => (
           <div key={col} className={`dp-col${over === col && drag ? ' is-over' : ''}`} data-col={col}

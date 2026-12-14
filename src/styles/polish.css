@@ -258,3 +258,17 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .card__body .intro h1 { line-height: 1.18; letter-spacing: -.01em; word-spacing: normal; text-wrap: balance; }
 .card__body .intro p { line-height: 1.5; word-spacing: normal; margin: 0 auto; }
 @media (max-width: 760px) { .card__body .intro { margin-top: 8px; padding: 8px 0 4px; gap: 8px; } }
+
+/* ---- New task panel ---- */
+.nt-form { display: grid; gap: 12px; padding: 16px; margin-bottom: 14px; border-radius: 18px; background: #fff; border: 1px solid #e5e3fb; }
+.nt-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.nt-people { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.nt-people legend { font-size: 13px; font-weight: 600; margin-bottom: 6px; padding: 0; }
+.nt-chip { cursor: pointer; }
+.nt-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.nt-chip span { display: grid; padding: 6px 12px; border: 1px solid #d9d6f5; border-radius: 12px; font-size: 14px; line-height: 1.2; }
+.nt-chip small { font-size: 11px; color: #6b7280; }
+.nt-chip.is-on span { background: var(--grad-selected); border-color: var(--adsync-violet-line); }
+.nt-chip input:focus-visible + span { outline: 2px solid #5b5bd6; outline-offset: 2px; }
+.nt-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 640px) { .nt-row { grid-template-columns: 1fr; } }

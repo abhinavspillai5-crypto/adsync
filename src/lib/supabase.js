@@ -205,7 +205,8 @@ export const portal = {
       sb.from('portal_tasks').select('*').order('created_at'),
       sb.from('portal_strategies').select('*').order('created_at'),
     ])
-    return { projects: pr.error ? [] : pr.data, tasks: tk.error ? [] : tk.data, strategies: st.error ? [] : st.data }
+    const rows = (r) => (!r.error && Array.isArray(r.data) ? r.data : [])
+    return { projects: rows(pr), tasks: rows(tk), strategies: rows(st) }
   },
   async add(table, row) {
     const { data, error } = await (await client()).from(table).insert(row).select().single()
