@@ -225,3 +225,9 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .dp-preview__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dp-preview__head h2 { margin: 0; }
 .dp-preview p { margin: 0; }
+
+/* Analytics: one-line insight */
+.dp-insight { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 16px; border-radius: 16px; background: linear-gradient(100deg, rgba(110, 153, 255, .12), rgba(250, 164, 255, .14)); border: 1px solid rgba(139, 107, 255, .2); font: 500 14px/1.45 var(--font); color: #2a2d3d; }
+.dp-insight b { font-weight: 700; color: #14141f; }
+.dp-insight__tag { flex: none; font: 700 11px/1 var(--font); letter-spacing: .04em; text-transform: uppercase; color: #fff; padding: 6px 10px; border-radius: 999px; background: linear-gradient(135deg, #ff8a7a, #8b6bff); }
+@media (max-width: 560px) { .dp-insight { flex-direction: column; align-items: flex-start; gap: 8px; } }

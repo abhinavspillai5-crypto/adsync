@@ -680,8 +680,18 @@ function Analytics({ go }) {
   const activeP = PROJECTS.filter((p) => p.status !== 'Completed')
   const riskP = activeP.filter((p) => p.status === 'At risk').length
   const max = Math.max(...REVENUE.map((r) => r.value))
+  // One plain-language takeaway, worked out from the same sample data as the cards below.
+  const cur = REVENUE[REVENUE.length - 1], prev = REVENUE[REVENUE.length - 2]
+  const growth = Math.round(((cur.value - prev.value) / prev.value) * 100)
+  const scored = CAMPAIGNS.filter((c) => c.roas)
+  const best = [...scored].sort((a, b) => b.roas - a.roas)[0]
+  const worst = [...scored].sort((a, b) => a.roas - b.roas)[0]
   return (
     <Page title="Analytics" sub="Agency performance · last 6 months">
+      <p className="dp-insight" role="note">
+        <span className="dp-insight__tag">Insight</span>
+        <span>Revenue grew {growth}% in {cur.month} to ₹{cur.value}L. <b>{best.name}</b> ({best.channel}) returns the most at {best.roas}× ROAS, while <b>{worst.name}</b> ({worst.channel}) is lowest at {worst.roas}×{worst.spend / worst.budget > 0.85 ? ' and has used most of its budget' : ''}.</span>
+      </p>
       <div className="dp-grid dp-grid--4">
         <Stat label="Monthly revenue" value="₹15L" note="83% of the ₹18L target" tone="green" meter={83} />
         <Stat label="Active projects" value={activeP.length} note={`${activeP.length - riskP} of ${activeP.length} on track, ${riskP} at risk`} meter={Math.round(((activeP.length - riskP) / activeP.length) * 100)} />
