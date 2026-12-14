@@ -59,6 +59,9 @@ export const CAMPAIGNS = [
   { id: 'c-saffron', name: 'Winter Menu Teasers', project: 'p-saffron-social', client: 'saffron', channel: 'Instagram', status: 'Live', start: '01 Nov', end: '31 Dec', progress: 20, budget: 90000, spend: 17000, reach: 96000, clicks: 2800, ctr: 2.9, conversions: 410, roas: 5.1, next: 'Shoot dessert reels', nextDue: '19 Nov' },
 ]
 
+// Campaigns featured on the dashboard home (one per client, mixed statuses).
+export const HOME_CAMPAIGNS = ['c-monsoon-ig', 'c-lumen-glow', 'c-kite-search']
+
 export const TASKS = [
   { id: 't1', title: 'Approve Monsoon hero banner', project: 'p-monsoon-launch', due: 'Today · 11 Nov 2026', dueKey: 0, priority: 'High', status: 'To do', people: ['meera', 'rohan', 'sara', 'kabir'] },
   { id: 't2', title: 'Send Q4 report to Lumen', project: 'p-lumen-report', due: 'Tomorrow · 12 Nov 2026', dueKey: 1, priority: 'High', status: 'In progress', people: ['nina', 'kabir'] },

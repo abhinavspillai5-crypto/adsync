@@ -109,7 +109,7 @@ function Art({ kind, uid, b }) {
   }
 }
 
-export default function Poster({ brand = 'monsoon', title, lines, sub, tag, cta, play = false, ratio = 'card', label, className = '' }) {
+export default function Poster({ brand = 'monsoon', title, lines, sub, tag, cta, play = false, ratio = 'card', label, className = '', thumb = false }) {
   const uid = useId().replace(/:/g, '')
   const b = BRANDS[brand] || BRANDS.monsoon
   const H = 200
@@ -153,10 +153,10 @@ export default function Poster({ brand = 'monsoon', title, lines, sub, tag, cta,
         <text key={i} x={tx} y={(tag ? 70 : 64) * s + i * 27 * s} fontSize={25 * s} fontWeight="800" letterSpacing={-0.5 * s} fill={b.ink} style={font}>{t}</text>
       ))}
       {sub && <text x={tx} y={((tag ? 70 : 64) + head.length * 27 + 2) * s} fontSize={10.5 * s} fontWeight="600" fill={b.ink} fillOpacity=".85" style={font}>{sub}</text>}
-      <g transform={`translate(${tx} ${160 * s})`}>
+      {!thumb && <g transform={`translate(${tx} ${160 * s})`}>
         <rect width={(cta_.length * 6.4 + 26) * s} height={22 * s} rx={11 * s} fill={brand === 'lumen' ? '#3a2a6b' : '#fff'} />
         <text x={13 * s} y={14.8 * s} fontSize={9.5 * s} fontWeight="800" fill={brand === 'lumen' ? '#fff' : b.c} style={font}>{cta_} →</text>
-      </g>
+      </g>}
       <rect width={W} height={HH} filter={`url(#${uid}-gr)`} opacity=".22" style={{ mixBlendMode: 'overlay' }} />
       {play && (
         <g transform={`translate(${W / 2} ${HH / 2})`}>

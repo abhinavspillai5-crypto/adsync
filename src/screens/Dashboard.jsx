@@ -6,7 +6,7 @@ import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
 import { ROLES, ROLE_KEYS, canPage, firstPage } from '../demo/roles.js'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
-import { CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
+import { CAMPAIGNS, HOME_CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
 
 // ADSYNC dashboard (Figma "dashboard working" › " dashbord home", 1246:2696).
 // Sidebar and top bar are written by hand from the Figma values; the content frame
@@ -180,7 +180,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
     if (el?.closest('.dz--schedule')) return go('content-calendar/day')
     if (el?.closest('.dz--campaigns')) {
       const i = [...el.closest('.dz--campaigns').querySelectorAll('.dz-card')].indexOf(el.closest('.dz-card'))
-      return go(`advertising/${CAMPAIGNS[Math.max(0, i)].id}`)
+      return go(`advertising/${HOME_CAMPAIGNS[Math.max(0, i)]}`)
     }
     if (el?.closest('.dz--assets')) return go('assets')
     if (el?.closest('.dz-tasks')) {

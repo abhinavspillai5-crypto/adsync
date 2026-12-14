@@ -6,7 +6,8 @@ import TaskStack from './TaskStack.jsx'
 import BrandArt from '../../components/BrandArt.jsx'
 import SchedulePop from './SchedulePop.jsx'
 import { useRef, useState } from 'react'
-import { CAMPAIGNS, PROJECTS } from '../../demo/data.js'
+import { CAMPAIGNS, PROJECTS, HOME_CAMPAIGNS } from '../../demo/data.js'
+import Poster, { CAMPAIGN_POSTER } from '../../components/Poster.jsx'
 import { useDemo } from '../../demo/store.jsx'
 
 const D = (f) => `./assets/dash/${f}`
@@ -123,6 +124,40 @@ const labelOf = (el) => {
   if (named?.startsWith('Task · ')) return named.slice(7)
   const text = (el.innerText || '').split('\n').map((s) => s.trim()).filter(Boolean)
   return text[0] || 'This view'
+}
+
+
+const STATUS_TONE = { Live: '#158961', 'In review': '#db7301', 'At risk': '#d12b3f', Scheduled: '#4a63c9' }
+function HomeCampaignCard({ c }) {
+  const post = CAMPAIGN_POSTER[c.id] || {}
+  const tone = STATUS_TONE[c.status] || '#6a7597'
+  return (
+    <div className="dz-card" style={{ position: "relative", flexShrink: 0, height: 228.045, width: 211.359 }}>
+      <div style={{ position: "absolute", height: 228.045, left: 0, top: 0, width: 211.359 }}>
+        <div style={{ position: "absolute", top: "-0.49%", right: "-0.53%", bottom: "-0.49%", left: "-0.53%" }}>
+          <img alt="" style={{ display: "block", maxWidth: "none", width: "100%", height: "100%" }} src={D("vector-5.svg")} />
+        </div>
+      </div>
+      <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
+        <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
+      </div>
+      <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}><Poster {...post} thumb label={`${c.name} on ${c.channel}`} /></div>
+      <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, width: 189, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</p>
+      <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>{c.channel}</p>
+      <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>{c.progress}%</p>
+      <p style={{ position: "absolute", margin: 0, display: "flex", alignItems: "center", gap: 5, fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 10, color: tone, top: 147.95, whiteSpace: "nowrap" }}>
+        {c.status.toLowerCase()}<i style={{ width: 5.562, height: 5.562, borderRadius: "50%", background: tone, display: "block" }} />
+      </p>
+      <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
+        <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: `${Math.max(c.progress, 2)}%`, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
+      </div>
+      <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 500, lineHeight: "12px", left: 11.13, fontSize: 10, color: "#000", top: 172.43, width: 189 }}>
+        <span className="dz-cmeta">{c.start} – {c.end}</span><span className="dz-cmeta">Next: {c.next} · {c.nextDue}</span>
+      </p>
+      <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
+      <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
+    </div>
+  )
 }
 
 export default function DashboardContent({ onNav, notify, filters = {} }) {
@@ -590,108 +625,7 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
         </div>
       </div>
       <div className="dz dz--campaigns" style={{ position: "absolute", display: "flex", gap: 25, left: 35, top: 425.76 }}>
-        <div style={{ position: "absolute", display: "contents", left: 35, top: 426.88 }} data-name="campaigns">
-          <div className="dz-card" style={{ position: "relative", flexShrink: 0, height: 228.045, width: 211.359 }}>
-            <div style={{ position: "absolute", height: 228.045, left: 0, top: 0, width: 211.359 }}>
-              <div style={{ position: "absolute", top: "-0.49%", right: "-0.53%", bottom: "-0.49%", left: "-0.53%" }}>
-                <img alt="" style={{ display: "block", maxWidth: "none", width: "100%", height: "100%" }} src={D("vector-5.svg")} />
-              </div>
-            </div>
-            <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
-            </div>
-            <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}><BrandArt brand="monsoon" /></div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, whiteSpace: "nowrap" }}>
-              Monsoon Launch
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>
-              Instagram
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
-              25%
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 10, color: "#158961", top: 147.95, whiteSpace: "nowrap" }}>
-              live
-            </p>
-            <div style={{ position: "absolute", left: 30.04, width: 5.562, height: 5.562, top: 150.73 }}>
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("ellipse-8.svg")} />
-            </div>
-            <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
-              <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
-            </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.43, width: 189 }}><span className="dz-cmeta">10 Oct – 24 Nov</span><span className="dz-cmeta">Next: hero banner · 28 Oct</span></p>
-            <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
-            <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
-          </div>
-        </div>
-        <div style={{ position: "absolute", display: "contents", left: 271, top: 425.76 }} data-name="campaigns">
-          <div className="dz-card" style={{ position: "relative", flexShrink: 0, height: 228.045, width: 211.359 }}>
-            <div style={{ position: "absolute", height: 228.045, left: 0, top: 0, width: 211.359 }}>
-              <div style={{ position: "absolute", top: "-0.49%", right: "-0.53%", bottom: "-0.49%", left: "-0.53%" }}>
-                <img alt="" style={{ display: "block", maxWidth: "none", width: "100%", height: "100%" }} src={D("vector-5.svg")} />
-              </div>
-            </div>
-            <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
-            </div>
-            <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}><BrandArt brand="monsoon" /></div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, whiteSpace: "nowrap" }}>
-              Monsoon Launch
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>
-              Instagram
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
-              25%
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 10, color: "#db7301", top: 147.95, whiteSpace: "nowrap" }}>
-              In review
-            </p>
-            <div style={{ position: "absolute", left: 55, width: 5.562, height: 5.562, top: 150.18 }}>
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("ellipse-14.svg")} />
-            </div>
-            <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
-              <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
-            </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.42, width: 189 }}><span className="dz-cmeta">10 Oct – 24 Nov</span><span className="dz-cmeta">Next: hero banner · 28 Oct</span></p>
-            <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
-            <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
-          </div>
-        </div>
-        <div style={{ position: "absolute", display: "contents", left: 508, top: 425.76 }} data-name="campaigns">
-          <div className="dz-card" style={{ position: "relative", flexShrink: 0, height: 228.045, width: 211.359 }}>
-            <div style={{ position: "absolute", height: 228.045, left: 0, top: 0, width: 211.359 }}>
-              <div style={{ position: "absolute", top: "-0.49%", right: "-0.53%", bottom: "-0.49%", left: "-0.53%" }}>
-                <img alt="" style={{ display: "block", maxWidth: "none", width: "100%", height: "100%" }} src={D("vector-5.svg")} />
-              </div>
-            </div>
-            <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
-            </div>
-            <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}><BrandArt brand="monsoon" /></div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, whiteSpace: "nowrap" }}>
-              Monsoon Launch
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>
-              Instagram
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>
-              25%
-            </p>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 10, color: "#db7301", top: 147.95, whiteSpace: "nowrap" }}>
-              In review
-            </p>
-            <div style={{ position: "absolute", left: 55, width: 5.562, height: 5.562, top: 150.18 }}>
-              <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("ellipse-14.svg")} />
-            </div>
-            <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
-              <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: 66.745, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
-            </div>
-            <p style={{ wordBreak: "break-word", position: "absolute", fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 11.13, fontSize: 10, lineHeight: "12px", color: "#000", top: 172.42, width: 189 }}><span className="dz-cmeta">10 Oct – 24 Nov</span><span className="dz-cmeta">Next: hero banner · 28 Oct</span></p>
-            <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
-            <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
-          </div>
-        </div>
+        {HOME_CAMPAIGNS.map((id) => <HomeCampaignCard key={id} c={CAMPAIGNS.find((x) => x.id === id)} />)}
       </div>
       <div className="dz dz--h-tasks" style={{ position: "absolute", display: "flex", gap: 8, alignItems: "center", left: "calc(50% - 184px)", overflow: "hidden", top: 675, width: 679, transform: "translateX(-50%)" }} data-name="Section / Tasks">
         <p style={{ wordBreak: "break-word", fontFamily: "'Inter', var(--font)", fontWeight: 700, lineHeight: "22px", position: "relative", flexShrink: 0, color: "#17191f", fontSize: 17, letterSpacing: -0.17, whiteSpace: "nowrap" }}>
