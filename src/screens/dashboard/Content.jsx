@@ -160,7 +160,8 @@ function HomeCampaignCard({ c }) {
   )
 }
 
-export default function DashboardContent({ onNav, notify, filters = {} }) {
+export default function DashboardContent({ onNav, notify, filters = {}, adsOn = true }) {
+  const up = adsOn ? 0 : 291 // with ad tools off the campaigns row goes and the left column moves up
   // Headline figures come from the same sample data (and live approval state) as the other pages.
   const { approvals } = useDemo()
   const activeProjects = PROJECTS.filter((p) => p.status !== 'Completed')
@@ -611,6 +612,7 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
           </p>
         </div>
       </div>
+      {adsOn && <>
       <div className="dz dz--h-campaigns" style={{ position: "absolute", display: "flex", alignItems: "center", justifyContent: "space-between", left: 37, top: 384, width: 667 }}>
         <p style={{ wordBreak: "break-word", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", position: "relative", flexShrink: 0, fontSize: 18, color: "#000", whiteSpace: "nowrap" }}>
           Campaigns
@@ -627,7 +629,8 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
       <div className="dz dz--campaigns" style={{ position: "absolute", display: "flex", gap: 25, left: 35, top: 425.76 }}>
         {HOME_CAMPAIGNS.map((id) => <HomeCampaignCard key={id} c={CAMPAIGNS.find((x) => x.id === id)} />)}
       </div>
-      <div className="dz dz--h-tasks" style={{ position: "absolute", display: "flex", gap: 8, alignItems: "center", left: "calc(50% - 184px)", overflow: "hidden", top: 675, width: 679, transform: "translateX(-50%)" }} data-name="Section / Tasks">
+      </>}
+      <div className="dz dz--h-tasks" style={{ position: "absolute", display: "flex", gap: 8, alignItems: "center", left: "calc(50% - 184px)", overflow: "hidden", top: 675 - up, width: 679, transform: "translateX(-50%)" }} data-name="Section / Tasks">
         <p style={{ wordBreak: "break-word", fontFamily: "'Inter', var(--font)", fontWeight: 700, lineHeight: "22px", position: "relative", flexShrink: 0, color: "#17191f", fontSize: 17, letterSpacing: -0.17, whiteSpace: "nowrap" }}>
           Tasks
         </p>
@@ -641,8 +644,8 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
           </div>
         </div>
       </div>
-      <TaskStack className="dz dz--tasks" style={{ position: "absolute", height: 370, left: 32, top: 713, width: 680 }} onOpen={(t, el) => onNav?.(t.title, el)} />
-      <div className="dz dz--h-assets" style={{ position: "absolute", display: "flex", gap: 8, alignItems: "center", left: "calc(50% - 184px)", overflow: "hidden", top: 1107, width: 679, transform: "translateX(-50%)" }} data-name="Section / Tasks">
+      <TaskStack className="dz dz--tasks" style={{ position: "absolute", height: 370, left: 32, top: 713 - up, width: 680 }} onOpen={(t, el) => onNav?.(t.title, el)} />
+      <div className="dz dz--h-assets" style={{ position: "absolute", display: "flex", gap: 8, alignItems: "center", left: "calc(50% - 184px)", overflow: "hidden", top: 1107 - up, width: 679, transform: "translateX(-50%)" }} data-name="Section / Tasks">
         <p style={{ wordBreak: "break-word", fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", position: "relative", flexShrink: 0, fontSize: 16, color: "#000", whiteSpace: "nowrap" }}>
           Creative Assests
         </p>
@@ -656,7 +659,7 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
           </div>
         </div>
       </div>
-      <div className="dz dz--banner" style={{ position: "absolute", backgroundColor: "#fff", borderWidth: 1, borderStyle: "solid", borderColor: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", left: 27, overflow: "hidden", paddingLeft: 26, paddingRight: 26, paddingTop: 22, paddingBottom: 22, borderRadius: 22, top: 1145, width: 688 }} data-name="Banner">
+      <div className="dz dz--banner" style={{ position: "absolute", backgroundColor: "#fff", borderWidth: 1, borderStyle: "solid", borderColor: "#fff", display: "flex", alignItems: "center", justifyContent: "space-between", left: 27, overflow: "hidden", paddingLeft: 26, paddingRight: 26, paddingTop: 22, paddingBottom: 22, borderRadius: 22, top: 1145 - up, width: 688 }} data-name="Banner">
         <div style={{ wordBreak: "break-word", display: "flex", flexDirection: "column", gap: 4, alignItems: "flex-start", lineHeight: "normal", overflow: "hidden", position: "relative", flexShrink: 0, color: "#111", whiteSpace: "nowrap" }} data-name="Frame">
           <p style={{ fontFamily: "var(--font)", fontWeight: 700, position: "relative", flexShrink: 0, fontSize: 18 }}>
             Monsoon asset pack is ready for review
@@ -671,7 +674,7 @@ export default function DashboardContent({ onNav, notify, filters = {} }) {
           </p>
         </div>
       </div>
-      <div className="dz dz--assets" style={{ position: "absolute", display: "flex", gap: 24, alignItems: "center", lineHeight: "0", left: 31, top: 1245 }}>
+      <div className="dz dz--assets" style={{ position: "absolute", display: "flex", gap: 24, alignItems: "center", lineHeight: "0", left: 31, top: 1245 - up }}>
         <div className="dz-card" style={{ gridTemplateColumns: "max-content", gridTemplateRows: "max-content", display: "inline-grid", placeItems: "start", position: "relative", flexShrink: 0 }} data-name="campaigns">
           <div style={{ gridColumnStart: 1, height: 228, position: "relative", gridRowStart: 1, width: 211.317 }}>
             <div style={{ position: "absolute", height: 228, left: 0, top: 0, width: 211.317 }}>

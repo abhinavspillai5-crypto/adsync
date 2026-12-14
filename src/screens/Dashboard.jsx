@@ -357,7 +357,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
           <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => go('projects/new')} />
         ) : (
           <div className="dash-frame-wrap">
-            <DashboardContent onNav={onHome} notify={notify} filters={demo.filters} />
+            <DashboardContent onNav={onHome} notify={notify} filters={demo.filters} adsOn={demo.modules.ads} />
           </div>
         )}
       </main>
