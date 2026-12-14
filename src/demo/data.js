@@ -123,10 +123,12 @@ export const REPORTS = [
 ]
 
 export const STRATEGY = [
-  { id: 's1', client: 'monsoon', title: 'Own the first rain', pillar: 'Seasonal moments', goal: 'Lift online sales 18% in the launch window', status: 'Approved' },
-  { id: 's2', client: 'lumen', title: 'Skin you can see through', pillar: 'Creator proof', goal: 'Grow repeat buyers to 30%', status: 'In review' },
-  { id: 's3', client: 'kite', title: 'Money without the jargon', pillar: 'Plain-language finance', goal: 'Cut cost per install by 25%', status: 'Draft' },
-  { id: 's4', client: 'saffron', title: 'A kitchen with stories', pillar: 'Founder voice', goal: '40% more weekday covers', status: 'Approved' },
+  { id: 's1', client: 'monsoon', title: 'Own the first rain', pillar: 'Seasonal moments', goal: 'Lift online sales 18% in the launch window', status: 'Approved', progress: 38, review: '02 Nov' },
+  { id: 's2', client: 'lumen', title: 'Skin you can see through', pillar: 'Creator proof', goal: 'Grow repeat buyers to 30%', status: 'In review', review: '12 Nov' },
+  { id: 's3', client: 'kite', title: 'Money without the jargon', pillar: 'Plain-language finance', goal: 'Cut cost per install by 25%', status: 'Draft', review: '15 Nov' },
+  { id: 's4', client: 'saffron', title: 'A kitchen with stories', pillar: 'Founder voice', goal: '40% more weekday covers', status: 'Approved', progress: 55, review: '20 Oct' },
+  { id: 's5', client: 'northwind', title: 'Monsoon escapes', pillar: 'Destination storytelling', goal: 'Fill 70% of the Kerala package slots', status: 'Approved', progress: 46, review: '28 Oct' },
+  { id: 's6', client: 'brewhaus', title: 'Your third place', pillar: 'Community and loyalty', goal: '2,000 loyalty-app sign-ups', status: 'Draft', review: '18 Nov' },
 ]
 
 export const PUBLISHING = [

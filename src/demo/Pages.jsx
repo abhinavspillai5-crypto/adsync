@@ -75,10 +75,10 @@ const Bar = ({ value, tone }) => (
 // progress bar) so every page's figures look like the home screen's.
 const KPI_ICON = [
   [/risk/i, 'icon-alert.svg'],
-  [/overdue|outstanding|hours|late|draft/i, 'icon-clock.svg'],
-  [/roas/i, 'icon-target.svg'],
+  [/overdue|outstanding|hours|late|draft|review/i, 'icon-clock.svg'],
+  [/roas|strateg|goal/i, 'icon-target.svg'],
   [/nps|satisf/i, 'icon-star.svg'],
-  [/collected|paid|on-time|delivery|progress|utili[sz]ation|tasks?\b|approval|decision|sent\b/i, 'icon-check.svg'],
+  [/collected|paid|on-time|delivery|progress|utili[sz]ation|tasks?\b|approval|approved|decision|sent\b/i, 'icon-check.svg'],
   [/budget|spend|revenue|retainer|invoice|cost/i, 'icon-budget.svg'],
   [/campaign|reach|click|conversion|analytics|report/i, 'icon-chart.svg'],
   [/project|asset/i, 'icon-folder.svg'],
@@ -593,16 +593,38 @@ function Publishing() {
 
 // ---------- Strategy ----------
 function Strategy({ go }) {
+  const n = STRATEGY.length
+  const count = (st) => STRATEGY.filter((s) => s.status === st).length
+  const pct = (k) => Math.round((k / n) * 100)
   return (
     <Page title="Strategy" sub="Positioning and goals for each client">
-      <div className="dp-grid dp-grid--2">
-        {STRATEGY.map((s) => (
-          <button key={s.id} className="dp-card dp-card--click" onClick={() => go(`clients/${s.client}`)}>
-            <span className="dp-card__head"><h2>{s.title}</h2><Badge>{s.status}</Badge></span>
-            <span className="dp-muted">{client(s.client).name} · {s.pillar}</span>
-            <span className="dp-big">{s.goal}</span>
-          </button>
-        ))}
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Strategies" value={n} note={`One for each of ${new Set(STRATEGY.map((s) => s.client)).size} clients`} />
+        <Stat label="Approved" value={count('Approved')} note={`${count('Approved')} of ${n} signed off`} tone="green" meter={pct(count('Approved'))} />
+        <Stat label="In review" value={count('In review')} note="With the client for feedback" meter={pct(count('In review'))} />
+        <Stat label="Drafts" value={count('Draft')} note="Still being written" meter={pct(count('Draft'))} />
+      </div>
+      <div className="dp-grid dp-grid--3">
+        {STRATEGY.map((s) => {
+          const c = client(s.client)
+          const live = CAMPAIGNS.filter((x) => x.client === s.client)
+          const channels = [...new Set(live.map((x) => x.channel.replace(/^Instagram Reels$/, 'Reels')))]
+          const owner = TEAM.find((t) => t.id === c.owner)
+          return (
+            <button key={s.id} className="dp-card dp-card--click dp-strat" onClick={() => go(`clients/${s.client}`)}>
+              <span className="dp-card__head"><h2>{s.title}</h2><Badge>{s.status}</Badge></span>
+              <span className="dp-muted">{c.name} · {s.pillar}</span>
+              <span className="dp-big">{s.goal}</span>
+              {s.progress != null
+                ? <span className="dp-strat__prog"><small>Progress to goal</small><Bar value={s.progress} /><b>{s.progress}%</b></span>
+                : <span className="dp-strat__prog"><small>{s.status === 'In review' ? `Client feedback due ${s.review}` : `Draft due for review ${s.review}`}</small></span>}
+              <span className="dp-strat__foot">
+                <small>{live.length ? `${live.length} campaign${live.length === 1 ? '' : 's'} · ${channels.join(', ')}` : 'No campaigns yet'}</small>
+                {owner && <small>Owner: {owner.name}</small>}
+              </span>
+            </button>
+          )
+        })}
       </div>
     </Page>
   )
