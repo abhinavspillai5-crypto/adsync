@@ -253,11 +253,9 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 }
 .btn--primary:active { transform: translateY(0) scale(.98); }
 
-/* Left-hand intro: heading and line sit together, closer to the progress bar, with even spacing */
-.card__body .intro { align-self: start; margin-top: clamp(40px, 11vh, 104px); padding: 0; gap: 12px; }
-.card__body .intro h1 { line-height: 1.18; letter-spacing: -.01em; word-spacing: normal; text-wrap: balance; }
-.card__body .intro p { line-height: 1.5; word-spacing: normal; margin: 0 auto; }
-@media (max-width: 760px) { .card__body .intro { margin-top: 8px; padding: 8px 0 4px; gap: 8px; } }
+/* Left-hand intro keeps its original position; only the text spacing is evened out */
+.card__body .intro h1 { letter-spacing: -.005em; word-spacing: 0; line-height: 1.18; }
+.card__body .intro p { letter-spacing: 0; word-spacing: 0; line-height: 1.5; }
 
 /* ---- New task panel ---- */
 .nt-form { display: grid; gap: 12px; padding: 16px; margin-bottom: 14px; border-radius: 18px; background: #fff; border: 1px solid #e5e3fb; }
