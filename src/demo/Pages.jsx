@@ -75,12 +75,12 @@ const Bar = ({ value, tone }) => (
 // progress bar) so every page's figures look like the home screen's.
 const KPI_ICON = [
   [/risk/i, 'icon-alert.svg'],
-  [/overdue|outstanding|hours|late/i, 'icon-clock.svg'],
+  [/overdue|outstanding|hours|late|draft/i, 'icon-clock.svg'],
   [/roas/i, 'icon-target.svg'],
   [/nps|satisf/i, 'icon-star.svg'],
-  [/collected|paid|on-time|delivery|progress|utili[sz]ation|tasks?\b|approval|decision/i, 'icon-check.svg'],
+  [/collected|paid|on-time|delivery|progress|utili[sz]ation|tasks?\b|approval|decision|sent\b/i, 'icon-check.svg'],
   [/budget|spend|revenue|retainer|invoice|cost/i, 'icon-budget.svg'],
-  [/campaign|reach|click|conversion|analytics/i, 'icon-chart.svg'],
+  [/campaign|reach|click|conversion|analytics|report/i, 'icon-chart.svg'],
   [/project|asset/i, 'icon-folder.svg'],
   [/due|date|end|schedule/i, 'icon-cal.svg'],
 ]
@@ -643,8 +643,17 @@ function Analytics({ go }) {
 function Reports({ go, notify }) {
   const { role, can } = useDemo()
   const REPORTS = ALL_REPORTS.filter((r) => role !== 'client' || r.client === CLIENT_ROLE_CLIENT)
+  const sent = REPORTS.filter((r) => r.status === 'Sent').length
+  const drafts = REPORTS.filter((r) => r.status === 'Draft').length
+  const pct = (n) => (REPORTS.length ? Math.round((n / REPORTS.length) * 100) : 0)
   return (
     <Page title="Reports" sub="Client reports built from campaign data">
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Total reports" value={REPORTS.length} note={`${new Set(REPORTS.map((r) => r.client)).size} clients covered`} />
+        <Stat label="Sent to clients" value={sent} note={`${sent} of ${REPORTS.length} delivered`} tone="green" meter={pct(sent)} />
+        <Stat label="Drafts to finish" value={drafts} note={drafts ? 'Review, then send to the client' : 'All caught up'} meter={pct(drafts)} />
+        <Stat label="Latest update" value={REPORTS[0]?.updated || '—'} note={REPORTS[0] ? REPORTS[0].title : 'No reports yet'} />
+      </div>
       <Card>
         {REPORTS.map((r) => (
           <button key={r.id} className="dp-line dp-line--click" onClick={() => go(`reports/${r.id}`)}>
@@ -665,6 +674,9 @@ function ReportDetail({ id, go, notify }) {
   const cs = CAMPAIGNS.filter((c) => c.client === r.client)
   const spend = cs.reduce((s, c) => s + c.spend, 0)
   const conv = cs.reduce((s, c) => s + c.conversions, 0)
+  const budget = cs.reduce((s, c) => s + c.budget, 0)
+  const withRoas = cs.filter((c) => c.roas)
+  const roasAvg = withRoas.length ? Math.round((withRoas.reduce((s, c) => s + c.roas, 0) / withRoas.length) * 10) / 10 : 0
   return (
     <Page title={r.title} sub={`${client(r.client).name} · ${r.period}`} back={{ label: 'Reports', go: () => go('reports') }}
       actions={<><Badge>{r.status}</Badge>
@@ -672,10 +684,11 @@ function ReportDetail({ id, go, notify }) {
         {can('exportFinance') && <button className="dp-pill dp-pill--light" onClick={() => reportCsv(r)}>Download CSV</button>}
         {can('sendToClient') && <button className="dp-pill" onClick={() => setSend(true)}>Send to client</button>}</>}>
       {send && <SendDialog to={client(r.client).email} name={client(r.client).contact} subject={`${r.title} (${r.period})`} attachment={`${r.id}-${r.client}.pdf`} onClose={() => setSend(false)} onSent={() => notify(`Demo: nothing was sent. A live workspace would email ${client(r.client).email}`)} />}
-      <div className="dp-grid dp-grid--3">
-        <Stat label="Spend" value={inr(spend)} />
-        <Stat label="Conversions" value={num(conv)} />
-        <Stat label="Cost per conversion" value={conv ? inr(Math.round(spend / conv)) : '—'} />
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Spend" value={inr(spend)} note={`${budget ? Math.round((spend / budget) * 100) : 0}% of ${inr(budget)} budget`} meter={budget ? Math.round((spend / budget) * 100) : 0} />
+        <Stat label="Conversions" value={num(conv)} note={`From ${cs.length} campaign${cs.length === 1 ? '' : 's'}`} />
+        <Stat label="Cost per conversion" value={conv ? inr(Math.round(spend / conv)) : '—'} note={conv ? 'Spend ÷ conversions' : 'No conversions yet'} />
+        <Stat label="Average ROAS" value={roasAvg ? `${roasAvg}×` : '—'} note={roasAvg ? `${roasAvg}× of a 4× target` : 'Not started'} tone={roasAvg && roasAvg < 2 ? 'red' : undefined} meter={Math.min(100, Math.round((roasAvg / 4) * 100))} />
       </div>
       <Card title="Campaigns in this report">{cs.map((c) => <CampaignRow key={c.id} c={c} go={go} />)}</Card>
     </Page>
