@@ -68,3 +68,13 @@ export default function CoverArt({ id, poster, wide = false, label, editable = t
     </>
   )
 }
+
+// Small read-only version for list rows: an uploaded cover, else the photo, else the drawn poster.
+export function CoverThumb({ id, poster, label }) {
+  const { covers } = useDemo()
+  const custom = covers[id]
+  const photo = COVER_PHOTO[id]
+  if (custom) return <img className="cover-img no-dark" src={custom} alt="" />
+  if (photo) return <img className="cover-img no-dark" src={photo.src} style={{ objectPosition: photo.pos }} alt="" loading="lazy" />
+  return <Poster {...poster} thumb label={label || ''} />
+}
