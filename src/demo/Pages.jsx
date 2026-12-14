@@ -321,7 +321,45 @@ function CampaignRow({ c, go }) {
     </button>
   )
 }
-function Advertising({ go }) {
+function RealAdvertising({ rows, go }) {
+  const [tab, setTab] = useState('All')
+  const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
+  const all = rows.campaigns
+  const list = all.filter((c) => tab === 'All' || c.status === tab)
+  const sum = (k) => all.reduce((n, c) => n + Number(c[k] || 0), 0)
+  const live = all.filter((c) => c.status === 'Live').length
+  const tabs = ['All', ...new Set(all.map((c) => c.status))]
+  return (
+    <Page title="Advertising" sub="Campaigns across every client · your real data">
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Live campaigns" value={live} note={`${live} of ${all.length} campaigns are live`} tone="green" meter={all.length ? Math.round((live / all.length) * 100) : 0} />
+        <Stat label="Total spend" value={inr(sum('spend'))} note="Across all campaigns" />
+        <Stat label="Reach" value={num(sum('reach'))} note={`${num(sum('clicks'))} clicks`} />
+        <Stat label="Conversions" value={num(sum('conversions'))} note={sum('clicks') ? `${((sum('conversions') / sum('clicks')) * 100).toFixed(1)}% of clicks` : 'No clicks yet'} tone="green" />
+      </div>
+      <Tabs label="Campaign status" value={tab} options={tabs} onChange={setTab} />
+      <Card>
+        {list.map((c) => (
+          <div key={c.id} className="dp-line">
+            <span className="dp-thumb dp-thumb--poster"><BrandArt brand={rows.clients.find((x) => x.id === c.client_id)?.brand || 'monsoon'} /></span>
+            <span className="dp-line__main"><b>{c.name}</b><small>{name(c.client_id)} · {c.channel || 'No channel'}{c.starts_on ? ` · ${c.starts_on}${c.ends_on ? ` – ${c.ends_on}` : ''}` : ''}</small></span>
+            <span className="dp-line__bar"><small>{inr(c.spend)} spent · {num(c.reach)} reach</small></span>
+            <Badge>{c.status}</Badge>
+          </div>
+        ))}
+        {!list.length && <Empty>No campaigns here yet.</Empty>}
+      </Card>
+      <p className="dp-note">Add or remove campaigns in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+    </Page>
+  )
+}
+function Advertising(props) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.rows && role !== 'client') return <RealAdvertising rows={real.rows} go={props.go} />
+  return <SampleAdvertising {...props} />
+}
+function SampleAdvertising({ go }) {
   const [tab, setTab] = useState('All')
   const { match, control } = useClientFilter()
   const list = CAMPAIGNS.filter((c) => (tab === 'All' || c.status === tab) && match(c.client))
