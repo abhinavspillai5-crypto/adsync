@@ -278,6 +278,7 @@ export default function App() {
       screen = (
         <Dashboard
           name={data.account.name.trim().split(/\s+/)[0] || 'Abhi'}
+          services={data.workspace.services}
           entering={dashEntering}
           onEntered={() => setDashEntering(false)}
           onNav={(what, raw) => toast(raw ? what : `${what} opens in release 2 · Agency Operations Dashboard`)}

@@ -283,3 +283,12 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .bl-swatch:focus-visible { outline: 2px solid #5b5bd6; outline-offset: 2px; }
 @media (max-width: 700px) { .bl-form { grid-template-columns: 1fr; } .bl-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .bl-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0; }
+.rs-wrap { display: inline-flex; flex-direction: column; gap: 2px; }
+.st-switch { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; font-weight: 600; cursor: pointer; }
+.st-switch input { width: 20px; height: 20px; accent-color: #7359e5; }
+.so-banner { padding: 12px 16px; border-radius: 14px; background: #fff7e6; border: 1px solid #f3dca8; margin: 8px 0; font-size: 14px; }
+.so-banner--done { background: #eaf6ef; border-color: #bfe3cc; }
+.so-banner .dp-inline { margin-left: 8px; }
+.so-banner { padding: 12px 16px; border-radius: 14px; background: #fff7e6; border: 1px solid #f3dca8; margin: 8px 0; font-size: 14px; }
+.so-banner--done { background: #eaf6ef; border-color: #bfe3cc; }
+.so-banner .dp-inline { margin-left: 8px; }

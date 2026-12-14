@@ -4,7 +4,8 @@ import DashboardContent from './dashboard/Content.jsx'
 import ChatBot from '../components/ChatBot.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
-import { ROLES, ROLE_KEYS, canPage, firstPage } from '../demo/roles.js'
+import { AD_PAGES, AD_SERVICES, ROLES, ROLE_KEYS, canPage as canPageRole, firstPage } from '../demo/roles.js'
+import { useRealData, viewMode, setViewMode } from '../demo/realData.js'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { CAMPAIGNS, HOME_CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
 
@@ -69,8 +70,13 @@ export default function Dashboard(props) {
   )
 }
 
-function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
+function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, services }) {
   const demo = useDemo()
+  const real = useRealData()
+  // Advertising pages are shown only if the agency runs advertising. Seeded once from the services picked in onboarding
+  // (no services chosen, e.g. someone who skipped onboarding, keeps everything on); the owner can change it in Settings.
+  useEffect(() => { if (services?.length) demo.seedAds(services.some((s) => AD_SERVICES.includes(s))) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const canPage = (r, page) => canPageRole(r, page) && (demo.modules.ads || !AD_PAGES.includes(page || 'dashboard'))
   const [sub, setSub] = useState(readSub)
   const [drawer, setDrawer] = useState(false)
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('adsync-nav') === 'min' } catch { return false } })
@@ -333,6 +339,11 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
             </select>
           </label>
           <small id="dash-role-note">Demo switch: it changes the view, it isn’t a login.</small>
+          {real.available && (
+            <button onClick={() => setViewMode(viewMode() === 'sample' ? 'real' : 'sample')}>
+              {viewMode() === 'sample' ? 'Show my real data' : 'Show sample demo'}
+            </button>
+          )}
           <button onClick={() => { demo.reset(); notify('Demo data reset') }}>Reset demo</button>
         </div>
       </aside>
@@ -341,7 +352,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav }) {
 
       <main className="dash-main" ref={mainRef}>
         {!allowedHere ? (
-          <Restricted go={go} role={role} page={sub.page} />
+          <Restricted go={go} role={role} page={sub.page} hidden={canPageRole(role, pageKey) && AD_PAGES.includes(pageKey) && !demo.modules.ads} />
         ) : sub.page ? (
           <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => go('projects/new')} />
         ) : (

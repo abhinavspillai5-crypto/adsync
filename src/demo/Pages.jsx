@@ -4,7 +4,7 @@ import { presetLook, lookOf } from '../components/BrandArt.jsx'
 import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
 import CoverArt, { CoverThumb } from '../components/CoverArt.jsx'
 import AssetPreview from './AssetPreview.jsx'
-import MyData from './MyData.jsx'
+import MyData, { SECTIONS as REAL_SECTIONS, KEY as REAL_KEY, Form as AddForm } from './MyData.jsx'
 import { useRealData } from './realData.js'
 import { SampleNewTask, RealNewTask } from './NewTask.jsx'
 import { friendly, portal } from '../lib/supabase.js'
@@ -20,7 +20,7 @@ import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
 import { useDemo } from './store.jsx'
 import { Flash, MiddleText } from '../components/Flash.jsx'
-import { ACTIONS, ACTION_LABELS, CAPACITY, CLIENT_ROLE_CLIENT, capToDate, MAX_ENTRY_HOURS, PAGE_ACCESS, ROLES, ROLE_KEYS, WEEK, fmtH, hoursOf, utilOf } from './roles.js'
+import { ACTIONS, ACTION_LABELS, CAPACITY, CLIENT_ROLE_CLIENT, capToDate, MAX_ENTRY_HOURS, PAGE_ACCESS, canPage, ROLES, ROLE_KEYS, WEEK, fmtH, hoursOf, utilOf } from './roles.js'
 import { CampaignDetailPage, Metric, NewProjectPage } from './ProjectPages.jsx'
 
 // Release-2 screens for the public demo. They reuse the dashboard's own vocabulary:
@@ -136,13 +136,51 @@ function useClientFilter() {
 }
 
 // ---------- Clients ----------
-function RealClients({ rows, go }) {
+// Shared bits for the pages that show a signed-in agency's real data.
+function PendingPage({ title }) { return <Page title={title}><Card><p className="dp-muted">Loading your workspace…</p></Card></Page> }
+// "+ New …" button and its panel; a saved row is added straight into the page.
+function useAdd(section, real, label) {
+  const [open, setOpen] = useState(false)
+  const { rows, append } = real
+  const sec = REAL_SECTIONS[section]
+  const parents = sec.needsProject ? rows.projects : rows.clients
+  const need = (sec.needsClient || sec.needsProject) && !parents.length
+  const button = <button className="dp-pill dp-pill--light" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Close' : label}</button>
+  const panel = open && (
+    <div className="nt-form">
+      {need
+        ? <p className="dp-muted">{sec.needsProject ? 'Add a project first, then you can add tasks to it.' : 'Add a client first (Clients page), then come back.'}</p>
+        : <AddForm key={section} sec={sec} clients={rows.clients} parents={parents} onAdd={async (row) => { append(REAL_KEY[section], await portal.add(sec.table, row)); setOpen(false) }} />}
+    </div>
+  )
+  return { button, panel }
+}
+// A status dropdown that saves straight to the row.
+function RealStatus({ real, table, keyName, row, options, field = 'status', label }) {
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const change = async (v) => {
+    setBusy(true); setErr('')
+    try { real.replace(keyName, await portal.change(table, row.id, { [field]: v })) } catch (e) { setErr(friendly(e)) } finally { setBusy(false) }
+  }
+  return (
+    <span className="rs-wrap">
+      <select className="md-status" aria-label={label} value={row[field]} disabled={busy} onChange={(e) => change(e.target.value)}>
+        {[...new Set([row[field], ...options])].map((o) => <option key={o}>{o}</option>)}
+      </select>
+      {err && <small className="md-err" role="alert">{err}</small>}
+    </span>
+  )
+}
+function RealClients({ rows, go, real }) {
+  const add = useAdd('Clients', real, 'New client +')
   const [q, setQ] = useState('')
   const list = rows.clients.filter((c) => `${c.name} ${c.industry || ''}`.toLowerCase().includes(q.toLowerCase()))
   const owed = (id) => rows.invoices.filter((i) => i.client_id === id && i.status !== 'Paid').reduce((n, i) => n + Number(i.amount_inr || 0), 0)
   return (
     <Page title="Clients" sub={`${rows.clients.length} ${rows.clients.length === 1 ? "client" : "clients"} · your real data`}
-      actions={<input className="dp-search" type="search" placeholder="Filter clients…" aria-label="Filter clients" value={q} onChange={(e) => setQ(e.target.value)} />}>
+      actions={<>{add.button}<input className="dp-search" type="search" placeholder="Filter clients…" aria-label="Filter clients" value={q} onChange={(e) => setQ(e.target.value)} /></>}>
+      {add.panel}
       <div className="dp-grid dp-grid--3">
         {list.map((c) => (
           <div key={c.id} className="dp-card dp-clientcard">
@@ -156,16 +194,17 @@ function RealClients({ rows, go }) {
             <span className="dp-row"><span>Unpaid invoices</span><b>{inr(owed(c.id))}</b></span>
           </div>
         ))}
-        {!list.length && <Empty>No clients match “{q}”.</Empty>}
+        {!list.length && <Empty>{rows.clients.length ? `No clients match “${q}”.` : 'No clients yet. Press “New client +” to add your first one.'}</Empty>}
       </div>
-      <p className="dp-note">Add or remove clients in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      <p className="dp-note">Brand looks and deleting are in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
     </Page>
   )
 }
 function Clients({ go }) {
   const real = useRealData()
   const { role } = useDemo()
-  if (real.rows && role !== 'client') return <RealClients rows={real.rows} go={go} />
+  if (real.loading) return <PendingPage title="Clients" />
+  if (real.rows && role !== 'client') return <RealClients rows={real.rows} real={real} go={go} />
   return <SampleClients go={go} />
 }
 function SampleClients({ go }) {
@@ -267,8 +306,20 @@ function ProjectRow({ p, go }) {
     </button>
   )
 }
-const STATUSES = ['All', 'Live', 'In progress', 'In review', 'Planning', 'At risk', 'Completed']
-function RealProjects({ rows, go }) {
+const STATUSES = ['All', 'Live', 'In progress', 'In review', 'Planning', 'At risk', 'Ready for sign-off', 'Completed']
+function RealProjects({ rows, go, real }) {
+  const add = useAdd('Projects', real, 'New project +')
+  const [sending, setSending] = useState('')
+  const [soErr, setSoErr] = useState('')
+  // Mark the project Ready for sign-off and create the final-delivery approval linked to it.
+  const sendSignOff = async (p) => {
+    setSending(p.id); setSoErr('')
+    try {
+      const saved = await portal.change('portal_projects', p.id, { status: 'Ready for sign-off' })
+      real.replace('projects', saved)
+      real.append('approvals', await portal.add('portal_approvals', { client_id: p.client_id, project_id: p.id, title: `Final delivery: ${p.name}`.slice(0, 160), kind: 'Project sign-off', version: 'Final', stage: 'Client review', requested_on: new Date().toISOString().slice(0, 10), note: 'Everything for this project is delivered. Please confirm you are happy to close it.' }))
+    } catch (e) { setSoErr(friendly(e)) } finally { setSending('') }
+  }
   const [tab, setTab] = useState('All')
   const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
   const tasksOf = (id) => rows.tasks.filter((t) => t.project_id === id)
@@ -280,7 +331,9 @@ function RealProjects({ rows, go }) {
   const doneT = rows.tasks.filter((t) => t.status === 'Done').length
   const donePct = rows.tasks.length ? Math.round((doneT / rows.tasks.length) * 100) : 0
   return (
-    <Page title="Projects" sub={`${active.length} active · ${risk} at risk · your real data`}>
+    <Page title="Projects" sub={`${active.length} active · ${risk} at risk · your real data`} actions={add.button}>
+      {add.panel}
+      {soErr && <p className="md-err" role="alert">{soErr}</p>}
       <div className="dp-grid dp-grid--4">
         <Stat label="Active projects" value={active.length} note={`${all.length} projects in total`} />
         <Stat label="At risk" value={risk} note={`${risk} of ${active.length} active projects`} tone="red" meter={active.length ? Math.round((risk / active.length) * 100) : 0} />
@@ -296,20 +349,22 @@ function RealProjects({ rows, go }) {
             <div key={p.id} className="dp-line">
               <span className="dp-line__main"><b>{p.name}</b><small>{name(p.client_id)}{p.due_on ? ` · due ${p.due_on}` : ''}{p.budget_inr ? ` · ${inr(Number(p.budget_inr))} budget` : ''}</small></span>
               <span className="dp-line__bar"><Bar value={pct} /><small>{n ? `${doneOf(p.id)} of ${n} tasks done` : 'No tasks yet'}</small></span>
-              <Badge>{p.status}</Badge>
+              <RealStatus real={real} table="portal_projects" keyName="projects" row={p} options={REAL_SECTIONS.Projects.fields[1].options} label={`Status of ${p.name}`} />
+              {p.status !== 'Completed' && p.status !== 'Ready for sign-off' && <button type="button" className="dp-link" disabled={sending === p.id} onClick={() => sendSignOff(p)}>{sending === p.id ? 'Sending…' : 'Send for sign-off'}</button>}
             </div>
           )
         })}
-        {!list.length && <Empty>{all.length ? 'No projects match.' : 'No projects yet.'}</Empty>}
+        {!list.length && <Empty>{all.length ? 'No projects match.' : 'No projects yet. Press “New project +” to add one.'}</Empty>}
       </Card>
-      <p className="dp-note">Add or remove projects and tasks in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      <p className="dp-note">Delete projects, and add tasks, in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
     </Page>
   )
 }
 function Projects(props) {
   const real = useRealData()
   const { role } = useDemo()
-  if (real.rows && role !== 'client') return <RealProjects rows={real.rows} go={props.go} />
+  if (real.loading) return <PendingPage title="Projects" />
+  if (real.rows && role !== 'client') return <RealProjects rows={real.rows} real={real} go={props.go} />
   return <SampleProjects {...props} />
 }
 function SampleProjects({ go, openNew }) {
@@ -338,15 +393,21 @@ function SampleProjects({ go, openNew }) {
     </Page>
   )
 }
-function ProjectDetail({ id, go }) {
-  const { projects, tasks, setTaskStatus } = useDemo()
+function ProjectDetail({ id, go, notify }) {
+  const { projects, tasks, setTaskStatus, can, requestSignOff, approvals } = useDemo()
   const p = byId(projects, id)
   if (!p) return <NotFound go={go} />
   const ts = tasks.filter((t) => t.project === p.id)
   const cs = CAMPAIGNS.filter((c) => c.project === p.id)
   return (
     <Page title={p.name} sub={`${client(p.client).name} · ${p.start} – ${p.due}`} back={{ label: 'Projects', go: () => go('projects') }}
-      actions={<Badge>{p.status}</Badge>}>
+      actions={<><Badge>{p.status}</Badge>{can('newProject') && p.status !== 'Completed' && p.status !== 'Ready for sign-off' && (
+        <button className="dp-pill" onClick={() => { if (requestSignOff(p.id)) notify?.('Sent to the client for final sign-off (demo)') }}>Send for client sign-off</button>)}</>}>
+      {p.status === 'Ready for sign-off' && (
+        <div className="so-banner"><b>Waiting for the client’s sign-off.</b> They will see “Final delivery: {p.name}” in their Approvals. When they approve, this project closes.
+          {approvals.some((a) => a.id === `a-final-${p.id}`) && <button className="dp-inline" onClick={() => go(`approvals/a-final-${p.id}`)}>Open the approval →</button>}</div>
+      )}
+      {p.status === 'Completed' && <div className="so-banner so-banner--done"><b>Delivered and signed off.</b> The client confirmed this project is complete.</div>}
       <div className="dp-grid dp-grid--4">
         <Stat label="Progress" value={`${p.progress}%`} note={<Bar value={p.progress} />} />
         <Stat label="Budget" value={inr(p.budget)} note={`${inr(p.spent)} spent`} />
@@ -381,7 +442,8 @@ function CampaignRow({ c, go }) {
     </button>
   )
 }
-function RealAdvertising({ rows, go }) {
+function RealAdvertising({ rows, go, real }) {
+  const add = useAdd('Campaigns', real, 'New campaign +')
   const [tab, setTab] = useState('All')
   const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
   const all = rows.campaigns
@@ -390,7 +452,8 @@ function RealAdvertising({ rows, go }) {
   const live = all.filter((c) => c.status === 'Live').length
   const tabs = ['All', ...new Set(all.map((c) => c.status))]
   return (
-    <Page title="Advertising" sub="Campaigns across every client · your real data">
+    <Page title="Advertising" sub="Campaigns across every client · your real data" actions={add.button}>
+      {add.panel}
       <div className="dp-grid dp-grid--4">
         <Stat label="Live campaigns" value={live} note={`${live} of ${all.length} campaigns are live`} tone="green" meter={all.length ? Math.round((live / all.length) * 100) : 0} />
         <Stat label="Total spend" value={inr(sum('spend'))} note="Across all campaigns" />
@@ -404,19 +467,20 @@ function RealAdvertising({ rows, go }) {
             <span className="dp-thumb dp-thumb--poster"><BrandArt brand={rows.clients.find((x) => x.id === c.client_id)?.brand || 'monsoon'} look={lookOf(rows.clients.find((x) => x.id === c.client_id))} /></span>
             <span className="dp-line__main"><b>{c.name}</b><small>{name(c.client_id)} · {c.channel || 'No channel'}{c.starts_on ? ` · ${c.starts_on}${c.ends_on ? ` – ${c.ends_on}` : ''}` : ''}</small></span>
             <span className="dp-line__bar"><small>{inr(c.spend)} spent · {num(c.reach)} reach</small></span>
-            <Badge>{c.status}</Badge>
+            <RealStatus real={real} table="portal_campaigns" keyName="campaigns" row={c} options={REAL_SECTIONS.Campaigns.fields[2].options} label={`Status of ${c.name}`} />
           </div>
         ))}
-        {!list.length && <Empty>No campaigns here yet.</Empty>}
+        {!list.length && <Empty>No campaigns here yet. Press “New campaign +” to add one.</Empty>}
       </Card>
-      <p className="dp-note">Add or remove campaigns in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
     </Page>
   )
 }
 function Advertising(props) {
   const real = useRealData()
   const { role } = useDemo()
-  if (real.rows && role !== 'client') return <RealAdvertising rows={real.rows} go={props.go} />
+  if (real.loading) return <PendingPage title="Advertising" />
+  if (real.rows && role !== 'client') return <RealAdvertising rows={real.rows} real={real} go={props.go} />
   return <SampleAdvertising {...props} />
 }
 function SampleAdvertising({ go }) {
@@ -546,6 +610,7 @@ function RealTasks({ real, go }) {
 function Tasks(props) {
   const real = useRealData()
   const { role } = useDemo()
+  if (real.loading) return <PendingPage title="Tasks" />
   if (real.rows && role !== 'client') return <RealTasks real={real} go={props.go} />
   return <SampleTasks {...props} />
 }
@@ -614,6 +679,7 @@ function SampleTasks({ go, focus, notify }) {
 const APPROVAL_ASSET = { a1: 'as1', a2: 'as2', a3: 'as3', a4: 'as4', a5: 'as5' }
 function RealApprovals({ real, go }) {
   const { rows, replace } = real
+  const add = useAdd('Approvals', real, 'New approval +')
   const [tab, setTab] = useState('Waiting')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState('')
@@ -621,10 +687,15 @@ function RealApprovals({ real, go }) {
   const list = rows.approvals.filter((a) => (tab === 'Waiting' ? !a.decision : !!a.decision))
   const decide = async (a, decision) => {
     setBusy(a.id); setMsg('')
-    try { replace('approvals', await portal.change('portal_approvals', a.id, { decision })) } catch (e) { setMsg(friendly(e)) } finally { setBusy('') }
+    try {
+      replace('approvals', await portal.change('portal_approvals', a.id, { decision }))
+      // A project's final sign-off also moves the project: approved -> Completed, changes requested -> back to Active.
+      if (a.project_id) replace('projects', await portal.change('portal_projects', a.project_id, { status: decision === 'Approved' ? 'Completed' : decision ? 'Active' : 'Ready for sign-off' }))
+    } catch (e) { setMsg(friendly(e)) } finally { setBusy('') }
   }
   return (
-    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · your real data`}>
+    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · your real data`} actions={add.button}>
+      {add.panel}
       <Tabs label="Approval state" value={tab} options={['Waiting', 'Decided']} onChange={setTab} />
       {msg && <p className="md-err" role="alert">{msg}</p>}
       <div className="dp-grid dp-grid--2">
@@ -645,13 +716,14 @@ function RealApprovals({ real, go }) {
         ))}
         {!list.length && <Empty>{tab === 'Waiting' ? 'All caught up. Nothing waiting for approval.' : 'No decisions yet.'}</Empty>}
       </div>
-      <p className="dp-note">Add or remove approvals in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
     </Page>
   )
 }
 function Approvals({ go }) {
   const real = useRealData()
   const { role: r0 } = useDemo()
+  if (real.loading) return <PendingPage title="Approvals" />
   if (real.rows && r0 !== 'client') return <RealApprovals real={real} go={go} />
   return <SampleApprovals go={go} />
 }
@@ -875,13 +947,15 @@ function Publishing() {
 }
 
 // ---------- Strategy ----------
-function RealStrategy({ rows, go }) {
+function RealStrategy({ rows, go, real }) {
+  const add = useAdd('Strategy', real, 'New strategy +')
   const all = rows.strategies
   const count = (st) => all.filter((s) => s.status === st).length
   const pct = (k) => (all.length ? Math.round((k / all.length) * 100) : 0)
   const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
   return (
-    <Page title="Strategy" sub="Positioning and goals for each client · your real data">
+    <Page title="Strategy" sub="Positioning and goals for each client · your real data" actions={add.button}>
+      {add.panel}
       <div className="dp-grid dp-grid--4">
         <Stat label="Strategies" value={all.length} note={`Across ${new Set(all.map((s) => s.client_id)).size === 1 ? "1 client" : `${new Set(all.map((s) => s.client_id)).size} clients`}`} />
         <Stat label="Approved" value={count('Approved')} note={`${count('Approved')} of ${all.length} signed off`} tone="green" meter={pct(count('Approved'))} />
@@ -894,7 +968,7 @@ function RealStrategy({ rows, go }) {
           const channels = [...new Set(live.map((x) => x.channel).filter(Boolean))]
           return (
             <div key={s.id} className="dp-card dp-strat">
-              <span className="dp-card__head"><h2>{s.title}</h2><Badge>{s.status}</Badge></span>
+              <span className="dp-card__head"><h2>{s.title}</h2><RealStatus real={real} table="portal_strategies" keyName="strategies" row={s} options={REAL_SECTIONS.Strategy.fields[3].options} label={`Status of ${s.title}`} /></span>
               <span className="dp-muted">{name(s.client_id)}{s.pillar ? ` · ${s.pillar}` : ''}</span>
               {s.goal && <span className="dp-big">{s.goal}</span>}
               {s.progress != null
@@ -904,16 +978,17 @@ function RealStrategy({ rows, go }) {
             </div>
           )
         })}
-        {!all.length && <Empty>No strategies yet. Add one in My data.</Empty>}
+        {!all.length && <Empty>No strategies yet. Press “New strategy +” to add one.</Empty>}
       </div>
-      <p className="dp-note">Add or remove strategies in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
     </Page>
   )
 }
 function Strategy(props) {
   const real = useRealData()
   const { role } = useDemo()
-  if (real.rows && role !== 'client') return <RealStrategy rows={real.rows} go={props.go} />
+  if (real.loading) return <PendingPage title="Strategy" />
+  if (real.rows && role !== 'client') return <RealStrategy rows={real.rows} real={real} go={props.go} />
   return <SampleStrategy {...props} />
 }
 function SampleStrategy({ go }) {
@@ -996,6 +1071,38 @@ function Analytics({ go }) {
     </Page>
   )
 }
+function RealDeliveryReports({ rows, go }) {
+  const stats = rows.clients.map((c) => {
+    const ps = rows.projects.filter((p) => p.client_id === c.id)
+    const pids = new Set(ps.map((p) => p.id))
+    const ts = rows.tasks.filter((t) => pids.has(t.project_id))
+    const ap = rows.approvals.filter((a) => a.client_id === c.id)
+    const inv = rows.invoices.filter((i) => i.client_id === c.id)
+    const sum = (list, st) => list.filter((i) => i.status === st).reduce((n, i) => n + Number(i.amount_inr || 0), 0)
+    return { c, projects: ps.length, done: ps.filter((p) => p.status === 'Completed').length, tasks: ts.length, tasksDone: ts.filter((t) => t.status === 'Done').length, decided: ap.filter((a) => a.decision).length, approvals: ap.length, paid: sum(inv, 'Paid'), unpaid: sum(inv, 'Due') + sum(inv, 'Overdue') }
+  })
+  const tot = (k) => stats.reduce((n, r) => n + r[k], 0)
+  return (
+    <Page title="Reports" sub="Delivery per client, from your projects, tasks, approvals and invoices">
+      <div className="dp-grid dp-grid--4">
+        <Stat label="Projects delivered" value={`${tot('done')} of ${tot('projects')}`} note="Marked Completed" tone="green" meter={tot('projects') ? Math.round((tot('done') / tot('projects')) * 100) : 0} />
+        <Stat label="Tasks done" value={`${tot('tasksDone')} of ${tot('tasks')}`} note="Across all projects" meter={tot('tasks') ? Math.round((tot('tasksDone') / tot('tasks')) * 100) : 0} />
+        <Stat label="Approvals decided" value={`${tot('decided')} of ${tot('approvals')}`} note="Client and internal sign-offs" meter={tot('approvals') ? Math.round((tot('decided') / tot('approvals')) * 100) : 0} />
+        <Stat label="Collected" value={inr(tot('paid'))} note={`${inr(tot('unpaid'))} still unpaid`} tone="green" />
+      </div>
+      <Card>
+        {stats.map((r) => (
+          <div key={r.c.id} className="dp-line">
+            <span className="dp-line__main"><b>{r.c.name}</b><small>{r.projects ? `${r.done} of ${r.projects} projects delivered · ${r.tasksDone} of ${r.tasks} tasks done` : 'No projects yet'}</small></span>
+            <span className="dp-line__bar"><small>{r.approvals ? `${r.decided} of ${r.approvals} approvals decided` : 'No approvals'} · {inr(r.paid)} paid{r.unpaid ? ` · ${inr(r.unpaid)} unpaid` : ''}</small></span>
+          </div>
+        ))}
+        {!stats.length && <Empty>Add a client and a project to see delivery reports.</Empty>}
+      </Card>
+      <p className="dp-note">Figures come from your own data. Running ads? Switch the Advertising tools on in <button className="dp-inline" onClick={() => go('settings')}>Settings</button> to get campaign reports.</p>
+    </Page>
+  )
+}
 function RealReports({ rows, go }) {
   const stats = rows.clients.map((c) => {
     const cs = rows.campaigns.filter((x) => x.client_id === c.id)
@@ -1035,8 +1142,9 @@ function RealReports({ rows, go }) {
 }
 function Reports(props) {
   const real = useRealData()
-  const { role } = useDemo()
-  if (real.rows && role !== 'client') return <RealReports rows={real.rows} go={props.go} />
+  const { role, modules } = useDemo()
+  if (real.loading) return <PendingPage title="Reports" />
+  if (real.rows && role !== 'client') return modules.ads ? <RealReports rows={real.rows} go={props.go} /> : <RealDeliveryReports rows={real.rows} go={props.go} />
   return <SampleReports {...props} />
 }
 function SampleReports({ go, notify }) {
@@ -1130,7 +1238,8 @@ function Assets({ go }) {
 }
 
 // ---------- Finance ----------
-function RealInvoices({ rows, go }) {
+function RealInvoices({ rows, go, real }) {
+  const add = useAdd('Invoices', real, 'New invoice +')
   const [tab, setTab] = useState('All')
   const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
   const all = rows.invoices
@@ -1139,7 +1248,8 @@ function RealInvoices({ rows, go }) {
   const billed = all.reduce((n, i) => n + Number(i.amount_inr || 0), 0) || 1
   const pct = (st) => Math.round((total(st) / billed) * 100)
   return (
-    <Page title="Invoices" sub="Finance overview · your real data">
+    <Page title="Invoices" sub="Finance overview · your real data" actions={add.button}>
+      {add.panel}
       <div className="dp-grid dp-grid--3">
         <Stat label="Outstanding" value={inr(total('Due'))} note={`${pct('Due')}% of billed`} meter={pct('Due')} />
         <Stat label="Overdue" value={inr(total('Overdue'))} note={`${pct('Overdue')}% of billed`} tone="red" meter={pct('Overdue')} />
@@ -1152,19 +1262,20 @@ function RealInvoices({ rows, go }) {
             <span className="dp-line__main"><b>{i.number}</b><small>{i.issued_on ? `Issued ${i.issued_on}` : 'No issue date'}{i.due_on ? ` · due ${i.due_on}` : ''}</small></span>
             <span>{name(i.client_id)}</span>
             <b>{inr(i.amount_inr)}</b>
-            <Badge>{i.status}</Badge>
+            <RealStatus real={real} table="portal_invoices" keyName="invoices" row={i} options={['Due', 'Overdue', 'Paid']} label={`Status of ${i.number}`} />
           </div>
         ))}
-        {!list.length && <Empty>No invoices here yet.</Empty>}
+        {!list.length && <Empty>No invoices here yet. Press “New invoice +” to add one.</Empty>}
       </Card>
-      <p className="dp-note">Add or update invoices in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
     </Page>
   )
 }
 function Invoices(props) {
   const real = useRealData()
   const { role } = useDemo()
-  if (real.rows && role !== 'client') return <RealInvoices rows={real.rows} go={props.go} />
+  if (real.loading) return <PendingPage title="Invoices" />
+  if (real.rows && role !== 'client') return <RealInvoices rows={real.rows} real={real} go={props.go} />
   return <SampleInvoices {...props} />
 }
 function SampleInvoices({ go, notify }) {
@@ -1212,6 +1323,7 @@ function SampleInvoices({ go, notify }) {
 
 // ---------- Settings (administration stays locked) ----------
 function Settings() {
+  const { modules, setAds, can } = useDemo()
   return (
     <Page title="Settings" sub="Workspace administration">
       <div className="dp-grid dp-grid--2">
@@ -1219,6 +1331,14 @@ function Settings() {
           <div className="dp-kv"><span>Name</span><b>Adsync Creative Agency</b></div>
           <div className="dp-kv"><span>Region</span><b>India · Asia/Kolkata · INR</b></div>
           <div className="dp-kv"><span>Plan</span><b>Demo</b></div>
+        </Card>
+        <Card title="Advertising tools">
+          <p className="dp-muted">Advertising, Analytics and Publishing are for agencies that run ad campaigns or post to social channels. Switch them off if your agency doesn’t; the other pages stay.</p>
+          <label className="st-switch">
+            <input type="checkbox" role="switch" checked={modules.ads} disabled={!can('setModules')} onChange={(e) => setAds(e.target.checked)} />
+            <span>{modules.ads ? 'On: showing Advertising, Analytics and Publishing' : 'Off: those pages are hidden'}</span>
+          </label>
+          {!can('setModules') && <small className="dp-muted">Only the Owner can change this.</small>}
         </Card>
         <Card title="Administration">
           <p className="dp-muted">Billing, roles, integrations, data export and deletion are protected. In the public demo they’re read-only.</p>
@@ -1244,8 +1364,13 @@ function Settings() {
   )
 }
 
-export function Restricted({ go, role, page }) {
+export function Restricted({ go, role, page, hidden }) {
   const to = PAGE_ACCESS[role][0]
+  if (hidden) return (
+    <Page title="Switched off" sub="Advertising tools are turned off for this workspace.">
+      <Card><p>Advertising, Analytics and Publishing are hidden because this agency doesn’t run ad campaigns. The Owner can turn them back on in Settings.</p><button className="dp-pill" onClick={() => go(canPage(role, 'settings') ? 'settings' : to === 'dashboard' ? '' : to)}>{canPage(role, 'settings') ? 'Open Settings' : 'Go to a page you can open'}</button></Card>
+    </Page>
+  )
   return (
     <Page title="Access restricted" sub={`The ${ROLES[role].label} role can’t open ${page ? 'this page' : 'the dashboard home'}.`}>
       <Card><p>{ROLES[role].blurb}</p><button className="dp-pill" onClick={() => go(to === 'dashboard' ? '' : to)}>Go to a page you can open</button></Card>

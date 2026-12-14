@@ -22,6 +22,7 @@ const fresh = () => ({
   events: CAL_EVENTS.map((e) => ({ ...e })),
   time: SEED_TIME.map((x) => ({ ...x })),
   role: 'owner',
+  modules: { ads: true }, // which optional parts of the app are shown (advertising pages)
   brandLooks: {}, // custom brand looks by client id (in memory only)
   covers: {}, // user-chosen cover pictures by asset / campaign id (in memory only)
   last: null, // the most recently changed task, so the board can highlight it (change blindness)
@@ -43,13 +44,30 @@ export function DemoProvider({ children }) {
       patch((s) => ({ last: { id: `t-new-${s.tasks.length + 1}`, n: (s.last?.n || 0) + 1 }, tasks: [{ id: `t-new-${s.tasks.length + 1}`, title, project: t.project, due: t.due || 'No due date', dueKey: t.dueKey ?? 9, priority: ['High', 'Medium', 'Low'].includes(t.priority) ? t.priority : 'Medium', status: 'To do', people, demo: true }, ...s.tasks] }))
       return true
     },
-    decide: (id, decision, by = 'Abhi Nair') => patch((s) => ({ approvals: s.approvals.map((a) => (a.id === id ? { ...a, decision, log: decision ? [...a.log, { id: `l${a.log.length + 1}`, by, text: decision === 'Approved' ? 'approved this' : 'requested changes', when: stamp(), tone: decision === 'Approved' ? 'green' : 'orange' }] : a.log.slice(0, -1) } : a)) })),
+    decide: (id, decision, by = 'Abhi Nair') => patch((s) => {
+      const a0 = s.approvals.find((a) => a.id === id)
+      // A project's final sign-off also moves the project: approved -> Completed, changes requested -> back to Active.
+      const projects = a0?.finalFor ? s.projects.map((p) => (p.id === a0.finalFor ? { ...p, status: decision === 'Approved' ? 'Completed' : decision ? 'Active' : 'Ready for sign-off', progress: decision === 'Approved' ? 100 : p.progress } : p)) : s.projects
+      return { projects, approvals: s.approvals.map((a) => (a.id === id ? { ...a, decision, log: decision ? [...a.log, { id: `l${a.log.length + 1}`, by, text: decision === 'Approved' ? 'approved this' : 'requested changes', when: stamp(), tone: decision === 'Approved' ? 'green' : 'orange' }] : a.log.slice(0, -1) } : a)) }
+    }),
+    // Send a finished project to its client for final sign-off. Creates the approval the client will see.
+    requestSignOff: (pid) => {
+      const p = state.projects.find((x) => x.id === pid)
+      if (!p || !canDo(state.role, 'newProject') || p.status === 'Completed' || p.status === 'Ready for sign-off') return false
+      patch((s) => ({
+        projects: s.projects.map((x) => (x.id === pid ? { ...x, status: 'Ready for sign-off' } : x)),
+        approvals: [{ id: `a-final-${pid}`, title: `Final delivery: ${p.name}`, kind: 'Project sign-off', version: 'Final', project: pid, client: p.client, requested: 'Today', from: ROLES[s.role]?.person || 'abhi', stage: 'Client review', note: 'Everything for this project is delivered. Please confirm you are happy to close it.', decision: null, comments: [], log: [], finalFor: pid }, ...s.approvals.filter((a) => a.id !== `a-final-${pid}`)],
+      }))
+      return true
+    },
     addComment: (id, text, by = 'Abhi Nair', role = 'Team') => patch((s) => ({ approvals: s.approvals.map((a) => (a.id === id ? { ...a, comments: [...a.comments, { id: `c${a.comments.length + 10}`, by, role, text, when: stamp() }] } : a)) })),
     addProject: (p) => patch((s) => ({ projects: [{ ...p, demo: true }, ...s.projects] })),
     saveEvent: (e) => patch((s) => ({ events: s.events.some((x) => x.id === e.id) ? s.events.map((x) => (x.id === e.id ? e : x)) : [...s.events, e] })),
     removeEvent: (id) => patch((s) => ({ events: s.events.filter((x) => x.id !== id) })),
     toggleEventDone: (id) => patch((s) => ({ events: s.events.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })),
     // Demo only. Validated against the allowed colours / patterns / marks, and only for roles that may change visuals.
+    setAds: (on) => patch((s) => (canDo(s.role, 'setModules') ? { modules: { ...s.modules, ads: Boolean(on) } } : {})),
+    seedAds: (on) => patch((s) => ({ modules: { ...s.modules, ads: Boolean(on) } })), // once, from the services chosen in onboarding
     setBrandLook: (id, look) => { const l = cleanLook(look); if (!l || !canDo(state.role, 'editCover') || !CLIENTS.some((c) => c.id === id)) return false; patch((s) => ({ brandLooks: { ...s.brandLooks, [id]: l } })); return true },
     clearBrandLook: (id) => patch((s) => { if (!canDo(s.role, 'editCover')) return {}; const { [id]: _, ...rest } = s.brandLooks; return { brandLooks: rest } }),
     setCover: (id, url) => patch((s) => (canDo(s.role, 'editCover') && typeof url === 'string' && url.startsWith('data:image/') ? { covers: { ...s.covers, [id]: url } } : {})),

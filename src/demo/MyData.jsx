@@ -12,12 +12,12 @@ const BRANDS = ['monsoon', 'lumen', 'saffron', 'kite', 'northwind', 'brewhaus']
 const CAMPAIGN_STATUS = ['Live', 'In review', 'Scheduled', 'At risk', 'Completed']
 const INVOICE_STATUS = ['Due', 'Overdue', 'Paid']
 const STAGES = ['Client review', 'Internal review']
-const PROJECT_STATUS = ['Planning', 'Active', 'On hold', 'At risk', 'Completed']
+const PROJECT_STATUS = ['Planning', 'Active', 'On hold', 'At risk', 'Ready for sign-off', 'Completed']
 const STRATEGY_STATUS = ['Draft', 'In review', 'Approved']
 const TASK_STATUS = ['To do', 'In progress', 'In review', 'Done']
 
 const f = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...extra })
-const SECTIONS = {
+export const SECTIONS = {
   Clients: {
     table: 'portal_clients', noun: 'client',
     fields: [f('name', 'Client name', 'text', { required: true, max: 120 }), f('industry', 'Industry', 'text', { max: 80 }), f('brand', 'Brand look', 'select', { options: BRANDS, init: 'monsoon' })],
@@ -70,7 +70,7 @@ const SECTIONS = {
     ],
   },
 }
-const KEY = { Clients: 'clients', Campaigns: 'campaigns', Invoices: 'invoices', Projects: 'projects', Tasks: 'tasks', Strategy: 'strategies', Approvals: 'approvals' }
+export const KEY = { Clients: 'clients', Campaigns: 'campaigns', Invoices: 'invoices', Projects: 'projects', Tasks: 'tasks', Strategy: 'strategies', Approvals: 'approvals' }
 
 const initial = (sec) => Object.fromEntries(sec.fields.map((x) => [x.key, x.init ?? '']))
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`
@@ -102,7 +102,7 @@ function toRow(sec, values, parentId) {
   return { row }
 }
 
-function Form({ sec, clients, parents, onAdd }) {
+export function Form({ sec, clients, parents, onAdd }) {
   const [values, setValues] = useState(() => initial(sec))
   const [clientId, setClientId] = useState('')
   const [err, setErr] = useState('')
@@ -226,7 +226,7 @@ export default function MyData() {
   }[phase]
 
   return (
-    <Page title="My data" sub="Real clients, campaigns, invoices, projects, tasks, strategies and approvals, saved to your account. Other pages still show sample data.">
+    <Page title="All my data" sub="Everything saved to your account, in one place: brand looks, deleting and bulk edits. For everyday work, use the “New … +” buttons on each page.">
       {phase === 'loading' && <Card><p className="dp-muted">Loading your data…</p></Card>}
       {gate && (
         <Card title={gate[0]}>

@@ -86,3 +86,19 @@ alter table public.portal_clients
   add column if not exists brand_pattern text check (brand_pattern in ('rain', 'dots', 'rings', 'diamonds', 'waves', 'beans')),
   add column if not exists brand_mark    text check (brand_mark in ('umbrella', 'drop', 'leaf', 'kite', 'compass', 'cup', 'star', 'bolt', 'heart', 'bag')),
   add column if not exists brand_label   text check (char_length(brand_label) <= 24);
+
+-- ---- Project sign-off: "Ready for sign-off" status, and an approval linked to its project ----
+alter table public.portal_projects drop constraint if exists portal_projects_status_check;
+alter table public.portal_projects add constraint portal_projects_status_check
+  check (status in ('Planning', 'Active', 'On hold', 'At risk', 'Ready for sign-off', 'Completed'));
+alter table public.portal_approvals add column if not exists project_id uuid references public.portal_projects (id) on delete set null;
+create index if not exists portal_approvals_project_idx on public.portal_approvals (project_id);
+drop policy if exists "portal_approvals: agency add" on public.portal_approvals;
+drop policy if exists "portal_approvals: agency change" on public.portal_approvals;
+create policy "portal_approvals: agency add" on public.portal_approvals for insert to authenticated
+  with check (client_id in (select public.portal_owned_client_ids())
+    and (project_id is null or project_id in (select public.portal_owned_project_ids())));
+create policy "portal_approvals: agency change" on public.portal_approvals for update to authenticated
+  using (client_id in (select public.portal_owned_client_ids()))
+  with check (client_id in (select public.portal_owned_client_ids())
+    and (project_id is null or project_id in (select public.portal_owned_project_ids())));
