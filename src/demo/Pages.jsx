@@ -144,7 +144,7 @@ function RealClients({ rows, go }) {
           <div key={c.id} className="dp-card dp-clientcard">
             <span className="dp-clientcover"><BrandArt brand={c.brand || 'monsoon'} /></span>
             <span className="dp-client">
-              <span className="dp-mono">{c.name[0]}</span>
+              <span className="dp-mono" style={{ background: '#8f8bf6' }}>{c.name[0]}</span>
               <span><b>{c.name}</b><small>{c.industry || 'No industry set'}</small></span>
             </span>
             <span className="dp-row"><span>Campaigns</span><b>{rows.campaigns.filter((x) => x.client_id === c.id).length}</b></span>
