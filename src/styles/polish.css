@@ -157,3 +157,16 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 @media (min-width: 760px) { .poster--card { display: none !important; } }
 @media (max-width: 759px) { .pg-cover { height: auto; aspect-ratio: 16 / 10; border-radius: 18px; } .poster--wide { display: none !important; } }
 .pg-kpi small.pg-kpi__of { top: 142px; font-size: 12px; }
+
+/* ---- Editable covers ---- */
+.dp-asset__art, .pg-cover { position: relative; display: block; }
+.cover-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-tools { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; opacity: 0; transform: translateY(4px); transition: opacity .2s ease, transform .2s ease; }
+.dp-asset__art:hover .cover-tools, .pg-cover:hover .cover-tools, .cover-tools:focus-within { opacity: 1; transform: none; }
+@media (hover: none) { .cover-tools { opacity: 1; transform: none; } }
+.cover-tools .cover-btn { font: 600 12px/1 var(--font); padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.7); background: rgba(20, 20, 31, .72) !important; color: #fff !important; width: auto !important; height: auto !important; cursor: pointer; backdrop-filter: blur(6px); }
+.cover-tools .cover-btn:hover { background: rgba(20, 20, 31, .9); }
+.cover-tools .cover-btn--ghost { background: rgba(255,255,255,.88) !important; color: #14141f !important; }
+.cover-tools .cover-btn--ghost:hover { background: #fff; }
+.cover-btn:focus-visible { outline: 2px solid #8b6bff; outline-offset: 2px; }
+.cover-err { position: absolute; left: 10px; bottom: 10px; max-width: calc(100% - 150px); font: 600 12px/1.3 var(--font); color: #fff; background: rgba(209, 43, 63, .92); padding: 6px 10px; border-radius: 10px; }

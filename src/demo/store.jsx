@@ -21,6 +21,7 @@ const fresh = () => ({
   events: CAL_EVENTS.map((e) => ({ ...e })),
   time: SEED_TIME.map((x) => ({ ...x })),
   role: 'owner',
+  covers: {}, // user-chosen cover pictures by asset / campaign id (in memory only)
   last: null, // the most recently changed task, so the board can highlight it (change blindness)
   filters: { range: 'Last 30 days', client: 'All clients', project: 'All projects' },
 })
@@ -38,6 +39,8 @@ export function DemoProvider({ children }) {
     saveEvent: (e) => patch((s) => ({ events: s.events.some((x) => x.id === e.id) ? s.events.map((x) => (x.id === e.id ? e : x)) : [...s.events, e] })),
     removeEvent: (id) => patch((s) => ({ events: s.events.filter((x) => x.id !== id) })),
     toggleEventDone: (id) => patch((s) => ({ events: s.events.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) })),
+    setCover: (id, url) => patch((s) => (canDo(s.role, 'editCover') && typeof url === 'string' && url.startsWith('data:image/') ? { covers: { ...s.covers, [id]: url } } : {})),
+    clearCover: (id) => patch((s) => { if (!canDo(s.role, 'editCover')) return {}; const { [id]: _, ...rest } = s.covers; return { covers: rest } }),
     setRole: (role) => patch(() => (ROLES[role] ? { role } : {})),
     // Hours are validated here as well as in the form; a role that may not log time (or log for someone else) is refused.
     logTime: (taskId, person, hours, day, note = '') => {

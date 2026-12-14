@@ -25,6 +25,7 @@ export const ACTIONS = {
   logTimeForOthers: ['owner', 'manager'],
   viewAllHours: ['owner', 'manager'],
   decide: ['owner', 'manager', 'client'],
+  editCover: ['owner', 'manager', 'designer'],
   newProject: ['owner', 'manager'],
   exportFinance: ['owner', 'manager'],
   sendToClient: ['owner', 'manager'],
@@ -32,7 +33,7 @@ export const ACTIONS = {
 }
 export const ACTION_LABELS = {
   moveTask: 'Move tasks', logTime: 'Log time', logTimeForOthers: 'Log time for others', viewAllHours: 'See everyone’s hours',
-  decide: 'Approve / request changes', newProject: 'Create projects', exportFinance: 'Export invoices & reports',
+  decide: 'Approve / request changes', newProject: 'Create projects', editCover: 'Change cover pictures', exportFinance: 'Export invoices & reports',
   sendToClient: 'Send to client', manageRoles: 'Manage roles',
 }
 export const canPage = (role, page) => PAGE_ACCESS[role]?.includes(page || 'dashboard') ?? false

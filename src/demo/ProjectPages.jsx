@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import Poster, { CAMPAIGN_POSTER } from '../components/Poster.jsx'
+import { CAMPAIGN_POSTER } from '../components/Poster.jsx'
+import CoverArt from '../components/CoverArt.jsx'
 import { CAMPAIGNS, CLIENTS, TODAY, byId, client, inr, num, person, project } from './data.js'
 import { useDemo } from './store.jsx'
 import { CampaignPerformance } from './PerfCharts.jsx'
@@ -171,7 +172,7 @@ export function CampaignDetailPage({ id, go, notify, notFound }) {
         </button>
       </Hero>
 
-      {CAMPAIGN_POSTER[c.id] && <div className="pg-cover"><Poster ratio="wide" className="poster--wide" {...CAMPAIGN_POSTER[c.id]} label={`${c.name} campaign cover`} /><Poster className="poster--card" {...CAMPAIGN_POSTER[c.id]} label="" /></div>}
+      {CAMPAIGN_POSTER[c.id] && <div className="pg-cover"><CoverArt id={c.id} wide poster={CAMPAIGN_POSTER[c.id]} label={`${c.name} campaign cover`} /></div>}
 
       <div className="pg-kpis">
         <Metric icon="icon-chart.svg" label="Reach" big value={c.reach ? num(c.reach) : '—'} note={c.clicks ? `${num(c.clicks)} clicks` : 'Not started'}>
