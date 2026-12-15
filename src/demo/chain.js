@@ -4,7 +4,10 @@ import { TEAM } from './data.js'
 // Everything here is derived from the task list, so there is nothing extra to keep in sync.
 export const byId = (tasks, id) => tasks.find((t) => t.id === id)
 export const owner = (t) => TEAM.find((m) => m.id === t?.people?.[0])
-export const firstName = (t) => owner(t)?.name.split(' ')[0] || 'someone'
+export const firstName = (t) => (t?.assignee ? t.assignee.trim().split(' ')[0] : owner(t)?.name.split(' ')[0]) || 'someone'
+// Turns a real portal_tasks row into the shape the helpers above use.
+export const fromRow = (r, today) => ({ id: r.id, title: r.title, status: r.status, after: r.after_id, assignee: r.assignee, project: r.project_id, people: [],
+  dueKey: r.due_on ? Math.round((Date.parse(r.due_on) - Date.parse(today)) / 86400000) : 9999, due: r.due_on || 'no date' })
 
 // The unfinished task this one is waiting on, or null.
 export const blocker = (tasks, t) => {

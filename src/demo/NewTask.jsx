@@ -38,7 +38,7 @@ export function SampleNewTask({ projects, addTask, onClose, onAdded }) {
     <form className="nt-form" onSubmit={submit} noValidate aria-label="New task">
       <Field label="Task *"><input value={title} maxLength={160} placeholder="e.g. Prepare festive reel storyboard" onChange={(e) => setTitle(e.target.value)} autoFocus /></Field>
       <div className="nt-row">
-        <Field label="Project"><select value={project} onChange={(e) => setProject(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+        <Field label="Project"><select value={project} onChange={(e) => { setProject(e.target.value); setAfter("") }}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
         <Field label="Priority"><select value={priority} onChange={(e) => setPriority(e.target.value)}>{['High', 'Medium', 'Low'].map((x) => <option key={x}>{x}</option>)}</select></Field>
         <Field label="Due"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
       </div>
@@ -59,7 +59,8 @@ export function SampleNewTask({ projects, addTask, onClose, onAdded }) {
   )
 }
 
-export function RealNewTask({ projects, onSaved, onClose }) {
+export function RealNewTask({ projects, tasks = [], onSaved, onClose }) {
+  const [after, setAfter] = useState('')
   const [title, setTitle] = useState('')
   const [project, setProject] = useState(projects[0]?.id || '')
   const [assignee, setAssignee] = useState('')
@@ -74,16 +75,19 @@ export function RealNewTask({ projects, onSaved, onClose }) {
     if (t.length > 160) return setErr('Keep the task to 160 characters or fewer.')
     if (assignee.trim().length > 80) return setErr('The name must be 80 characters or fewer.')
     setBusy(true); setErr('')
-    try { onSaved(await portal.add('portal_tasks', { project_id: project, title: t, assignee: assignee.trim(), due_on: due || null })); onClose() } catch (x) { setErr(friendly(x)) } finally { setBusy(false) }
+    try { onSaved(await portal.add('portal_tasks', { project_id: project, title: t, assignee: assignee.trim(), due_on: due || null, after_id: after || null })); onClose() } catch (x) { setErr(friendly(x)) } finally { setBusy(false) }
   }
   return (
     <form className="nt-form" onSubmit={submit} noValidate aria-label="New task">
       <Field label="Task *"><input value={title} maxLength={160} placeholder="e.g. Prepare festive reel storyboard" onChange={(e) => setTitle(e.target.value)} autoFocus /></Field>
       <div className="nt-row">
-        <Field label="Project"><select value={project} onChange={(e) => setProject(e.target.value)}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+        <Field label="Project"><select value={project} onChange={(e) => { setProject(e.target.value); setAfter("") }}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
         <Field label="Assign to"><input value={assignee} maxLength={80} placeholder="Name of the person" onChange={(e) => setAssignee(e.target.value)} /></Field>
         <Field label="Due"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
       </div>
+      {tasks.some((t) => t.project_id === project) && (
+        <Field label="Starts after (optional)"><select value={after} onChange={(e) => setAfter(e.target.value)}><option value="">Nothing, can start now</option>{tasks.filter((t) => t.project_id === project).map((t) => <option key={t.id} value={t.id}>{t.title}{t.status === 'Done' ? ' (done)' : ''}</option>)}</select></Field>
+      )}
       <div className="nt-foot">
         <button className="dp-pill" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Create task'}</button>
         <button className="dp-pill dp-pill--light" type="button" onClick={onClose}>Cancel</button>

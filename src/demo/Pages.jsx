@@ -1,5 +1,5 @@
 import BrandArt from '../components/BrandArt.jsx'
-import { atRisk, blocker, firstName, holdUps, lateDays, unlockedBy, waiters } from './chain.js'
+import { atRisk, blocker, firstName, fromRow, holdUps, lateDays, unlockedBy, waiters } from './chain.js'
 import BrandLookEditor from '../components/BrandLookEditor.jsx'
 import { presetLook, lookOf } from '../components/BrandArt.jsx'
 import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
@@ -595,19 +595,26 @@ function RealTasks({ real, go }) {
   const [busy, setBusy] = useState('')
   const projectOf = (id) => rows.projects.find((p) => p.id === id)
   const list = rows.tasks
+  const today = new Date().toISOString().slice(0, 10)
+  const chain = list.map((r) => fromRow(r, today))
+  const chainOf = (id) => chain.find((c) => c.id === id)
   const setStatus = async (t, status) => {
     if (!status || status === t.status || busy) return
+    const b = blocker(chain, chainOf(t.id))
+    if (b && status !== 'To do') { setNote(`${t.title} is waiting on ${b.title} (${firstName(b)})`); setErr(`Waiting on ${firstName(b)}: finish “${b.title}” first.`); return }
     setBusy(t.id); setErr('')
-    try { replace('tasks', await portal.change('portal_tasks', t.id, { status })); setNote(`${t.title} moved to ${status}`) } catch (e) { setErr(friendly(e)) } finally { setBusy('') }
+    try { replace('tasks', await portal.change('portal_tasks', t.id, { status }))
+      const next = status === 'Done' ? unlockedBy(chain, chainOf(t.id)) : []
+      setNote(next.length ? `${t.title} is done. ${next.map((n) => `${firstName(n)} is up: ${n.title}`).join('; ')}` : `${t.title} moved to ${status}`) } catch (e) { setErr(friendly(e)) } finally { setBusy('') }
   }
   const move = (t, dir) => setStatus(t, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
   const drop = (col) => { const t = list.find((x) => x.id === drag); setDrag(null); setOver(null); if (t) setStatus(t, col) }
-  const today = new Date().toISOString().slice(0, 10)
   return (
     <Page title="Tasks" sub={`${list.filter((t) => t.status !== 'Done').length} open · ${list.filter((t) => t.status !== 'Done' && t.due_on && t.due_on < today).length} overdue · your real data`}
       actions={<button className="dp-pill dp-pill--light" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New task +'}</button>}>
-      {adding && <RealNewTask projects={rows.projects} onSaved={(r) => { append('tasks', r); setNote(`Task ${r.title} created`) }} onClose={() => setAdding(false)} />}
+      {adding && <RealNewTask projects={rows.projects} tasks={rows.tasks} onSaved={(r) => { append('tasks', r); setNote(`Task ${r.title} created`) }} onClose={() => setAdding(false)} />}
       {err && <p className="md-err" role="alert">{err}</p>}
+      <HoldUps tasks={chain} go={go} />
       <div className="dp-board">
         {COLS.map((col) => (
           <div key={col} className={`dp-col${over === col && drag ? ' is-over' : ''}`} data-col={col}
@@ -616,11 +623,12 @@ function RealTasks({ real, go }) {
             onDrop={(e) => { e.preventDefault(); drop(col) }}>
             <h2>{col} <span>{list.filter((t) => t.status === col).length}</span></h2>
             {list.filter((t) => t.status === col).map((t) => (
-              <div key={t.id} className={`dp-task${drag === t.id ? ' is-dragging' : ''}`} draggable
+              <div key={t.id} className={`dp-task${blocker(chain, chainOf(t.id)) ? ' is-blocked' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable={!blocker(chain, chainOf(t.id))}
                 onDragStart={(e) => { setDrag(t.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id) }}
                 onDragEnd={() => { setDrag(null); setOver(null) }}>
                 <b className="dp-clamp" title={t.title}>{t.title}</b>
                 <small>{projectOf(t.project_id)?.name || 'Project'}</small>
+                <ChainTag tasks={chain} t={chainOf(t.id)} />
                 <small className={t.status !== 'Done' && t.due_on && t.due_on < today ? 'is-red' : ''}>{t.due_on ? `Due ${t.due_on}` : 'No due date'}{t.assignee ? ` · ${t.assignee}` : ''}</small>
                 <span className="dp-task__foot">
                   <span className="dp-task__moves">
