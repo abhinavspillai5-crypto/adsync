@@ -1,6 +1,7 @@
 import BrandArt from '../components/BrandArt.jsx'
 import { atRisk, blocker, firstName, fromRow, holdUps, lateDays, unlockedBy, waiters } from './chain.js'
 import TaskDetail from './TaskDetail.jsx'
+import RealTaskDetail from './RealTaskDetail.jsx'
 import BrandLookEditor from '../components/BrandLookEditor.jsx'
 import { presetLook, lookOf } from '../components/BrandArt.jsx'
 import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
@@ -10,7 +11,7 @@ import MyData, { SECTIONS as REAL_SECTIONS, KEY as REAL_KEY, Form as AddForm } f
 import { useRealData } from './realData.js'
 import { SampleNewTask, RealNewTask } from './NewTask.jsx'
 import { friendly, portal } from '../lib/supabase.js'
-import { isValidElement, useCallback, useRef, useState } from 'react'
+import { isValidElement, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
   byId, client, inr, num, person, project,
@@ -618,7 +619,12 @@ function TimeForm({ task, onDone }) {
   )
 }
 function RealTasks({ real, go }) {
-  const { rows, replace, append } = real
+  const { rows, replace, append, reload } = real
+  const [openId, setOpenId] = useState(null)
+  const [steps, setSteps] = useState([])
+  const loadSteps = () => portal.loadSteps().then(setSteps)
+  useEffect(() => { loadSteps() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const refresh = async () => { await reload(); await loadSteps() }
   const [adding, setAdding] = useState(false)
   const [drag, setDrag] = useState(null)
   const [over, setOver] = useState(null)
@@ -633,6 +639,7 @@ function RealTasks({ real, go }) {
   const setStatus = async (t, status) => {
     if (!status || status === t.status || busy) return
     const b = blocker(chain, chainOf(t.id))
+    if (t.relay && status === 'Done' && steps.some((x) => x.task_id === t.id && !x.done_at)) { setNote(`${t.title} closes when everyone has finished their step`); setErr('Open the task and mark each person’s step done. It closes by itself after the last one.'); return }
     if (b && status !== 'To do') { setNote(`${t.title} is waiting on ${b.title} (${firstName(b)})`); setErr(`Waiting on ${firstName(b)}: finish “${b.title}” first.`); return }
     setBusy(t.id); setErr('')
     try { replace('tasks', await portal.change('portal_tasks', t.id, { status }))
@@ -647,6 +654,7 @@ function RealTasks({ real, go }) {
       {adding && <RealNewTask projects={rows.projects} tasks={rows.tasks} onSaved={(r) => { append('tasks', r); setNote(`Task ${r.title} created`) }} onClose={() => setAdding(false)} />}
       {err && <p className="md-err" role="alert">{err}</p>}
       <HoldUps tasks={chain} go={go} />
+      {openId && list.find((x) => x.id === openId) && (() => { const t = list.find((x) => x.id === openId); const pr = projectOf(t.project_id); return <RealTaskDetail task={t} project={pr} client={rows.clients.find((c) => c.id === pr?.client_id)} campaigns={rows.campaigns.filter((c) => c.client_id === pr?.client_id)} steps={steps} onChanged={refresh} onClose={() => setOpenId(null)} /> })()}
       <div className="dp-board">
         {COLS.map((col) => (
           <div key={col} className={`dp-col${over === col && drag ? ' is-over' : ''}`} data-col={col}
@@ -658,8 +666,9 @@ function RealTasks({ real, go }) {
               <div key={t.id} className={`dp-task${blocker(chain, chainOf(t.id)) ? ' is-blocked' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable={!blocker(chain, chainOf(t.id))}
                 onDragStart={(e) => { setDrag(t.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id) }}
                 onDragEnd={() => { setDrag(null); setOver(null) }}>
-                <b className="dp-clamp" title={t.title}>{t.title}</b>
+                <button type="button" className="td-open dp-clamp" title="Open task details" onClick={() => setOpenId(t.id)}>{t.title}</button>
                 <small>{projectOf(t.project_id)?.name || 'Project'}</small>
+                {t.relay && (() => { const ss = steps.filter((x) => x.task_id === t.id); const n = ss.filter((x) => x.done_at).length; const up = ss.find((x) => !x.done_at); return ss.length ? <span className="ch-tag ch-tag--up">{up ? `Step ${n + 1} of ${ss.length} · ${up.person.split(' ')[0]} is up` : 'All steps done'}</span> : null })()}
                 <ChainTag tasks={chain} t={chainOf(t.id)} />
                 <small className={t.status !== 'Done' && t.due_on && t.due_on < today ? 'is-red' : ''}>{t.due_on ? `Due ${t.due_on}` : 'No due date'}{t.assignee ? ` · ${t.assignee}` : ''}</small>
                 <span className="dp-task__foot">
