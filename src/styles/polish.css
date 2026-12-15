@@ -319,3 +319,21 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .ch-bar { display: grid; gap: 8px; margin: 0 0 14px; }
 .ch-bar p { margin: 0; padding: 12px 16px; border-radius: 16px; background: #eef0ff; color: #2a2a55; font-size: 14px; line-height: 1.5; }
 .ch-bar p.is-late { background: #fff1e3; color: #6b3200; }
+
+/* Project page chain view */
+.ch-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); gap: 14px; overflow-x: auto; }
+.ch-step { position: relative; display: grid; gap: 4px; align-content: start; padding-top: 6px; }
+.ch-step::before { content: ""; position: absolute; top: 20px; left: 36px; right: -14px; height: 2px; background: #dcd8e8; }
+.ch-step:last-child::before { display: none; }
+.ch-step.is-done::before { background: #6bcf94; }
+.ch-dot { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; background: #ebe8f2; color: #6b6776; }
+.ch-step.is-done .ch-dot { background: #2fae65; color: #fff; }
+.ch-step.is-up .ch-dot { background: #7359e5; color: #fff; box-shadow: 0 0 0 5px rgba(115, 89, 229, .18); }
+.ch-step.is-late .ch-dot { background: #e8742a; color: #fff; box-shadow: 0 0 0 5px rgba(232, 116, 42, .2); }
+.ch-step b { font-weight: 500; font-size: 14px; }
+.ch-step small { font-size: 12px; color: #5b5668; }
+.ch-step em { font-style: normal; font-size: 12px; color: #6b6776; }
+.ch-step.is-late em { color: #a14a08; }
+.ch-step.is-up em { color: #4a35b8; }
+.ch-step.is-wait b { color: #6b6776; }
+.ch-foot { margin: 14px 0 0; font-size: 13px; color: #3c3852; }

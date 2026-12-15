@@ -425,6 +425,36 @@ function SampleProjects({ go, openNew }) {
     </Page>
   )
 }
+// A project's chains as numbered steps: done, current ("up"), or waiting. Steps are ordered by who waits on whom.
+function ChainView({ tasks, go }) {
+  const heads = tasks.filter((t) => !t.after && tasks.some((x) => x.after === t.id))
+  if (!heads.length) return null
+  const walk = (t) => { const n = tasks.find((x) => x.after === t.id); return n ? [t, ...walk(n)] : [t] }
+  return heads.map((h) => {
+    const steps = walk(h)
+    const cur = steps.find((t) => t.status !== 'Done')
+    const done = steps.filter((t) => t.status === 'Done').length
+    const last = steps[steps.length - 1]
+    return (
+      <Card key={h.id} title={`${h.chain || 'Task chain'} · ${done} of ${steps.length} done`}>
+        <ol className="ch-steps">
+          {steps.map((t, i) => {
+            const state = t.status === 'Done' ? 'done' : t === cur ? (t.dueKey < 0 ? 'late' : 'up') : 'wait'
+            return (
+              <li key={t.id} className={`ch-step is-${state}`}>
+                <span className="ch-dot" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span>
+                <b>{t.title}</b>
+                <small>{firstName(t)} · {t.due.replace(/ 20\d\d$/, '')}</small>
+                <em>{state === 'done' ? 'Done' : state === 'late' ? `${lateDays(t)} ${lateDays(t) === 1 ? 'day' : 'days'} past its date` : state === 'up' ? 'Up now' : `Waiting on ${firstName(steps[i - 1])}`}</em>
+              </li>
+            )
+          })}
+        </ol>
+        {cur && <p className="ch-foot">{cur.dueKey < 0 ? `${steps.length - steps.indexOf(cur) - 1} later ${steps.length - steps.indexOf(cur) - 1 === 1 ? 'step is' : 'steps are'} waiting on “${cur.title}”. The last step is due ${last.due.replace(/ 20\d\d$/, '')}.` : `Next up: ${firstName(cur)} on “${cur.title}”.`}</p>}
+      </Card>
+    )
+  })
+}
 function ProjectDetail({ id, go, notify }) {
   const { projects, tasks, setTaskStatus, can, requestSignOff, approvals } = useDemo()
   const p = byId(projects, id)
@@ -446,6 +476,7 @@ function ProjectDetail({ id, go, notify }) {
         <Stat label="Tasks open" value={ts.filter((t) => t.status !== 'Done').length} note={taskLabel(ts)} meter={ts.length ? Math.round((ts.filter((t) => t.status === 'Done').length / ts.length) * 100) : 0} />
         <Stat label="Lead" value={person(p.lead).name.split(' ')[0]} note={person(p.lead).role} />
       </div>
+      <ChainView tasks={ts} go={go} />
       <div className="dp-grid dp-grid--2-1">
         <Card title="Tasks" link={{ label: 'Open board', go: () => go('tasks') }}>
           {ts.length ? ts.map((t) => <TaskLine key={t.id} t={t} onDone={() => setTaskStatus(t.id, t.status === 'Done' ? 'To do' : 'Done')} />) : <Empty>{p.demo ? 'New demo project: no tasks yet.' : 'No tasks.'}</Empty>}
