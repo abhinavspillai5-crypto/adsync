@@ -43,5 +43,5 @@ export function useRealData() {
   // Swap one saved row into the local copy after a successful write.
   const replace = useCallback((key, row) => setState((st) => (st.rows ? { ...st, rows: { ...st.rows, [key]: st.rows[key].map((x) => (x.id === row.id ? row : x)) } } : st)), [])
   const append = useCallback((key, row) => setState((st) => (st.rows ? { ...st, rows: { ...st.rows, [key]: [...st.rows[key], row] } } : st)), [])
-  return { ...state, loading: isSupabaseConfigured && !state.ready, replace, append, reload: load }
+  return { ...state, loading: isSupabaseConfigured && !state.ready, replace, append }
 }

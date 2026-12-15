@@ -22,7 +22,6 @@ import './styles/pages2.css'
 import './styles/dark.css'
 import './styles/polish.css'
 import './styles/fit.css'
-import './styles/mobile.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

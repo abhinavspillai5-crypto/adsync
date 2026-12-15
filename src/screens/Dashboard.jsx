@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
-import MobileHome, { MobileChrome, countCampaigns, useIsMobile } from './dashboard/MobileHome.jsx'
-import { CAL_EVENTS } from '../demo/calendar-data.js'
 import ChatBot from '../components/ChatBot.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
@@ -92,12 +90,6 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
   const [read, setRead] = useState(false) // bell: everything marked as read
   const [dark, setDark] = useState(() => { try { return localStorage.getItem('adsync-theme') === 'dark' } catch { return false } })
   const [searchOpen, setSearchOpen] = useState(false)
-  const isMobile = useIsMobile()
-  // Phone home: starts empty (nothing added yet); "Explore the Workspace" loads the sample workspace. In memory only.
-  const [mClients, setMClients] = useState([])
-  const [explored, setExplored] = useState(false)
-  const [invited, setInvited] = useState(false)
-  const [addingClient, setAddingClient] = useState(false)
   const mainRef = useRef(null)
   const notify = useCallback((msg) => onNav?.(msg, true), [onNav])
   // Dark mode lives on <html> (see styles/dark.css) and only while the dashboard is open.
@@ -227,31 +219,6 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
     ].slice(0, 8)
   }, [query, demo.projects, demo.tasks])
   const runSearch = (r) => { setQuery(''); go(r.path) }
-
-  // Phone home data. A signed-in agency sees its own rows (empty until it has a client or project); the public demo starts
-  // empty and only shows the sample workspace after "Explore the Workspace".
-  const reloadReal = real.reload
-  useEffect(() => { if (isMobile && !sub.page && isReal) reloadReal() }, [isMobile, sub.page]) // eslint-disable-line react-hooks/exhaustive-deps
-  const myProjects = demo.projects.filter((p) => p.demo)
-  const mCounts = isReal ? { clients: real.rows.clients.length, projects: real.rows.projects.length } : { clients: mClients.length, projects: myProjects.length }
-  const mEmpty = isReal ? !mCounts.clients && !mCounts.projects : !explored
-  const mSteps = [
-    { label: 'Add your first client', done: mCounts.clients > 0, run: () => (isReal ? go('clients') : setAddingClient(true)) },
-    { label: 'Create your first advertising project', done: mCounts.projects > 0, run: () => go('projects/new') },
-    { label: 'Invite your team', done: invited, run: () => setPanel('invite') },
-    { label: 'Add your first task', done: isReal ? real.rows.tasks.length > 0 : demo.tasks.some((t) => t.demo), run: () => go('tasks') },
-    { label: 'Plan your first event', done: demo.events.length > CAL_EVENTS.length, run: () => go('content-calendar/day') },
-    { label: 'Explore the workspace', done: explored, run: () => setExplored(true) },
-  ]
-  const pool = isReal ? real.rows.projects : demo.projects
-  const atRisk = pool.filter((p) => p.status === 'At risk').length
-  const live = pool.filter((p) => p.status !== 'Completed').length
-  const mProjects = {
-    active: live, atRisk, onTrack: live - atRisk,
-    campaigns: isReal ? real.rows.campaigns.length : countCampaigns(),
-    signoff: pool.filter((p) => p.status === 'Ready for sign-off').length,
-  }
-  const addClient = (n) => { setMClients((c) => [...c, n]); setAddingClient(false); notify('Client added (demo, in memory only)') }
 
   return (
     <div
@@ -384,8 +351,6 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
         </div>
       </aside>
       <ChatBot />
-      {isMobile && <MobileChrome page={sub.page} go={go} onMenu={() => setDrawer((v) => !v)} onBell={() => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} query={query} setQuery={setQuery} results={results} runSearch={runSearch} />}
-      {isMobile && panel === 'bell' && <NotifyPanel demo={demo} go={go} read={read} onRead={() => setRead(true)} onClose={() => setPanel(null)} />}
       <button className="dash-scrim" aria-label="Close menu" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} />
 
       <main className="dash-main" ref={mainRef}>
@@ -393,12 +358,6 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
           <Restricted go={go} role={role} page={sub.page} hidden={canPageRole(role, pageKey) && AD_PAGES.includes(pageKey) && !demo.modules.ads} />
         ) : sub.page ? (
           <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => go('projects/new')} />
-        ) : isMobile ? (
-          <MobileHome
-            name={role === 'owner' ? name : roleName} empty={mEmpty} counts={mCounts} steps={mSteps} projects={mProjects} adsOn={demo.modules.ads} go={go}
-            onAddClient={() => (isReal ? go('clients') : setAddingClient(true))} onExplore={() => setExplored(true)} filters={demo.filters}
-            onOpenFilters={(e) => { const r = e.currentTarget.getBoundingClientRect(); setMenu((m) => (m ? null : { key: 'client', top: r.bottom + window.scrollY + 6, left: Math.max(12, r.left + window.scrollX) })) }}
-          />
         ) : (
           <div className="dash-frame-wrap">
             <DashboardContent onNav={onHome} notify={notify} filters={demo.filters} adsOn={demo.modules.ads} />
@@ -419,17 +378,15 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
           </div>
         </>
       )}
-      {panel === 'invite' && <Invite onClose={() => setPanel(null)} notify={notify} onSent={() => setInvited(true)} />}
-      {addingClient && <AddClient onClose={() => setAddingClient(false)} onAdd={addClient} />}
+      {panel === 'invite' && <Invite onClose={() => setPanel(null)} notify={notify} />}
     </div>
   )
 }
 
-function Invite({ onClose, notify, onSent }) {
+function Invite({ onClose, notify }) {
   const [email, setEmail] = useState('')
   const send = (e) => {
     e.preventDefault()
-    onSent?.()
     onClose()
     notify('Demo: no invitation was sent. Real invites are turned off in the public demo')
   }
@@ -442,24 +399,6 @@ function Invite({ onClose, notify, onSent }) {
         <div className="dialog__actions">
           <button type="button" className="btn btn--back btn--small" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn btn--pill">Send invite</button>
-        </div>
-      </form>
-    </div>
-  )
-}
-
-function AddClient({ onClose, onAdd }) {
-  const [n, setN] = useState('')
-  const ok = n.trim().length >= 2 && n.trim().length <= 60
-  return (
-    <div className="scrim" onClick={onClose}>
-      <form className="dialog dp-dialog" role="dialog" aria-modal="true" aria-labelledby="ac-title" onClick={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); if (ok) onAdd(n.trim()) }}>
-        <h2 id="ac-title">Add a client</h2>
-        <p>Demo only: the client is kept in memory and disappears when you reload.</p>
-        <label className="dp-field"><span>Client name</span><input autoFocus maxLength={60} value={n} onChange={(e) => setN(e.target.value)} placeholder="e.g. Lumen Skincare" /></label>
-        <div className="dialog__actions">
-          <button type="button" className="btn btn--back btn--small" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--pill" disabled={!ok}>Add client</button>
         </div>
       </form>
     </div>
