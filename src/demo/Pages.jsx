@@ -15,6 +15,8 @@ import {
 } from './data.js'
 import Calendar from './Calendar.jsx'
 import { CompareCampaigns } from './PerfCharts.jsx'
+import { AgencyMeetings, MeetingForm, MeetingList } from './MeetingParts.jsx'
+import { useMeetings } from './meetings.js'
 import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -64,7 +66,7 @@ const TONE = {
   Live: 'green', Approved: 'green', Paid: 'green', Done: 'green', Sent: 'green', 'On track': 'green', Completed: 'green', Scheduled: 'blue',
   'In review': 'orange', 'Client review': 'orange', 'Internal review': 'violet', 'In progress': 'blue', Planning: 'violet', Draft: 'grey',
   'To do': 'grey', Due: 'blue', 'Waiting approval': 'orange', 'Needs attention': 'orange', 'At risk': 'red', Overdue: 'red',
-  'Changes requested': 'red', High: 'red', Medium: 'orange', Low: 'grey',
+  'Changes requested': 'red', Requested: 'orange', Confirmed: 'green', Declined: 'red', High: 'red', Medium: 'orange', Low: 'grey',
 }
 export const Badge = ({ children }) => <span className={`dp-badge dp-badge--${TONE[children] || 'grey'}`}>{children}</span>
 const Faces = ({ ids, max = 4 }) => (
@@ -235,8 +237,8 @@ function SampleClients({ go }) {
     </Page>
   )
 }
-function ClientDetail({ id, go }) {
-  const { projects, tasks, can, brandLooks, setBrandLook, clearBrandLook } = useDemo()
+function ClientDetail({ id, go, notify }) {
+  const { projects, tasks, can, brandLooks, setBrandLook, clearBrandLook, saveEvent } = useDemo()
   const [editLook, setEditLook] = useState(false)
   const c = client(id)
   if (!c) return <NotFound go={go} />
@@ -278,6 +280,10 @@ function ClientDetail({ id, go }) {
           <p className="dp-note">Contact details are fictional demo data.</p>
         </Card>
       </div>
+      <Card title="Meetings" link={{ label: 'All meetings', go: () => go('meetings') }}>
+        <AgencyMeetings clientId={c.id} canSchedule={can('scheduleMeeting')} saveEvent={saveEvent} notify={notify} />
+        <p className="dp-note">Clients ask for a meeting from their own portal; you confirm it here and it lands on the calendar. <a className="dp-link" href={`#portal/${c.id}`} target="_blank" rel="noreferrer">Open this client’s portal ↗</a></p>
+      </Card>
       <div className="dp-grid dp-grid--2">
         <Card title="Campaigns">
           {cs.length ? cs.map((x) => <CampaignRow key={x.id} c={x} go={go} />) : <Empty>No campaigns yet.</Empty>}
@@ -288,6 +294,31 @@ function ClientDetail({ id, go }) {
           ))}
         </Card>
       </div>
+    </Page>
+  )
+}
+
+// ---------- Meetings ----------
+// Agency: every client's requests and meetings. Client (demo role): their own brand, with a form to ask for one.
+function MeetingsPage({ notify }) {
+  const { role, can, saveEvent } = useDemo()
+  const mine = useMeetings(role === 'client' ? CLIENT_ROLE_CLIENT : undefined)
+  const brand = client(CLIENT_ROLE_CLIENT)
+  if (role === 'client') {
+    return (
+      <Page title="Meetings" sub={`Ask ${'the agency'} for a call or a visit · ${brand.name}`}>
+        <div className="dp-grid dp-grid--2-1">
+          <Card title="Your meetings"><MeetingList items={mine} empty="No meetings yet. Ask for one on the right." /></Card>
+          <Card title="Request a meeting"><MeetingForm clientId={CLIENT_ROLE_CLIENT} mode="request" notify={notify} />
+            <p className="dp-note">Your agency confirms a time, then it appears here.</p></Card>
+        </div>
+      </Page>
+    )
+  }
+  const waiting = mine.filter((m) => m.status === 'Requested').length
+  return (
+    <Page title="Meetings" sub={`${waiting} waiting for you · ${mine.length} in total · sample data`}>
+      <Card title="Requests and meetings"><AgencyMeetings canSchedule={can('scheduleMeeting')} saveEvent={saveEvent} notify={notify} /></Card>
     </Page>
   )
 }
@@ -1434,7 +1465,7 @@ const CampaignDetail = ({ id, go, notify }) => <CampaignDetailPage id={id} go={g
 const PAGES = {
   clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
   'content-calendar': [CalendarPage], approvals: [Approvals, ApprovalDetail], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
-  analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings], 'my-data': [MyData],
+  meetings: [MeetingsPage], analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings], 'my-data': [MyData],
 }
 export const hasPage = (page) => !!PAGES[page]
 

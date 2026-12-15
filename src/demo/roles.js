@@ -21,7 +21,7 @@ export const roleFromJob = (job) => ({
 }[job] || 'owner')
 export const CLIENT_ROLE_CLIENT = 'monsoon' // the brand the demo "Client" role belongs to
 
-const ALL = ['dashboard', 'clients', 'projects', 'strategy', 'tasks', 'content-calendar', 'approvals', 'publishing', 'advertising', 'analytics', 'reports', 'assets', 'team', 'invoices', 'settings', 'my-data']
+const ALL = ['dashboard', 'clients', 'projects', 'strategy', 'tasks', 'content-calendar', 'approvals', 'publishing', 'advertising', 'analytics', 'reports', 'assets', 'team', 'invoices', 'settings', 'my-data', 'meetings']
 // Pages that only make sense for agencies that run advertising; hidden when the Advertising tools are switched off.
 export const AD_PAGES = ['advertising', 'analytics', 'publishing']
 export const AD_SERVICES = ['Social Media Advertising', 'Performance Marketing', 'Digital Campaign Management']
@@ -29,7 +29,7 @@ export const PAGE_ACCESS = {
   owner: ALL,
   manager: ALL.filter((p) => p !== 'settings' && p !== 'my-data'),
   designer: ['projects', 'tasks', 'content-calendar', 'approvals', 'publishing', 'assets', 'team'],
-  client: ['approvals', 'reports', 'invoices'],
+  client: ['approvals', 'reports', 'invoices', 'meetings'],
 }
 
 // action → roles allowed
@@ -46,11 +46,13 @@ export const ACTIONS = {
   exportFinance: ['owner', 'manager'],
   sendToClient: ['owner', 'manager'],
   manageRoles: ['owner'],
+  scheduleMeeting: ['owner', 'manager'],
+  requestMeeting: ['client'],
 }
 export const ACTION_LABELS = {
   moveTask: 'Move tasks', newTask: 'Create and assign tasks', setModules: 'Switch advertising tools on or off', logTime: 'Log time', logTimeForOthers: 'Log time for others', viewAllHours: 'See everyone’s hours',
   decide: 'Approve / request changes', newProject: 'Create projects', editCover: 'Change cover pictures', exportFinance: 'Export invoices & reports',
-  sendToClient: 'Send to client', manageRoles: 'Manage roles',
+  sendToClient: 'Send to client', manageRoles: 'Manage roles', scheduleMeeting: 'Schedule and confirm client meetings', requestMeeting: 'Request a meeting with the agency',
 }
 export const canPage = (role, page) => PAGE_ACCESS[role]?.includes(page || 'dashboard') ?? false
 export const canDo = (role, action) => ACTIONS[action]?.includes(role) ?? false

@@ -3,6 +3,8 @@ import BrandArt from '../components/BrandArt.jsx'
 import { APPROVALS, CAMPAIGNS, CLIENTS, INVOICES, byId, inr, num } from '../demo/data.js'
 import { Badge } from '../demo/Pages.jsx'
 import { invoiceCsv, invoicePdf } from '../demo/exporters.js'
+import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
+import { useMeetings } from '../demo/meetings.js'
 
 // Client portal PREVIEW: #portal/<client>. Read-only, and it only ever lists the chosen client's
 // own campaigns, approvals and invoices. It is NOT a secure portal: there is no sign-in, and the
@@ -18,6 +20,7 @@ export default function Portal() {
     return () => window.removeEventListener('hashchange', on)
   }, [])
   const c = byId(CLIENTS, id)
+  const ms = useMeetings(c?.id || '__none')
   useEffect(() => { document.title = c ? `${c.name} · Client portal preview` : 'Client portal preview' }, [c])
   const pick = (v) => { window.location.hash = `portal/${v}` }
 
@@ -85,6 +88,12 @@ export default function Portal() {
         ))}
         {invoices.length > 0 && <button type="button" className="dp-inline po-csv" onClick={() => invoiceCsv(invoices, `${c.id}-invoices.csv`)}>Download all (CSV)</button>}
         {!invoices.length && <p>No invoices yet.</p>}
+      </section>
+      <section className="rv-card" aria-labelledby="po-m"><h2 id="po-m">Meet with us</h2>
+        <p className="rv-sub">Ask {'your agency'} for a call or a visit. They confirm a time and it shows up below.</p>
+        <MeetingForm clientId={c.id} mode="request" />
+        <h3 className="cp-h3">Your meetings</h3>
+        <MeetingList items={ms} empty="No meetings yet." />
       </section>
       <p className="rv-foot">Public demo · sample content only · read-only</p>
     </main>
