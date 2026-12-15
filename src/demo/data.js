@@ -74,6 +74,11 @@ export const TASKS = [
   { id: 't9', title: 'Story set captions', project: 'p-monsoon-launch', due: 'Tue, 10 Nov 2026', dueKey: -1, priority: 'Low', status: 'Done', people: ['sara'] },
   { id: 't11', title: 'Share Lumen packaging files', project: 'p-lumen-report', due: 'Tue, 10 Nov 2026', dueKey: -1, priority: 'High', status: 'In progress', people: ['nina'] },
   { id: 't10', title: 'Kite onboarding wireframes', project: 'p-kite-app', due: 'Mon, 09 Nov 2026', dueKey: -2, priority: 'Medium', status: 'Done', people: ['arjun', 'leah'] },
+  { id: 't12', title: 'Write the festive script', project: 'p-festive', due: 'Tue, 10 Nov 2026', dueKey: -1, priority: 'High', status: 'In progress', people: ['sara'], chain: 'Festive launch' },
+  { id: 't13', title: 'Design festive creatives', project: 'p-festive', due: 'Wed, 18 Nov 2026', dueKey: 7, priority: 'High', status: 'To do', people: ['rohan'], after: 't12', chain: 'Festive launch' },
+  { id: 't14', title: 'Edit teaser reels', project: 'p-festive', due: 'Mon, 23 Nov 2026', dueKey: 12, priority: 'Medium', status: 'To do', people: ['meera'], after: 't13', chain: 'Festive launch' },
+  { id: 't15', title: 'Client review and sign-off', project: 'p-festive', due: 'Fri, 27 Nov 2026', dueKey: 16, priority: 'Medium', status: 'To do', people: ['kabir'], after: 't14', chain: 'Festive launch' },
+  { id: 't16', title: 'Schedule and launch the ads', project: 'p-festive', due: 'Mon, 30 Nov 2026', dueKey: 19, priority: 'High', status: 'To do', people: ['abhi'], after: 't15', chain: 'Festive launch' },
 ]
 
 export const APPROVALS = [

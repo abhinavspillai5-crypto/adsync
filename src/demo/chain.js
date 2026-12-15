@@ -1,0 +1,38 @@
+import { TEAM } from './data.js'
+
+// Task chains (demo). A task may carry `after: <task id>`: it can't start until that task is Done.
+// Everything here is derived from the task list, so there is nothing extra to keep in sync.
+export const byId = (tasks, id) => tasks.find((t) => t.id === id)
+export const owner = (t) => TEAM.find((m) => m.id === t?.people?.[0])
+export const firstName = (t) => owner(t)?.name.split(' ')[0] || 'someone'
+
+// The unfinished task this one is waiting on, or null.
+export const blocker = (tasks, t) => {
+  const p = t.after && byId(tasks, t.after)
+  return p && p.status !== 'Done' ? p : null
+}
+// Unfinished tasks further down the chain that wait on `t`, directly or through others.
+export const waiters = (tasks, t) => {
+  const out = []
+  const walk = (id) => tasks.filter((x) => x.after === id && x.status !== 'Done').forEach((x) => { out.push(x); walk(x.id) })
+  walk(t.id)
+  return out
+}
+// The root of a waiting task's chain: the earliest unfinished task holding everyone up.
+export const rootBlocker = (tasks, t) => {
+  let cur = blocker(tasks, t)
+  while (cur && blocker(tasks, cur)) cur = blocker(tasks, cur)
+  return cur
+}
+const late = (t) => t.dueKey < 0 && t.status !== 'Done'
+// Unfinished tasks that hold others up, worst (most people waiting) first. `late` marks the ones past their date.
+export const holdUps = (tasks) => tasks
+  .filter((t) => t.status !== 'Done' && !blocker(tasks, t))
+  .map((t) => ({ task: t, waiting: waiters(tasks, t), late: late(t) }))
+  .filter((h) => h.waiting.length)
+  .sort((a, b) => Number(b.late) - Number(a.late) || b.waiting.length - a.waiting.length)
+// A waiting task is "at risk" when what it waits on is already late.
+export const atRisk = (tasks, t) => { const r = rootBlocker(tasks, t); return Boolean(r && late(r)) }
+// Tasks that just became free because `done` was finished.
+export const unlockedBy = (tasks, done) => tasks.filter((t) => t.after === done.id && t.status !== 'Done')
+export const lateDays = (t) => Math.max(0, -t.dueKey)

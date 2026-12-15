@@ -35,7 +35,8 @@ export function DemoProvider({ children, initialRole }) {
 
   const api = useMemo(() => ({
     ...state,
-    setTaskStatus: (id, status) => patch((s) => ({ last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((t) => (t.id === id ? { ...t, status } : t)) })),
+    // A task that still waits on an unfinished task can't be started or finished (demo rule, also checked by the UI).
+    setTaskStatus: (id, status) => patch((s) => (s.tasks.some((t) => t.id === id && t.after && status !== 'To do' && s.tasks.find((x) => x.id === t.after)?.status !== 'Done') ? {} : { last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((t) => (t.id === id ? { ...t, status } : t)) })),
     // Demo only, in memory. Refused unless the role may create tasks; the form validates too.
     addTask: (t) => {
       const title = String(t?.title || '').trim()
