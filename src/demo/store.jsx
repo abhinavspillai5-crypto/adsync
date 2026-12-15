@@ -35,8 +35,41 @@ export function DemoProvider({ children, initialRole }) {
 
   const api = useMemo(() => ({
     ...state,
-    // A task that still waits on an unfinished task can't be started or finished (demo rule, also checked by the UI).
-    setTaskStatus: (id, status) => patch((s) => (s.tasks.some((t) => t.id === id && t.after && status !== 'To do' && s.tasks.find((x) => x.id === t.after)?.status !== 'Done') ? {} : { last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((t) => (t.id === id ? { ...t, status } : t)) })),
+    // A task that still waits on an unfinished task can't be started or finished, and a task handed over person by
+    // person can't be marked Done until everyone has finished their step (demo rule, also checked by the UI).
+    setTaskStatus: (id, status) => patch((s) => {
+      const t = s.tasks.find((x) => x.id === id)
+      if (!t) return {}
+      if (t.after && status !== 'To do' && s.tasks.find((x) => x.id === t.after)?.status !== 'Done') return {}
+      if (t.relay && status === 'Done' && (t.doneBy || []).length < t.people.length) return {}
+      // Moving a finished hand-over task back re-opens the last person's step.
+      const doneBy = t.relay && t.status === 'Done' && status !== 'Done' ? (t.doneBy || []).slice(0, -1) : t.doneBy
+      return { last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((x) => (x.id === id ? { ...x, status, doneBy } : x)) }
+    }),
+    // Task detail: the description, the one-by-one hand-over switch, finishing a step, and the update notes.
+    editTask: (id, f) => {
+      if (!canDo(state.role, 'moveTask')) return false
+      const desc = String(f.desc ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, 1000)
+      patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, desc, ...(typeof f.relay === 'boolean' && t.people.length > 1 ? { relay: f.relay, doneBy: f.relay ? (t.doneBy || []) : [] } : {}) } : t)) }))
+      return true
+    },
+    finishStep: (id, personId) => {
+      if (!canDo(state.role, 'moveTask')) return false
+      patch((s) => ({ last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((t) => {
+        if (t.id !== id || !t.relay) return t
+        const cur = t.people.find((p) => !(t.doneBy || []).includes(p))
+        if (cur !== personId) return t // only the person whose turn it is
+        const doneBy = [...(t.doneBy || []), cur]
+        return { ...t, doneBy, status: doneBy.length === t.people.length ? 'Done' : t.status === 'To do' ? 'In progress' : t.status }
+      }) }))
+      return true
+    },
+    addTaskNote: (id, text, by = 'abhi') => {
+      const v = String(text || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 300)
+      if (!v || !canDo(state.role, 'moveTask')) return false
+      patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, notes: [...(t.notes || []), { by, text: v }] } : t)) }))
+      return true
+    },
     // Demo only, in memory. Refused unless the role may create tasks; the form validates too.
     addTask: (t) => {
       const title = String(t?.title || '').trim()

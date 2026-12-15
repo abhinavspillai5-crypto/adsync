@@ -1,5 +1,6 @@
 import BrandArt from '../components/BrandArt.jsx'
 import { atRisk, blocker, firstName, fromRow, holdUps, lateDays, unlockedBy, waiters } from './chain.js'
+import TaskDetail from './TaskDetail.jsx'
 import BrandLookEditor from '../components/BrandLookEditor.jsx'
 import { presetLook, lookOf } from '../components/BrandArt.jsx'
 import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
@@ -716,11 +717,13 @@ function HoldUps({ tasks, go }) {
 function SampleTasks({ go, focus, notify }) {
   const { tasks, setTaskStatus, can, time, role, last, projects, addTask } = useDemo()
   const [adding, setAdding] = useState(false)
+  const [openId, setOpenId] = useState(null) // task whose detail is open
+  const [camp, setCamp] = useState('All campaigns')
   const canMove = can('moveTask')
   const [logFor, setLogFor] = useState(null) // task id whose time form is open
   const { match, control } = useClientFilter()
   const [mine, setMine] = useState('All tasks')
-  const list = tasks.filter((t) => match(project(t.project)?.client) && (mine === 'All tasks' || t.people.includes('abhi')))
+  const list = tasks.filter((t) => match(project(t.project)?.client) && (camp === 'All campaigns' || CAMPAIGNS.find((c) => c.id === t.campaign)?.name === camp) && (mine === 'All tasks' || t.people.includes('abhi')))
   const [drag, setDrag] = useState(null) // task id being dragged
   const [over, setOver] = useState(null) // column it is hovering
   const [note, setNote] = useState('') // announced to screen readers
@@ -732,6 +735,7 @@ function SampleTasks({ go, focus, notify }) {
   // Moves a task, unless it still waits on an earlier one. Finishing a task tells the next person they are up.
   const change = (t, col) => {
     const b = blocker(tasks, t)
+    if (t.relay && col === 'Done' && (t.doneBy || []).length < t.people.length) { setNote(`${t.title} closes when everyone has finished their step`); notify?.('Open the task to mark each person’s step done'); return }
     if (b && col !== 'To do') { setNote(`${t.title} is waiting on ${b.title} (${firstName(b)})`); notify?.(`Waiting on ${firstName(b)}: ${b.title}`); return }
     setTaskStatus(t.id, col)
     const next = col === 'Done' ? unlockedBy(tasks, t) : []
@@ -741,9 +745,10 @@ function SampleTasks({ go, focus, notify }) {
   const move = (t, dir) => canMove && change(t, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
   return (
     <Page title="Tasks" sub={`${tasks.filter((t) => t.status !== 'Done').length} open · ${tasks.filter((t) => t.dueKey === 0 && t.status !== 'Done').length} due today`}
-      actions={<>{control}<Select label="Whose tasks" value={mine} options={['All tasks', 'My tasks']} onChange={setMine} />{can('newTask') && <button className="dp-pill dp-pill--light" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New task +'}</button>}</>}>
+      actions={<>{control}<Select label="Campaign" value={camp} options={['All campaigns', ...new Set(tasks.map((t) => CAMPAIGNS.find((c) => c.id === t.campaign)?.name).filter(Boolean))]} onChange={setCamp} /><Select label="Whose tasks" value={mine} options={['All tasks', 'My tasks']} onChange={setMine} />{can('newTask') && <button className="dp-pill dp-pill--light" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New task +'}</button>}</>}>
       {adding && <SampleNewTask projects={projects.filter((p) => p.status !== 'Completed')} addTask={addTask} onClose={() => setAdding(false)} onAdded={(m) => { setNote(m); notify?.(m) }} />}
       <HoldUps tasks={tasks} go={go} />
+      {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} notify={notify} go={go} />}
       <div className="dp-board">
         {COLS.map((col) => (
           <div key={col} className={`dp-col${over === col && drag ? ' is-over' : ''}`} data-col={col}
@@ -755,8 +760,10 @@ function SampleTasks({ go, focus, notify }) {
               <div key={t.id} className={`dp-task${blocker(tasks, t) ? ' is-blocked' : ''}${last?.id === t.id ? ' chg-card' : ''}${focus === t.id ? ' is-focus' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable={canMove && !blocker(tasks, t)}
                 onDragStart={(e) => { setDrag(t.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id) }}
                 onDragEnd={() => { setDrag(null); setOver(null) }}>
-                <b className="dp-clamp" title={t.title}>{t.title}</b>
+                <button type="button" className="td-open dp-clamp" title="Open task details" onClick={() => setOpenId(t.id)}>{t.title}</button>
                 <button className="dp-inline" onClick={() => go(`projects/${t.project}`)}>{project(t.project).name}</button>
+                {t.campaign && <small className="td-camp">{CAMPAIGNS.find((c) => c.id === t.campaign)?.name} campaign</small>}
+                {t.relay && <span className="ch-tag ch-tag--up">{(t.doneBy || []).length >= t.people.length ? 'All steps done' : `Step ${(t.doneBy || []).length + 1} of ${t.people.length} · ${person(t.people[(t.doneBy || []).length])?.name.split(' ')[0]} is up`}</span>}
                 <ChainTag tasks={tasks} t={t} />
                 <small className={t.dueKey === 0 ? 'is-red' : t.dueKey < 0 ? 'is-muted' : ''}>{t.due}</small>
                 <span className="dp-task__foot">

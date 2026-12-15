@@ -63,9 +63,9 @@ export const CAMPAIGNS = [
 export const HOME_CAMPAIGNS = ['c-monsoon-ig', 'c-lumen-glow', 'c-kite-search']
 
 export const TASKS = [
-  { id: 't1', title: 'Approve Monsoon hero banner', project: 'p-monsoon-launch', due: 'Today · 11 Nov 2026', dueKey: 0, priority: 'High', status: 'To do', people: ['meera', 'rohan', 'sara', 'kabir'] },
+  { id: 't1', campaign: 'c-monsoon-ig', relay: true, doneBy: [], notes: [{ by: 'meera', text: 'Crops for feed and stories are ready for review.' }], desc: 'Final sign-off on the hero banner before it goes to the client. Each person checks their part in turn: design, copy, campaign fit, then the final approval.', title: 'Approve Monsoon hero banner', project: 'p-monsoon-launch', due: 'Today · 11 Nov 2026', dueKey: 0, priority: 'High', status: 'To do', people: ['meera', 'rohan', 'sara', 'kabir'] },
   { id: 't2', title: 'Send Q4 report to Lumen', project: 'p-lumen-report', due: 'Tomorrow · 12 Nov 2026', dueKey: 1, priority: 'High', status: 'In progress', people: ['nina', 'kabir'] },
-  { id: 't3', title: 'Brief the festive script', project: 'p-festive', due: 'Thu, 12 Nov 2026', dueKey: 1, priority: 'Medium', status: 'In progress', people: ['sara', 'meera', 'rohan'] },
+  { id: 't3', campaign: 'c-festive', relay: true, doneBy: ['sara'], notes: [], desc: 'Turn the festive idea into a script the whole team can work from. Sara drafts it, Meera adds the visual notes, Rohan marks the frames.', title: 'Brief the festive script', project: 'p-festive', due: 'Thu, 12 Nov 2026', dueKey: 1, priority: 'Medium', status: 'In progress', people: ['sara', 'meera', 'rohan'] },
   { id: 't4', title: 'Review influencer shortlist', project: 'p-lumen-glow', due: 'Fri, 13 Nov 2026', dueKey: 2, priority: 'Medium', status: 'To do', people: ['kabir', 'arjun'] },
   { id: 't5', title: 'Cut low-intent keywords', project: 'p-kite-app', due: 'Thu, 12 Nov 2026', dueKey: 1, priority: 'High', status: 'To do', people: ['abhi', 'leah'] },
   { id: 't6', title: 'Design winter menu carousel', project: 'p-saffron-menu', due: 'Mon, 16 Nov 2026', dueKey: 5, priority: 'Low', status: 'To do', people: ['rohan'] },

@@ -337,3 +337,32 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .ch-step.is-up em { color: #4a35b8; }
 .ch-step.is-wait b { color: #6b6776; }
 .ch-foot { margin: 14px 0 0; font-size: 13px; color: #3c3852; }
+
+/* Task detail */
+.td { max-width: 640px; max-height: 88vh; overflow-y: auto; }
+.td-meta { margin: 4px 0 8px; }
+.td-h { margin: 18px 0 8px; font-size: 14px; font-weight: 600; }
+.td-h small { font-weight: 400; color: #6b6776; }
+.td-text { width: 100%; box-sizing: border-box; border: 1px solid #ddd8ea; border-radius: 14px; padding: 10px 12px; font: inherit; resize: vertical; }
+.td-save { margin-top: 8px; }
+.td-team { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.td-person { display: grid; grid-template-columns: 30px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #f6f4fb; }
+.td-person.is-wait { opacity: .7; }
+.td-person.is-up { background: #efeaff; box-shadow: inset 0 0 0 1.5px #8f7bf0; }
+.td-person.is-done { background: #eaf7ef; }
+.td-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: #e2def0; }
+.td-person.is-up .td-n { background: #7359e5; color: #fff; }
+.td-person.is-done .td-n { background: #2fae65; color: #fff; }
+.td-who { display: grid; }
+.td-who small { font-size: 12px; color: #6b6776; }
+.td-person em { font-style: normal; font-size: 12px; color: #5b5668; }
+.td-switch { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }
+.td-hint { margin: 8px 0 0; font-size: 13px; }
+.td-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.td-notes li { padding: 8px 12px; border-radius: 12px; background: #f6f4fb; }
+.td-add { display: flex; gap: 8px; margin-top: 10px; }
+.td-add input { flex: 1; min-width: 0; border: 1px solid #ddd8ea; border-radius: 999px; padding: 8px 14px; font: inherit; }
+.td-open { all: unset; cursor: pointer; font-weight: 500; font-size: 15px; color: #202020; }
+.td-open:hover { text-decoration: underline; }
+.td-open:focus-visible { outline: 2px solid #7359e5; outline-offset: 2px; border-radius: 4px; }
+.td-camp { color: #5b5668; }
