@@ -7,13 +7,22 @@ import { Badge } from './Pages.jsx'
 // confirms or declines). Nothing here is sent anywhere: the public demo keeps it in memory.
 const blank = { title: '', kind: KINDS[0], date: '', time: SLOTS[0], note: '' }
 
-export function MeetingForm({ clientId, mode, onDone, notify }) {
+// `onSubmit` (real portal only): async (fields) => error text or ''. Without it the form writes to the in-memory demo store.
+export function MeetingForm({ clientId, mode, onDone, notify, onSubmit }) {
   const [f, setF] = useState(blank)
   const [err, setErr] = useState('')
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const ask = mode === 'request'
-  const submit = (e) => {
+  const [busy, setBusy] = useState(false)
+  const submit = async (e) => {
     e.preventDefault()
+    if (onSubmit) {
+      setBusy(true)
+      const m = await onSubmit(f).catch((x) => x?.message || 'Could not send that. Try again.')
+      setBusy(false)
+      if (m) { setErr(m); return }
+      setErr(''); setF(blank); onDone?.(null); return
+    }
     const r = ask ? meetings.request(clientId, f) : meetings.schedule(clientId, f)
     const msg = ask ? r : r.error
     if (msg) { setErr(msg); return }
@@ -31,14 +40,14 @@ export function MeetingForm({ clientId, mode, onDone, notify }) {
       </div>
       <label className="dp-field"><span>Note <small>(optional)</small></span><textarea rows={2} maxLength={300} value={f.note} onChange={set('note')} placeholder="Anything we should prepare?" /></label>
       {err && <p className="rv-err" role="alert">{err}</p>}
-      <button type="submit" className="dp-pill">{ask ? 'Request meeting' : 'Schedule meeting'}</button>
+      <button type="submit" className="dp-pill" disabled={busy}>{ask ? 'Request meeting' : 'Schedule meeting'}</button>
     </form>
   )
 }
 
 // One meeting per line. `onDecide` (agency only) shows Confirm / Decline on requests.
-export function MeetingList({ items, showClient, onDecide, empty }) {
-  const name = (id) => CLIENTS.find((c) => c.id === id)?.name || id
+export function MeetingList({ items, showClient, onDecide, empty, names }) {
+  const name = (id) => names?.[id] || CLIENTS.find((c) => c.id === id)?.name || id
   if (!items.length) return <p className="dp-empty">{empty || 'No meetings yet.'}</p>
   return items.map((m) => (
     <div key={m.id} className="mt-item">

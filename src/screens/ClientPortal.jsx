@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import BrandArt, { lookOf } from '../components/BrandArt.jsx'
 import { Badge } from '../demo/Pages.jsx'
+import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
 import { inr, num } from '../demo/data.js'
 import { friendly, getSession, isSupabaseConfigured, onAuthChange, portal, signIn, signOut } from '../lib/supabase.js'
 
@@ -91,6 +92,7 @@ export default function ClientPortal() {
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
   const [pick, setPick] = useState('')
+  const [mts, setMts] = useState([])
   useEffect(() => {
     if (!window.location.hash.startsWith('#client-portal')) window.location.hash = 'client-portal'
     document.title = 'Client portal · Adsync'
@@ -99,7 +101,8 @@ export default function ClientPortal() {
     return onAuthChange((ev, s) => { setSession(s || null); if (ev === 'SIGNED_OUT') setData(null) })
   }, [])
   const load = useCallback(() => portal.load().then((d) => { setData(d); setPick((p) => (d.clients.some((c) => c.id === p) ? p : d.clients[0]?.id || '')); setErr('') }).catch((e) => setErr(friendly(e).text)), [])
-  useEffect(() => { if (session) load() }, [session, load])
+  const loadMts = useCallback(() => portal.loadMeetings().then(setMts).catch(() => setMts([])), [])
+  useEffect(() => { if (session) { load(); loadMts() } }, [session, load, loadMts])
 
   const out = async () => { await signOut(); setSession(null); setData(null) }
   const c = data?.clients.find((x) => x.id === pick)
@@ -171,6 +174,13 @@ export default function ClientPortal() {
                   </div>
                 ))}
                 {!invoices.length && <p>No invoices yet.</p>}
+              </section>
+              <section className="rv-card" aria-labelledby="cp-m"><h2 id="cp-m">Meet with us</h2>
+                <p>Ask for a time to talk. Your agency will confirm or suggest another.</p>
+                <MeetingForm clientId={pick} mode="request" onSubmit={async (f) => { try { await portal.requestMeeting(pick, f); await loadMts(); return '' } catch (e) { return friendly(e).text } }} notify={() => {}} />
+                <h3 className="cp-h3">Your meetings</h3>
+                <MeetingList items={mts.filter((m) => m.client_id === pick).map((m) => ({ id: m.id, client: m.client_id, title: m.title, kind: m.kind, date: m.meet_on, time: m.meet_at, note: m.note, status: m.status, by: m.requested_by }))} empty="No meetings yet." names={{ [pick]: c?.name }}
+                  onDecide={c?.owner_id === data.userId ? async (m, status) => { try { await portal.change('portal_meetings', m.id, { status }); await loadMts() } catch (e) { setErr(friendly(e).text) } } : undefined} />
               </section>
             </>
           )}
