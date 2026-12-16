@@ -5,7 +5,7 @@ export const MAX_TEAM = 200
 export const tierOf = (size = '') => {
   const s = String(size)
   if (/just me/i.test(s)) return 'solo'
-  if (/30\+|100\+|200/.test(s)) return 'large'
+  if (/31[–-]99|30\+|100\+|200/.test(s)) return 'large'
   if (/6[–-]15|16[–-]30/.test(s)) return 'mid'
   return 'small' // 2–5 members, or not set
 }

@@ -9,7 +9,7 @@ export const STEPS = [
 ]
 
 export const JOB_ROLES = ['Agency Owner', 'Agency Operations Manager', 'Project Manager', 'Account Manager', 'Designer', 'Client', 'Other']
-export const AGENCY_SIZES = ['Just me', '2–5 members', '6–15 members', '16–30 members', '30+ members', '100+ members']
+export const AGENCY_SIZES = ['100+ members', '31–99 members', '16–30 members', '6–15 members', '2–5 members', 'Just me'] // biggest first, solo last
 export const SERVICES = [
   'Social Media Advertising', 'Performance Marketing', 'Brand Strategy', 'Creative Design',
   'Video Production', 'Content Marketing', 'Digital Campaign Management',
