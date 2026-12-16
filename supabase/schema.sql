@@ -38,7 +38,8 @@ create table if not exists public.workspace_invites (
   id            uuid primary key default gen_random_uuid(),
   workspace_id  uuid not null references public.workspaces (id) on delete cascade,
   email         text not null check (char_length(email) <= 254 and email ~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]{2,}$'),
-  role          text not null check (char_length(role) <= 60),
+  role          text not null check (char_length(role) <= 60 and role !~ '[[:cntrl:]]'),
+  access        text not null default 'Member' check (access in ('Admin', 'Manager', 'Member')),
   created_at    timestamptz not null default now(),
   unique (workspace_id, email)
 );
@@ -127,8 +128,9 @@ begin
   returning id into ws_id;
 
   delete from public.workspace_invites where workspace_id = ws_id;
-  insert into public.workspace_invites (workspace_id, email, role)
-  select ws_id, lower(trim(i ->> 'email')), coalesce(i ->> 'role', '')
+  insert into public.workspace_invites (workspace_id, email, role, access)
+  select ws_id, lower(trim(i ->> 'email')), left(coalesce(i ->> 'role', ''), 60),
+         case when i ->> 'access' in ('Admin', 'Manager', 'Member') then i ->> 'access' else 'Member' end
   from jsonb_array_elements(coalesce(invites, '[]'::jsonb)) as i
   on conflict (workspace_id, email) do nothing;
 

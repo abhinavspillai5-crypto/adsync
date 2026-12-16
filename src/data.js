@@ -16,6 +16,16 @@ export const SERVICES = [
 ]
 export const TEAM_ROLES = ['Administrator', 'Project Manager', 'Account Manager', 'Designer', 'Copywriter']
 export const MORE_TEAM_ROLES = ['Team Lead', 'Video Editor', 'Social Media Manager']
+// What a teammate can do. Presets imply an access level; a custom role picks one. Saved with the invite.
+export const ACCESS = [
+  ['Admin', 'Everything, including billing and roles'],
+  ['Manager', 'Runs projects, people and client work'],
+  ['Member', 'Works on tasks, projects and assets'],
+]
+export const CUSTOM_ACCESS = ['Manager', 'Member'] // a custom role cannot grant full admin
+const PRESET_ACCESS = { Administrator: 'Admin', 'Project Manager': 'Manager', 'Account Manager': 'Manager', 'Team Lead': 'Manager' }
+export const accessOf = (role) => PRESET_ACCESS[role] || 'Member'
+export const validRoleName = (v) => /^[\p{L}\p{N}][\p{L}\p{N} &/+.'-]{1,39}$/u.test(v.trim())
 export const ASSIGNMENT = ['Suggest by workload', 'Assign manually', 'Round-robin across the team']
 export const DIGEST = ['Daily at 9:00', 'Weekly on Monday', 'Off']
 export const DASH_VIEWS = ['Agency overview', 'My tasks', 'Approvals queue']

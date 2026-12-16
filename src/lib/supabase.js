@@ -1,3 +1,4 @@
+import { accessOf } from '../data.js'
 // Supabase accounts for the onboarding flow.
 //
 // Off unless both public values are set (Vercel → Project → Settings → Environment Variables):
@@ -125,7 +126,7 @@ export async function loadSaved() {
   const sb = await client()
   const [{ data: profile, error: e1 }, { data: ws, error: e2 }] = await Promise.all([
     sb.from('profiles').select('full_name, role').maybeSingle(),
-    sb.from('workspaces').select('name, website, size, services, timezone, preferences, launched_at, workspace_invites(email, role)').maybeSingle(),
+    sb.from('workspaces').select('name, website, size, services, timezone, preferences, launched_at, workspace_invites(email, role, access)').maybeSingle(),
   ])
   if (e1) throw e1
   if (e2) throw e2
@@ -139,7 +140,7 @@ export async function loadSaved() {
       ...(region >= 0 ? { region, regionDetected: false } : {}),
     } : null,
     prefs: ws?.preferences && typeof ws.preferences === 'object' ? ws.preferences : null,
-    invites: ws ? (ws.workspace_invites || []).map((i) => ({ email: i.email, role: i.role })) : null,
+    invites: ws ? (ws.workspace_invites || []).map((i) => ({ email: i.email, role: i.role, access: i.access || 'Member' })) : null,
   }
 }
 
@@ -153,7 +154,7 @@ export async function saveOnboarding(data) {
       name: w.name.trim(), website: w.website.trim(), size: w.size, services: w.services,
       country: r.country, timezone: r.tz, currency: r.cur, preferences: prefs,
     },
-    invites: team.invites.map((i) => ({ email: i.email.trim().toLowerCase(), role: i.role })),
+    invites: team.invites.map((i) => ({ email: i.email.trim().toLowerCase(), role: i.role, access: i.access || accessOf(i.role) })),
   })
   if (error) throw error
 }

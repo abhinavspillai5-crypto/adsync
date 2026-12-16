@@ -452,3 +452,7 @@ img { display: block; }
   .setup__list li.is-now b { animation: setup-spin .8s linear infinite; }
 }
 @media (max-width: 520px) { .setup { padding-top: 40px; } .setup h1 { font-size: 26px; } .setup__bar { width: 220px; } }
+.invite-list li { flex-wrap: wrap; }
+.role-edit, .custom-role { flex-basis: 100%; }
+.custom-role { margin-top: 6px; padding: 12px 14px; border-radius: 16px; background: var(--adsync-field); }
+.role-edit { padding: 6px 0 10px; }
