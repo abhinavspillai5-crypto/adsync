@@ -517,6 +517,23 @@ function RealProjects({ rows, go, real }) {
     } catch (e) { setSoErr(friendly(e)) } finally { setSending('') }
   }
   const [tab, setTab] = useState('All')
+  const [costs, setCosts] = useState({})
+  const [xr, setXr] = useState([])
+  const [editing, setEditing] = useState('')
+  const [draft, setDraft] = useState('')
+  useEffect(() => { portal.loadCosts().then((r) => setCosts(Object.fromEntries(r.map((x) => [x.project_id, Number(x.spent_inr)])))); portal.loadExtras().then(setXr) }, [])
+  const saveCost = async (p) => {
+    const v = Math.round(Number(draft))
+    if (!Number.isFinite(v) || v < 0 || v > 100000000) return setSoErr('Enter what the project has cost so far, as a number of rupees (0 or more).')
+    setSoErr('')
+    try { await portal.setCost(p.id, v); setCosts((c) => ({ ...c, [p.id]: v })); setEditing('') } catch (e) { setSoErr(friendly(e)) }
+  }
+  // Same forecast as the demo. Progress here is the share of tasks marked Done; with no tasks it is unknown, so it counts as too early.
+  const prof = (p) => {
+    const n = rows.tasks.filter((t) => t.project_id === p.id).length
+    const pct = n ? Math.round((rows.tasks.filter((t) => t.project_id === p.id && t.status === 'Done').length / n) * 100) : 0
+    return projectProfit({ id: p.id, budget: Number(p.budget_inr || 0), spent: costs[p.id] || 0, progress: pct, status: p.status }, xr.map((x) => ({ project: x.project_id, status: x.status, amount: Number(x.amount) })))
+  }
   const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
   const tasksOf = (id) => rows.tasks.filter((t) => t.project_id === id)
   const doneOf = (id) => tasksOf(id).filter((t) => t.status === 'Done').length
@@ -536,6 +553,18 @@ function RealProjects({ rows, go, real }) {
         <Stat label="Tasks done" value={`${doneT} of ${rows.tasks.length}`} note={`${donePct}% of all tasks complete`} tone="green" meter={donePct} />
         <Stat label="Open tasks" value={rows.tasks.length - doneT} note="Not yet marked Done" meter={rows.tasks.length ? 100 - donePct : 0} />
       </div>
+      {(() => {
+        const w = active.filter((p) => costs[p.id] !== undefined && Number(p.budget_inr) > 0).map((p) => ({ p, pr: prof(p) })).filter((x) => !x.pr.early && x.pr.margin < 25).sort((a, b) => a.pr.profit - b.pr.profit)
+        return w.length > 0 && (
+          <Card title="Profit watch">
+            <div className="pf-watch">
+              {w.map(({ p, pr }) => (
+                <div key={p.id} className="pf-line"><span><b>{p.name}</b><small>{name(p.client_id)} · forecast {pr.profit < 0 ? `loss of ${inr(-pr.profit)}` : `profit ${inr(pr.profit)}`}</small></span><ProfitChip pr={pr} /></div>
+              ))}
+            </div>
+          </Card>
+        )
+      })()}
       <Tabs label="Project status" value={tab} options={['All', ...new Set(all.map((p) => p.status))]} onChange={setTab} />
       <Card>
         {list.map((p) => {
@@ -547,6 +576,20 @@ function RealProjects({ rows, go, real }) {
               <span className="dp-line__bar"><Bar value={pct} /><small>{n ? `${doneOf(p.id)} of ${n} tasks done` : 'No tasks yet'}</small></span>
               <RealStatus real={real} table="portal_projects" keyName="projects" row={p} options={REAL_SECTIONS.Projects.fields[1].options} label={`Status of ${p.name}`} />
               {p.status !== 'Completed' && p.status !== 'Ready for sign-off' && <button type="button" className="dp-link" disabled={sending === p.id} onClick={() => sendSignOff(p)}>{sending === p.id ? 'Sending…' : 'Send for sign-off'}</button>}
+              <span className="pf-cost">
+                {editing === p.id ? (
+                  <form onSubmit={(e) => { e.preventDefault(); saveCost(p) }}>
+                    <input type="number" min="0" step="1000" inputMode="numeric" aria-label={`Spent so far on ${p.name}, in rupees`} value={draft} autoFocus onChange={(e) => setDraft(e.target.value)} />
+                    <button type="submit" className="dp-link">Save</button>
+                    <button type="button" className="dp-link" onClick={() => setEditing('')}>Cancel</button>
+                  </form>
+                ) : (
+                  <>
+                    {costs[p.id] !== undefined && Number(p.budget_inr) > 0 && <ProfitChip pr={prof(p)} />}
+                    <button type="button" className="dp-link" onClick={() => { setEditing(p.id); setDraft(String(costs[p.id] ?? '')) }}>{costs[p.id] !== undefined ? `Spent ${inr(costs[p.id])}` : 'Add spent so far'}</button>
+                  </>
+                )}
+              </span>
             </div>
           )
         })}

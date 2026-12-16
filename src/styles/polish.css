@@ -490,3 +490,7 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .pf-watch { display: grid; gap: 6px }
 .dash .pf-watch button { display: flex; align-items: center; gap: 10px; padding: 8px 0; text-align: left; width: 100%; cursor: pointer; background: none }
 .pf-watch button span:first-child { flex: 1; display: grid } .pf-watch small { color: #6b6b80; font-size: 12px }
+.pf-cost { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.pf-cost form { display: inline-flex; gap: 6px; align-items: center }
+.pf-cost input { width: 120px; height: 30px; border-radius: 8px; border: 1px solid #d9d9e6; padding: 0 8px }
+.pf-line { display: flex; align-items: center; gap: 10px; padding: 8px 0 } .pf-line > span:first-child { flex: 1; display: grid } .pf-line small { color: #6b6b80; font-size: 12px }
