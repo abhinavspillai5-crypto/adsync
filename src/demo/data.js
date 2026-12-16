@@ -77,8 +77,12 @@ export const TASKS = [
   { id: 't12', title: 'Write the festive script', project: 'p-festive', due: 'Tue, 10 Nov 2026', dueKey: -1, priority: 'High', status: 'In progress', people: ['sara'], chain: 'Festive launch' },
   { id: 't13', title: 'Design festive creatives', project: 'p-festive', due: 'Wed, 18 Nov 2026', dueKey: 7, priority: 'High', status: 'To do', people: ['rohan'], after: 't12', chain: 'Festive launch' },
   { id: 't14', title: 'Edit teaser reels', project: 'p-festive', due: 'Mon, 23 Nov 2026', dueKey: 12, priority: 'Medium', status: 'To do', people: ['meera'], after: 't13', chain: 'Festive launch' },
-  { id: 't15', title: 'Client review and sign-off', project: 'p-festive', due: 'Fri, 27 Nov 2026', dueKey: 16, priority: 'Medium', status: 'To do', people: ['kabir'], after: 't14', chain: 'Festive launch' },
+  { id: 't15', title: 'Client review and sign-off', project: 'p-festive', due: 'Fri, 27 Nov 2026', dueKey: 16, priority: 'Medium', status: 'To do', people: [], client: true, reminders: [], after: 't14', chain: 'Festive launch' },
   { id: 't16', title: 'Schedule and launch the ads', project: 'p-festive', due: 'Mon, 30 Nov 2026', dueKey: 19, priority: 'High', status: 'To do', people: ['abhi'], after: 't15', chain: 'Festive launch' },
+  { id: 't17', title: 'Deliver the Q4 report draft', project: 'p-lumen-report', due: 'Fri, 06 Nov 2026', dueKey: -5, priority: 'High', status: 'Done', people: ['nina'], chain: 'Q4 report' },
+  { id: 't18', title: 'Feedback on the Q4 draft', project: 'p-lumen-report', due: 'Mon, 09 Nov 2026', dueKey: -2, priority: 'High', status: 'In progress', people: [], client: true, after: 't17', chain: 'Q4 report', reminders: [{ n: 1, day: '09 Nov' }], notes: [], desc: 'We are waiting for Lumen to read the draft and send their comments.' },
+  { id: 't19', title: 'Apply the feedback and finalise', project: 'p-lumen-report', due: 'Fri, 13 Nov 2026', dueKey: 2, priority: 'High', status: 'To do', people: ['kabir'], after: 't18', chain: 'Q4 report' },
+  { id: 't20', title: 'Send the final report and invoice', project: 'p-lumen-report', due: 'Mon, 16 Nov 2026', dueKey: 5, priority: 'Medium', status: 'To do', people: ['nina'], after: 't19', chain: 'Q4 report' },
 ]
 
 export const APPROVALS = [

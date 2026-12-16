@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { CAMPAIGNS, CLIENTS, PROJECTS, TEAM } from './data.js'
 import { useDemo } from './store.jsx'
 import { Badge } from './Pages.jsx'
+import { REMINDER_TONE, clientOf, lateDays, slipDays } from './chain.js'
 
 // A task opened up: what it is, who it is with and in what order, and the notes people add along the way.
 // For a task handed over one person at a time, only the person whose turn it is can finish their step.
 const who = (id) => TEAM.find((m) => m.id === id)
 export default function TaskDetail({ id, onClose, notify, go }) {
-  const { tasks, can, editTask, finishStep, addTaskNote, setTaskStatus } = useDemo()
+  const { tasks, can, editTask, finishStep, addTaskNote, setTaskStatus, sendReminder } = useDemo()
   const t = tasks.find((x) => x.id === id)
   const ref = useRef(null)
   const [desc, setDesc] = useState(t?.desc || '')
@@ -48,6 +49,27 @@ export default function TaskDetail({ id, onClose, notify, go }) {
         <textarea className="td-text" rows={3} maxLength={1000} value={desc} disabled={!edit} placeholder="What is this task, and what does “done” look like?" onChange={(e) => setDesc(e.target.value)} />
         {edit && dirty && <button type="button" className="dp-pill dp-pill--light td-save" onClick={() => { if (editTask(t.id, { desc })) notify?.('Task details saved (demo)') }}>Save details</button>}
 
+        {t.client && (
+          <section className="td-client" aria-label="Client step">
+            <h3 className="td-h">This step is with {clientOf(t)?.name || 'the client'}</h3>
+            <p className="dp-muted td-hint">
+              {t.status === 'Done' ? 'The client has replied.' : t.dueKey < 0 ? `Their reply is ${lateDays(t)} ${lateDays(t) === 1 ? 'day' : 'days'} late. Every step after this one moves by the same time until they reply.` : `We need their reply by ${t.due}.`}
+            </p>
+            <ul className="td-notes">
+              {(t.reminders || []).map((r) => <li key={r.n}><b>Reminder {r.n}</b> {REMINDER_TONE[Math.min(r.n - 1, REMINDER_TONE.length - 1)]} · {r.day}</li>)}
+              {!(t.reminders || []).length && <li className="dp-muted">No reminders sent yet.</li>}
+            </ul>
+            {edit && t.status !== 'Done' && (
+              <div className="td-client-acts">
+                <button type="button" className="dp-pill dp-pill--light" disabled={(t.reminders || []).length >= 5} onClick={() => { if (sendReminder(t.id)) notify?.(`Reminder ${(t.reminders || []).length + 1} logged (demo: nothing is sent)`) }}>Send reminder</button>
+                <button type="button" className="dp-pill" data-autofocus onClick={() => { setTaskStatus(t.id, 'Done'); notify?.('Client reply recorded. The next step is up (demo)') }}>Client has replied</button>
+              </div>
+            )}
+            {slipDays(t) > 0 && <p className="dp-muted td-hint">Reminders in this demo are only logged. Real sending needs an email service.</p>}
+          </section>
+        )}
+
+        {!t.client && (<>
         <h3 className="td-h">Team {t.relay ? <small>· one after another</small> : t.people.length > 1 ? <small>· everyone at once</small> : null}</h3>
         <ol className={`td-team${t.people.length > 6 ? ' td-team--scroll' : ''}`}>
           {t.people.map((pid, i) => {
@@ -81,6 +103,8 @@ export default function TaskDetail({ id, onClose, notify, go }) {
         )}
         {t.relay && <p className="dp-muted td-hint">{cur ? `${who(cur)?.name.split(' ')[0]}’s turn. The task closes by itself when the last person finishes.` : 'Everyone has finished their step.'}</p>}
 
+        </>)}
+
         <h3 className="td-h">Updates and information</h3>
         <ul className="td-notes">
           {(t.notes || []).map((n, i) => <li key={i}><b>{who(n.by)?.name.split(' ')[0] || 'Team'}</b> {n.text}</li>)}
@@ -93,7 +117,7 @@ export default function TaskDetail({ id, onClose, notify, go }) {
           </form>
         )}
         <div className="dialog__actions">
-          {edit && t.status !== 'Done' && !t.relay && <button type="button" className="dp-pill dp-pill--light" onClick={() => setTaskStatus(t.id, 'Done')}>Mark task done</button>}
+          {edit && t.status !== 'Done' && !t.relay && !t.client && <button type="button" className="dp-pill dp-pill--light" onClick={() => setTaskStatus(t.id, 'Done')}>Mark task done</button>}
           <button type="button" className="btn btn--back btn--small" onClick={onClose}>Close</button>
         </div>
       </div>

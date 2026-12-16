@@ -66,6 +66,12 @@ export function DemoProvider({ children, initialRole }) {
       }) }))
       return true
     },
+    // Client-step tasks: log a reminder. Wording gets firmer each time (chain.js). Demo only: nothing is sent anywhere.
+    sendReminder: (id) => {
+      if (!canDo(state.role, 'moveTask')) return false
+      patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id && t.client && t.status !== 'Done' && (t.reminders || []).length < 5 ? { ...t, reminders: [...(t.reminders || []), { n: (t.reminders || []).length + 1, day: '11 Nov' }] } : t)) }))
+      return true
+    },
     addTaskNote: (id, text, by = 'abhi') => {
       const v = String(text || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 300)
       if (!v || !canDo(state.role, 'moveTask')) return false

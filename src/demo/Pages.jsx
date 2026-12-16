@@ -1,5 +1,5 @@
 import BrandArt from '../components/BrandArt.jsx'
-import { atRisk, blocker, firstName, fromRow, holdUps, lateDays, unlockedBy, waiters } from './chain.js'
+import { atRisk, blocker, firstName, fromRow, holdUps, lateDays, shiftDue, slipDays, unlockedBy, waiters } from './chain.js'
 import TaskDetail from './TaskDetail.jsx'
 import RealTaskDetail from './RealTaskDetail.jsx'
 import BrandLookEditor from '../components/BrandLookEditor.jsx'
@@ -442,17 +442,19 @@ function ChainView({ tasks, go }) {
         <ol className="ch-steps">
           {steps.map((t, i) => {
             const state = t.status === 'Done' ? 'done' : t === cur ? (t.dueKey < 0 ? 'late' : 'up') : 'wait'
+            const slip = slipDays(cur || {})
+            const moved = slip && state === 'wait' ? shiftDue(t.due, slip) : null
             return (
-              <li key={t.id} className={`ch-step is-${state}`}>
+              <li key={t.id} className={`ch-step is-${state}${t.client ? ' is-client' : ''}`}>
                 <span className="ch-dot" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span>
                 <b>{t.title}</b>
-                <small>{firstName(t)} · {t.due.replace(/ 20\d\d$/, '')}</small>
-                <em>{state === 'done' ? 'Done' : state === 'late' ? `${lateDays(t)} ${lateDays(t) === 1 ? 'day' : 'days'} past its date` : state === 'up' ? 'Up now' : `Waiting on ${firstName(steps[i - 1])}`}</em>
+                <small>{t.client ? 'Client · ' : ''}{firstName(t)} · {moved ? <><s>{t.due.replace(/ 20\d\d$/, '')}</s> {moved.replace(/ 20\d\d$/, '')}</> : t.due.replace(/ 20\d\d$/, '')}</small>
+                <em>{state === 'done' ? 'Done' : state === 'late' && t.client ? `${lateDays(t)} ${lateDays(t) === 1 ? 'day' : 'days'} waiting on the client` : state === 'late' ? `${lateDays(t)} ${lateDays(t) === 1 ? 'day' : 'days'} past its date` : state === 'up' ? 'Up now' : `Waiting on ${firstName(steps[i - 1])}`}</em>
               </li>
             )
           })}
         </ol>
-        {cur && <p className="ch-foot">{cur.dueKey < 0 ? `${steps.length - steps.indexOf(cur) - 1} later ${steps.length - steps.indexOf(cur) - 1 === 1 ? 'step is' : 'steps are'} waiting on “${cur.title}”. The last step is due ${last.due.replace(/ 20\d\d$/, '')}.` : `Next up: ${firstName(cur)} on “${cur.title}”.`}</p>}
+        {cur && <p className="ch-foot">{cur.client && cur.dueKey < 0 ? `${firstName(cur)} has not replied for ${lateDays(cur)} ${lateDays(cur) === 1 ? 'day' : 'days'}. ${steps.length - steps.indexOf(cur) - 1} later ${steps.length - steps.indexOf(cur) - 1 === 1 ? 'step is' : 'steps are'} waiting, so the last step moves from ${last.due.replace(/ 20\d\d$/, '')} to ${shiftDue(last.due, slipDays(cur)).replace(/ 20\d\d$/, '')} unless they reply today.` : cur.dueKey < 0 ? `${steps.length - steps.indexOf(cur) - 1} later ${steps.length - steps.indexOf(cur) - 1 === 1 ? 'step is' : 'steps are'} waiting on “${cur.title}”. The last step is due ${last.due.replace(/ 20\d\d$/, '')}.` : `Next up: ${firstName(cur)} on “${cur.title}”.`}</p>}
       </Card>
     )
   })
@@ -699,6 +701,7 @@ function Tasks(props) {
 function ChainTag({ tasks, t }) {
   const b = blocker(tasks, t)
   const w = waiters(tasks, t)
+  if (t.client && !b && t.status !== 'Done') return <span className="ch-tag ch-tag--client">{firstName(t)}’s turn{slipDays(t) ? ` · ${slipDays(t)} ${slipDays(t) === 1 ? 'day' : 'days'} lost` : ''}</span>
   if (b) return <span className={`ch-tag ch-tag--wait${atRisk(tasks, t) ? ' is-risk' : ''}`}>Waiting on {firstName(b)}{atRisk(tasks, t) ? ' · at risk' : ''}</span>
   if (t.status !== 'Done' && w.length) return <span className="ch-tag ch-tag--up">{w.length} {w.length === 1 ? 'person is' : 'people are'} waiting on you</span>
   if (t.after && t.status !== 'Done') return <span className="ch-tag ch-tag--up">You’re up</span>
@@ -714,8 +717,17 @@ function HoldUps({ tasks, go }) {
         const end = [...waiting].sort((a, b) => b.dueKey - a.dueKey)[0]
         return (
           <p key={t.id} className={late ? 'is-late' : ''}>
-            <b>{waiting.length} {waiting.length === 1 ? 'task is' : 'tasks are'} waiting on “{t.title}”</b> ({firstName(t)}{late ? `, ${lateDays(t)} ${lateDays(t) === 1 ? 'day' : 'days'} past its date` : `, due ${t.due.replace(/ 20\d\d$/, '')}`}).
-            {late ? ` Everything after it, up to “${end.title}” on ${end.due.replace(/^\w+, /, '').replace(/ 20\d\d$/, '')}, can’t start until it is done. ` : ' '}
+            {t.client ? (
+              <>
+                <b>{firstName(t)} {late ? `is ${lateDays(t)} ${lateDays(t) === 1 ? 'day' : 'days'} late` : 'is up next'} on “{t.title}”.</b> {waiting.length} {waiting.length === 1 ? 'step is' : 'steps are'} waiting on them.
+                {late ? ` If their reply comes today, the last step moves from ${end.due.replace(/ 20\d\d$/, '')} to ${shiftDue(end.due, slipDays(t)).replace(/ 20\d\d$/, '')}. ` : ' '}
+              </>
+            ) : (
+              <>
+                <b>{waiting.length} {waiting.length === 1 ? 'task is' : 'tasks are'} waiting on “{t.title}”</b> ({firstName(t)}{late ? `, ${lateDays(t)} ${lateDays(t) === 1 ? 'day' : 'days'} past its date` : `, due ${t.due.replace(/ 20\d\d$/, '')}`}).
+                {late ? ` Everything after it, up to “${end.title}” on ${end.due.replace(/^\w+, /, '').replace(/ 20\d\d$/, '')}, can’t start until it is done. ` : ' '}
+              </>
+            )}
             <button type="button" className="dp-inline" onClick={() => go(`projects/${t.project}`)}>Open project</button>
           </p>
         )

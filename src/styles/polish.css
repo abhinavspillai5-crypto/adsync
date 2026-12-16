@@ -373,3 +373,12 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .td-pick button:hover, .td-pick button:focus-visible { background: #efeaff; }
 .td-pick small { color: #6b6776; }
 .td-all { margin-top: 8px; }
+
+/* Client as a step */
+.ch-tag--client { background: #e3f0ff; color: #0f4c8a; }
+.ch-step.is-client .ch-dot { border-radius: 8px; }
+.ch-step.is-client.is-wait .ch-dot { background: #dbe9fb; color: #0f4c8a; }
+.ch-step.is-client.is-late .ch-dot, .ch-step.is-client.is-up .ch-dot { background: #1f78d1; }
+.ch-step small s { opacity: .6; }
+.td-client { padding: 4px 14px 14px; border-radius: 16px; background: #eef5ff; margin-top: 14px; }
+.td-client-acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
