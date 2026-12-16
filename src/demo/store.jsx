@@ -52,7 +52,7 @@ export function DemoProvider({ children, initialRole }) {
       const desc = String(f.desc ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, 1000)
       // `people` replaces the task's team (in work order): only known team members, no repeats, at most 200.
       const people = Array.isArray(f.people) ? [...new Set(f.people)].filter((pid) => TEAM.some((m) => m.id === pid)).slice(0, 200) : null
-      patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, desc, ...(people ? { people, doneBy: (t.doneBy || []).filter((pid) => people.includes(pid)), relay: people.length > 1 ? t.relay : false } : {}), ...(typeof f.relay === 'boolean' && t.people.length > 1 ? { relay: f.relay, doneBy: f.relay ? (t.doneBy || []) : [] } : {}) } : t)) }))
+      patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, desc, ...(people ? { people, doneBy: (t.doneBy || []).filter((pid) => people.includes(pid)), relay: people.length > 1 ? (t.people.length < 2 && typeof f.relay !== 'boolean' ? true : t.relay) : false } : {}), ...(typeof f.relay === 'boolean' && t.people.length > 1 ? { relay: f.relay, doneBy: f.relay ? (t.doneBy || []) : [] } : {}) } : t)) }))
       return true
     },
     finishStep: (id, personId) => {
@@ -83,7 +83,7 @@ export function DemoProvider({ children, initialRole }) {
       const title = String(t?.title || '').trim()
       if (!canDo(state.role, 'newTask') || !title || title.length > 160 || !state.projects.some((p) => p.id === t.project)) return false
       const people = (t.people || []).filter((id) => TEAM.some((m) => m.id === id))
-      patch((s) => ({ last: { id: `t-new-${s.tasks.length + 1}`, n: (s.last?.n || 0) + 1 }, tasks: [{ id: `t-new-${s.tasks.length + 1}`, title, project: t.project, due: t.due || 'No due date', dueKey: t.dueKey ?? 9, priority: ['High', 'Medium', 'Low'].includes(t.priority) ? t.priority : 'Medium', status: 'To do', people, demo: true }, ...s.tasks] }))
+      patch((s) => ({ last: { id: `t-new-${s.tasks.length + 1}`, n: (s.last?.n || 0) + 1 }, tasks: [{ id: `t-new-${s.tasks.length + 1}`, title, project: t.project, due: t.due || 'No due date', dueKey: t.dueKey ?? 9, priority: ['High', 'Medium', 'Low'].includes(t.priority) ? t.priority : 'Medium', status: 'To do', people, relay: people.length > 1, doneBy: [], notes: [], desc: '', demo: true }, ...s.tasks] }))
       return true
     },
     decide: (id, decision, by = 'Abhi Nair') => patch((s) => {

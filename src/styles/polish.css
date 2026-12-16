@@ -387,3 +387,13 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .cp-step small { color: #5b5668; }
 .cp-step textarea { width: 100%; box-sizing: border-box; border: 1px solid #ddd8ea; border-radius: 14px; padding: 10px 12px; font: inherit; }
 .cp-step .dp-pill { justify-self: start; }
+
+/* Team hand-overs on the project page */
+.th-row { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid #ece8f5; }
+.th-row:first-of-type { border-top: 0; }
+.th-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.th-step { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: #f0eef6; font-size: 13px; color: #5b5668; }
+.th-step span { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; background: #e2def0; }
+.th-step.is-done { background: #eaf7ef; color: #17653a; } .th-step.is-done span { background: #2fae65; color: #fff; }
+.th-step.is-up { background: #efeaff; color: #4a35b8; box-shadow: inset 0 0 0 1.5px #8f7bf0; } .th-step.is-up span { background: #7359e5; color: #fff; }
+.th-row small { color: #5b5668; }

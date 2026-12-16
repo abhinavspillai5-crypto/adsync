@@ -62,7 +62,7 @@ export const CAMPAIGNS = [
 // Campaigns featured on the dashboard home (one per client, mixed statuses).
 export const HOME_CAMPAIGNS = ['c-monsoon-ig', 'c-lumen-glow', 'c-kite-search']
 
-export const TASKS = [
+const RAW_TASKS = [
   { id: 't1', campaign: 'c-monsoon-ig', relay: true, doneBy: [], notes: [{ by: 'meera', text: 'Crops for feed and stories are ready for review.' }], desc: 'Final sign-off on the hero banner before it goes to the client. Each person checks their part in turn: design, copy, campaign fit, then the final approval.', title: 'Approve Monsoon hero banner', project: 'p-monsoon-launch', due: 'Today · 11 Nov 2026', dueKey: 0, priority: 'High', status: 'To do', people: ['meera', 'rohan', 'sara', 'kabir'] },
   { id: 't2', title: 'Send Q4 report to Lumen', project: 'p-lumen-report', due: 'Tomorrow · 12 Nov 2026', dueKey: 1, priority: 'High', status: 'In progress', people: ['nina', 'kabir'] },
   { id: 't3', campaign: 'c-festive', relay: true, doneBy: ['sara'], notes: [], desc: 'Turn the festive idea into a script the whole team can work from. Sara drafts it, Meera adds the visual notes, Rohan marks the frames.', title: 'Brief the festive script', project: 'p-festive', due: 'Thu, 12 Nov 2026', dueKey: 1, priority: 'Medium', status: 'In progress', people: ['sara', 'meera', 'rohan'] },
@@ -84,6 +84,13 @@ export const TASKS = [
   { id: 't19', title: 'Apply the feedback and finalise', project: 'p-lumen-report', due: 'Fri, 13 Nov 2026', dueKey: 2, priority: 'High', status: 'To do', people: ['kabir'], after: 't18', chain: 'Q4 report' },
   { id: 't20', title: 'Send the final report and invoice', project: 'p-lumen-report', due: 'Mon, 16 Nov 2026', dueKey: 5, priority: 'Medium', status: 'To do', people: ['nina'], after: 't19', chain: 'Q4 report' },
 ]
+// Every task with a team of two or more works as a chain by default: one person after another, in the order listed.
+// People ahead of the current status are marked finished (Done = everyone, To do = nobody, otherwise the first person).
+export const TASKS = RAW_TASKS.map((t) => {
+  if (t.relay !== undefined || t.client || t.people.length < 2) return t
+  const doneBy = t.status === 'Done' ? [...t.people] : t.status === 'To do' ? [] : [t.people[0]]
+  return { ...t, relay: true, doneBy }
+})
 
 export const APPROVALS = [
   { id: 'a1', title: 'Monsoon Hero Banner', kind: 'Ad Banner', version: 'v1', project: 'p-monsoon-launch', client: 'monsoon', requested: '30 Oct', from: 'meera', stage: 'Client review', note: 'Final crop for Instagram feed and stories.' },

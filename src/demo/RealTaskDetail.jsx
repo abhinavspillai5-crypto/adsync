@@ -49,7 +49,12 @@ export default function RealTaskDetail({ task, project, client, campaigns, steps
     const clean = names.map((n) => n.trim().slice(0, 80)).filter((n) => n && !taken.has(n.toLowerCase()))
     if (!clean.length) return
     if (mine.length + clean.length > MAX_TEAM) return setErr(`A task can have up to ${MAX_TEAM} people.`)
-    run(async () => { await portal.addMany('portal_task_steps', rowsFor(clean)); setPerson('') })
+    run(async () => {
+      await portal.addMany('portal_task_steps', rowsFor(clean))
+      // The first time a task gets a team of two or more it starts as a chain (one after another); the switch below turns it off.
+      if (mine.length < 2 && mine.length + clean.length >= 2 && !task.relay) await portal.change('portal_tasks', task.id, { relay: true })
+      setPerson('')
+    })
   }
   const addPerson = (e) => { e.preventDefault(); addNames([person]) }
   const addNote = (e) => {

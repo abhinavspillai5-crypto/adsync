@@ -459,6 +459,31 @@ function ChainView({ tasks, go }) {
     )
   })
 }
+// Every task of this project that has a team: the people as steps, so each team task reads as a chain too.
+function TeamChains({ tasks }) {
+  const list = tasks.filter((t) => t.people.length > 1 && !t.client)
+  if (!list.length) return null
+  return (
+    <Card title="Team hand-overs">
+      {list.map((t) => {
+        const done = t.doneBy || []
+        const cur = t.relay ? t.people.find((x) => !done.includes(x)) : null
+        return (
+          <div key={t.id} className="th-row">
+            <b>{t.title}</b>
+            <ol className="th-steps">
+              {t.people.map((pid) => {
+                const st = !t.relay ? 'all' : done.includes(pid) ? 'done' : pid === cur ? 'up' : 'wait'
+                return <li key={pid} className={`th-step is-${st}`} title={person(pid)?.name}><span>{st === 'done' ? '✓' : person(pid)?.name.split(' ')[0].slice(0, 1)}</span>{person(pid)?.name.split(' ')[0]}</li>
+              })}
+            </ol>
+            <small>{!t.relay ? 'Everyone at once' : cur ? `${person(cur)?.name.split(' ')[0]} is up · ${done.length} of ${t.people.length} done` : 'Everyone has finished'}</small>
+          </div>
+        )
+      })}
+    </Card>
+  )
+}
 function ProjectDetail({ id, go, notify }) {
   const { projects, tasks, setTaskStatus, can, requestSignOff, approvals } = useDemo()
   const p = byId(projects, id)
@@ -481,6 +506,7 @@ function ProjectDetail({ id, go, notify }) {
         <Stat label="Lead" value={person(p.lead).name.split(' ')[0]} note={person(p.lead).role} />
       </div>
       <ChainView tasks={ts} go={go} />
+      <TeamChains tasks={ts} />
       <div className="dp-grid dp-grid--2-1">
         <Card title="Tasks" link={{ label: 'Open board', go: () => go('tasks') }}>
           {ts.length ? ts.map((t) => <TaskLine key={t.id} t={t} onDone={() => setTaskStatus(t.id, t.status === 'Done' ? 'To do' : 'Done')} />) : <Empty>{p.demo ? 'New demo project: no tasks yet.' : 'No tasks.'}</Empty>}
