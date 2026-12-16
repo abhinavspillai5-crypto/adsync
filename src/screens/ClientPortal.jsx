@@ -94,6 +94,9 @@ export default function ClientPortal() {
   const [pick, setPick] = useState('')
   const [mts, setMts] = useState([])
   const [steps, setSteps] = useState([])
+  const [xs, setXs] = useState([])
+  const [pnames, setPnames] = useState({})
+  const [deciding, setDeciding] = useState('')
   const [reply, setReply] = useState({})
   const [sending, setSending] = useState('')
   useEffect(() => {
@@ -106,7 +109,10 @@ export default function ClientPortal() {
   const load = useCallback(() => portal.load().then((d) => { setData(d); setPick((p) => (d.clients.some((c) => c.id === p) ? p : d.clients[0]?.id || '')); setErr('') }).catch((e) => setErr(friendly(e).text)), [])
   const loadMts = useCallback(() => portal.loadMeetings().then(setMts).catch(() => setMts([])), [])
   const loadSteps = useCallback(() => portal.clientSteps().then(setSteps).catch(() => setSteps([])), [])
-  useEffect(() => { if (session) { load(); loadMts(); loadSteps() } }, [session, load, loadMts, loadSteps])
+  const loadXs = useCallback(() => portal.loadExtras().then(setXs).catch(() => setXs([])), [])
+  useEffect(() => { if (session) { load(); loadMts(); loadSteps(); loadXs() } }, [session, load, loadMts, loadSteps, loadXs])
+  const decide = async (id, d) => { setDeciding(id); try { await portal.decideExtra(id, d); await loadXs() } catch (e) { setErr(friendly(e).text) } finally { setDeciding('') } }
+  useEffect(() => { if (session) portal.loadProjects().then((r) => setPnames(Object.fromEntries(r.projects.map((p) => [p.id, p.name])))).catch(() => {}) }, [session])
   const send = async (id) => { setSending(id); try { await portal.clientReply(id, reply[id] || ''); setReply((r) => ({ ...r, [id]: '' })); await loadSteps() } catch (e) { setErr(friendly(e).text) } finally { setSending('') } }
 
   const out = async () => { await signOut(); setSession(null); setData(null) }
@@ -160,6 +166,24 @@ export default function ClientPortal() {
                       {x.description && <p>{x.description}</p>}
                       <textarea rows={2} maxLength={300} value={reply[x.id] || ''} onChange={(e) => setReply((r) => ({ ...r, [x.id]: e.target.value }))} placeholder="Your feedback or go-ahead (optional)" aria-label={`Reply to ${x.title}`} />
                       <button type="button" className="dp-pill" disabled={sending === x.id} onClick={() => send(x.id)}>{sending === x.id ? 'Sending…' : 'Send my reply'}</button>
+                    </div>
+                  ))}
+                </section>
+              )}
+              {xs.filter((x) => x.client_id === pick).length > 0 && (
+                <section className="rv-card" aria-labelledby="cp-x"><h2 id="cp-x">Extra work</h2>
+                  <p>Anything outside the agreed scope is quoted here first. Work only starts after you approve.</p>
+                  {xs.filter((x) => x.client_id === pick).map((x) => (
+                    <div key={x.id} className="mt-item ex-item">
+                      <span className="mt-when"><b>₹{Number(x.amount).toLocaleString('en-IN')}</b><small>{x.hours} h × ₹{Number(x.rate).toLocaleString('en-IN')}</small></span>
+                      <span className="mt-main"><b>{x.title}</b><small>{pnames[x.project_id] || 'Project'}{x.detail ? ` · ${x.detail}` : ''}</small></span>
+                      <Badge>{x.status === 'Quoted' ? 'Waiting for approval' : x.status}</Badge>
+                      {x.status === 'Quoted' && (
+                        <span className="mt-acts">
+                          <button type="button" className="dp-pill" disabled={deciding === x.id} onClick={() => decide(x.id, 'Approved')}>Approve ₹{Number(x.amount).toLocaleString('en-IN')}</button>
+                          <button type="button" className="dp-pill dp-pill--light" disabled={deciding === x.id} onClick={() => decide(x.id, 'Declined')}>Decline</button>
+                        </span>
+                      )}
                     </div>
                   ))}
                 </section>

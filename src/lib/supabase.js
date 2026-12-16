@@ -217,6 +217,15 @@ export const portal = {
     const { error } = await (await client()).from('portal_meetings').insert({ client_id: clientId, title: f.title.trim(), kind: f.kind, meet_on: f.date, meet_at: f.time, note: (f.note || '').trim() })
     if (error) throw error
   },
+  // Extra-work quotes (supabase/extras.sql). The client decides through one function; the agency writes with normal rows.
+  async loadExtras() {
+    const r = await (await client()).from('portal_extras').select('*').order('created_at', { ascending: false })
+    return !r.error && Array.isArray(r.data) ? r.data : []
+  },
+  async decideExtra(id, decision) {
+    const { error } = await (await client()).rpc('portal_client_decide_extra', { p_id: id, p_decision: decision })
+    if (error) throw error
+  },
   // Client steps (supabase/client_step.sql). A client sees only the steps that are their turn, and replies through one function.
   async clientSteps() {
     const r = await (await client()).rpc('portal_client_steps')

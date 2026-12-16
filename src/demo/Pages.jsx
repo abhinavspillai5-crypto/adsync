@@ -334,7 +334,7 @@ function MeetingsPage({ notify }) {
 
 // ---------- Extra work (scope-creep guard) ----------
 // Agency: quote anything outside the agreed scope and see what is waiting or approved. Client (demo role): approve or decline.
-function ExtrasPage({ notify }) {
+function SampleExtras({ notify }) {
   const { role, can, addTask } = useDemo()
   const all = useExtras(role === 'client' ? CLIENT_ROLE_CLIENT : undefined)
   const t = totals(all)
@@ -359,6 +359,90 @@ function ExtrasPage({ notify }) {
       <p className="dp-note">To quote new work, open a client and use “Quote extra work”. Approved quotes can be added to the task board in one click.</p>
     </Page>
   )
+}
+
+// Real data: the signed-in agency quotes extra work, sees what the client decided, and turns approved quotes into tasks.
+function RealExtras({ real }) {
+  const { rows, append } = real
+  const [list, setList] = useState([])
+  const [open, setOpen] = useState(false)
+  const [f, setF] = useState(() => ({ client: rows.clients[0]?.id || '', project: '', title: '', detail: '', hours: '4', rate: (() => { try { return localStorage.getItem('adsync.rate') || '2500' } catch { return '2500' } })() }))
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState('')
+  const load = () => portal.loadExtras().then(setList)
+  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const projects = rows.projects.filter((p) => p.client_id === f.client && p.status !== 'Completed')
+  const pid = projects.some((p) => p.id === f.project) ? f.project : projects[0]?.id || ''
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const amount = Math.round((Number(f.hours) || 0) * (Number(f.rate) || 0))
+  const mine = list.filter((x) => rows.clients.some((c) => c.id === x.client_id))
+  const t = { waiting: mine.filter((x) => x.status === 'Quoted').reduce((a, x) => a + Number(x.amount), 0), approved: mine.filter((x) => x.status === 'Approved').reduce((a, x) => a + Number(x.amount), 0) }
+  const cname = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
+  const pname = (id) => rows.projects.find((p) => p.id === id)?.name || 'Project'
+  const send = async (e) => {
+    e.preventDefault()
+    if (!pid) return setErr('Add a project for this client first (in My data).')
+    if (f.title.trim().length < 2) return setErr('Give the extra work a short title.')
+    const h = Number(f.hours), r = Number(f.rate)
+    if (!(h >= 0.5 && h <= 200)) return setErr('Estimate between 0.5 and 200 hours.')
+    if (!(r >= 500 && r <= 20000)) return setErr('The hourly rate should be between ₹500 and ₹20,000.')
+    setBusy('new'); setErr('')
+    try {
+      await portal.add('portal_extras', { client_id: f.client, project_id: pid, title: f.title.trim().slice(0, 80), detail: f.detail.trim().slice(0, 300), hours: Math.round(h * 2) / 2, rate: Math.round(r) })
+      try { localStorage.setItem('adsync.rate', String(Math.round(r))) } catch { /* ignore */ }
+      setF((x) => ({ ...x, title: '', detail: '' })); setOpen(false); await load()
+    } catch (x) { setErr(friendly(x)) } finally { setBusy('') }
+  }
+  const withdraw = async (x) => { setBusy(x.id); setErr(''); try { await portal.change('portal_extras', x.id, { status: 'Withdrawn' }); await load() } catch (e) { setErr(friendly(e)) } finally { setBusy('') } }
+  const toTask = async (x) => {
+    setBusy(x.id); setErr('')
+    try { const task = await portal.add('portal_tasks', { project_id: x.project_id, title: `Extra: ${x.title}`.slice(0, 160) }); append('tasks', task); await portal.change('portal_extras', x.id, { task_id: task.id }); await load() } catch (e) { setErr(friendly(e)) } finally { setBusy('') }
+  }
+  return (
+    <Page title="Extra work" sub={`${money(t.waiting)} waiting for approval · ${money(t.approved)} approved · your real data`}
+      actions={<button className="dp-pill dp-pill--light" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Close' : 'Quote extra work +'}</button>}>
+      {open && (
+        <form className="mt-form dp-card" onSubmit={send} noValidate aria-label="Quote extra work">
+          <div className="mt-row">
+            <label className="dp-field"><span>Client</span><select value={f.client} onChange={(e) => setF((x) => ({ ...x, client: e.target.value, project: '' }))}>{rows.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label className="dp-field"><span>Project</span><select value={pid} onChange={set('project')}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          </div>
+          <label className="dp-field"><span>What extra did they ask for?</span><input value={f.title} maxLength={80} onChange={set('title')} placeholder="e.g. Three extra 15-second cut-downs" /></label>
+          <label className="dp-field"><span>Details <small>(optional)</small></span><textarea rows={2} maxLength={300} value={f.detail} onChange={set('detail')} /></label>
+          <div className="mt-row">
+            <label className="dp-field"><span>Hours</span><input type="number" min="0.5" max="200" step="0.5" value={f.hours} onChange={set('hours')} /></label>
+            <label className="dp-field"><span>Rate per hour (₹)</span><input type="number" min="500" max="20000" step="100" value={f.rate} onChange={set('rate')} /></label>
+          </div>
+          <p className="ex-sum" aria-live="polite"><b>{money(amount)}</b></p>
+          <button type="submit" className="dp-pill" disabled={busy === 'new'}>{busy === 'new' ? 'Sending…' : 'Send quote to client'}</button>
+        </form>
+      )}
+      {err && <p className="md-err" role="alert">{err}</p>}
+      <Card title="Extra-work quotes">
+        {mine.map((x) => (
+          <div key={x.id} className="mt-item ex-item">
+            <span className="mt-when"><b>{money(x.amount)}</b><small>{x.hours} h × {money(x.rate)}</small></span>
+            <span className="mt-main"><b>{x.title}</b><small>{cname(x.client_id)} · {pname(x.project_id)}{x.detail ? ` · ${x.detail}` : ''}</small></span>
+            <Badge>{x.status === 'Quoted' ? 'Waiting for approval' : x.status}</Badge>
+            {(x.status === 'Quoted' || (x.status === 'Approved' && !x.task_id)) && (
+              <span className="mt-acts">
+                {x.status === 'Quoted' && <button type="button" className="dp-pill dp-pill--light" disabled={busy === x.id} onClick={() => withdraw(x)}>Withdraw</button>}
+                {x.status === 'Approved' && <button type="button" className="dp-pill" disabled={busy === x.id} onClick={() => toTask(x)}>Add as a task</button>}
+              </span>
+            )}
+          </div>
+        ))}
+        {!mine.length && <p className="dp-empty">No quotes yet. When a client asks for something new, quote it before starting.</p>}
+      </Card>
+    </Page>
+  )
+}
+function ExtrasPage(props) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.loading) return <PendingPage title="Extra work" />
+  if (real.rows && role !== 'client') return <RealExtras real={real} />
+  return <SampleExtras {...props} />
 }
 
 // ---------- Projects ----------
