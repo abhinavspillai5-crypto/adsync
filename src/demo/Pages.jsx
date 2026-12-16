@@ -696,7 +696,7 @@ function RealTasks({ real, go }) {
                 onDragEnd={() => { setDrag(null); setOver(null) }}>
                 <button type="button" className="td-open dp-clamp" title="Open task details" onClick={() => setOpenId(t.id)}>{t.title}</button>
                 <small>{projectOf(t.project_id)?.name || 'Project'}</small>
-                {t.relay && (() => { const ss = steps.filter((x) => x.task_id === t.id); const n = ss.filter((x) => x.done_at).length; const up = ss.find((x) => !x.done_at); return ss.length ? <span className="ch-tag ch-tag--up">{up ? `Step ${n + 1} of ${ss.length} · ${up.person.split(' ')[0]} is up` : 'All steps done'}</span> : null })()}
+                {t.relay && (() => { const ss = steps.filter((x) => x.task_id === t.id); const n = ss.filter((x) => x.done_at).length; const up = ss.find((x) => !x.done_at); return ss.length ? <><span className="ch-tag ch-tag--up">{up ? `Step ${n + 1} of ${ss.length} · ${up.person.split(' ')[0]} is up` : 'All steps done'}</span><div className="ch-mini" aria-hidden="true"><span style={{ width: `${Math.round((n / ss.length) * 100)}%` }} /></div></> : null })()}
                 <ChainTag tasks={chain} t={chainOf(t.id)} />
                 <small className={t.status !== 'Done' && t.due_on && t.due_on < today ? 'is-red' : ''}>{t.due_on ? `Due ${t.due_on}` : 'No due date'}{t.assignee ? ` · ${t.assignee}` : ''}</small>
                 <span className="dp-task__foot">
@@ -810,7 +810,7 @@ function SampleTasks({ go, focus, notify }) {
                 <button type="button" className="td-open dp-clamp" title="Open task details" onClick={() => setOpenId(t.id)}>{t.title}</button>
                 <button className="dp-inline" onClick={() => go(`projects/${t.project}`)}>{project(t.project).name}</button>
                 {t.campaign && <small className="td-camp">{CAMPAIGNS.find((c) => c.id === t.campaign)?.name} campaign</small>}
-                {t.relay && <span className="ch-tag ch-tag--up">{(t.doneBy || []).length >= t.people.length ? 'All steps done' : `Step ${(t.doneBy || []).length + 1} of ${t.people.length} · ${person(t.people[(t.doneBy || []).length])?.name.split(' ')[0]} is up`}</span>}
+                {t.relay && <><span className="ch-tag ch-tag--up">{(t.doneBy || []).length >= t.people.length ? 'All steps done' : `Step ${(t.doneBy || []).length + 1} of ${t.people.length} · ${person(t.people.find((x) => !(t.doneBy || []).includes(x)))?.name.split(' ')[0]} is up`}</span><div className="ch-mini" aria-hidden="true"><span style={{ width: `${Math.round(((t.doneBy || []).length / t.people.length) * 100)}%` }} /></div></>}
                 <ChainTag tasks={tasks} t={t} />
                 <small className={t.dueKey === 0 ? 'is-red' : t.dueKey < 0 ? 'is-muted' : ''}>{t.due}</small>
                 <span className="dp-task__foot">

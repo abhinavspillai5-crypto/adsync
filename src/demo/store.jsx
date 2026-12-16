@@ -72,6 +72,30 @@ export function DemoProvider({ children, initialRole }) {
       patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id && t.client && t.status !== 'Done' && (t.reminders || []).length < 5 ? { ...t, reminders: [...(t.reminders || []), { n: (t.reminders || []).length + 1, day: '11 Nov' }] } : t)) }))
       return true
     },
+    // Work can go back as well as forward. Send back: the previous person's step is re-opened with a reason.
+    // Pass on: the person up now hands their step to a teammate who is not already on the task.
+    sendBack: (id, text = '') => {
+      if (!canDo(state.role, 'moveTask')) return false
+      patch((s) => ({ last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((t) => {
+        if (t.id !== id || !t.relay || !(t.doneBy || []).length) return t
+        const back = t.doneBy[t.doneBy.length - 1]
+        const from = t.people.find((p) => !t.doneBy.includes(p))
+        const v = String(text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 300)
+        return { ...t, doneBy: t.doneBy.slice(0, -1), status: t.status === 'Done' ? 'In progress' : t.status, notes: [...(t.notes || []), { by: from || 'abhi', text: `Sent back to ${TEAM.find((m) => m.id === back)?.name.split(' ')[0] || 'the previous person'}${v ? `: ${v}` : ''}` }] }
+      }) }))
+      return true
+    },
+    passStep: (id, toId, text = '') => {
+      if (!canDo(state.role, 'moveTask') || !TEAM.some((m) => m.id === toId)) return false
+      patch((s) => ({ last: { id, n: (s.last?.n || 0) + 1 }, tasks: s.tasks.map((t) => {
+        if (t.id !== id || !t.relay || t.people.includes(toId)) return t
+        const from = t.people.find((p) => !(t.doneBy || []).includes(p))
+        if (!from) return t
+        const v = String(text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 300)
+        return { ...t, people: t.people.map((p) => (p === from ? toId : p)), notes: [...(t.notes || []), { by: from, text: `Passed to ${TEAM.find((m) => m.id === toId)?.name.split(' ')[0]}${v ? `: ${v}` : ''}` }] }
+      }) }))
+      return true
+    },
     addTaskNote: (id, text, by = 'abhi') => {
       const v = String(text || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, 300)
       if (!v || !canDo(state.role, 'moveTask')) return false
