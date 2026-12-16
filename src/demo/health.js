@@ -42,3 +42,17 @@ export function clientHealth(clientId, { tasks, approvals, projects, invoices, e
   const them = lost - us
   return { score, band: bandOf(score), reasons, us, them, next: reasons[0]?.fix || 'Nothing needs doing. Keep the rhythm going.' }
 }
+
+// Real rows (Supabase) -> the shapes clientHealth reads. The real tables have no spend or progress, so the budget
+// reason simply never fires there. Tasks need a date to count as late; invoices use their stored status.
+export function healthInputFromRows(rows, extraRows = []) {
+  const today = new Date().toISOString().slice(0, 10)
+  const dueKey = (d) => (d ? Math.round((Date.parse(d) - Date.parse(today)) / 86400000) : 9999)
+  return {
+    projects: rows.projects.map((p) => ({ id: p.id, client: p.client_id, status: p.status, name: p.name, budget: 0, spent: 0, progress: 0 })),
+    tasks: rows.tasks.map((t) => ({ id: t.id, project: t.project_id, status: t.status, client: Boolean(t.client_step), dueKey: dueKey(t.due_on) })),
+    approvals: rows.approvals.map((a) => ({ client: a.client_id, stage: a.stage, decision: a.decision })),
+    invoices: rows.invoices.map((i) => ({ client: i.client_id, status: i.status })),
+    extras: extraRows.map((e) => ({ client: e.client_id, status: e.status })),
+  }
+}

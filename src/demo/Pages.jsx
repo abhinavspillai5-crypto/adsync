@@ -22,7 +22,7 @@ import { AgencyMeetings, MeetingForm, MeetingList } from './MeetingParts.jsx'
 import { useMeetings } from './meetings.js'
 import { AgencyExtras, ExtraList } from './ExtraParts.jsx'
 import { extras, money, totals, useExtras } from './extras.js'
-import { clientHealth } from './health.js'
+import { clientHealth, healthInputFromRows } from './health.js'
 import { HealthCard, HealthDial } from './HealthParts.jsx'
 import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
 import SendDialog from './SendDialog.jsx'
@@ -186,10 +186,29 @@ function RealClients({ rows, go, real }) {
   const [q, setQ] = useState('')
   const list = rows.clients.filter((c) => `${c.name} ${c.industry || ''}`.toLowerCase().includes(q.toLowerCase()))
   const owed = (id) => rows.invoices.filter((i) => i.client_id === id && i.status !== 'Paid').reduce((n, i) => n + Number(i.amount_inr || 0), 0)
+  const [xr, setXr] = useState([])
+  useEffect(() => { portal.loadExtras().then(setXr) }, [])
+  const hin = healthInputFromRows(rows, xr)
+  const hs = Object.fromEntries(rows.clients.map((c) => [c.id, clientHealth(c.id, hin)]))
+  const [open, setOpen] = useState('')
+  const watch = list.filter((c) => hs[c.id].score < 75).sort((a, b) => hs[a.id].score - hs[b.id].score)
   return (
     <Page title="Clients" sub={`${rows.clients.length} ${rows.clients.length === 1 ? "client" : "clients"} · your real data`}
       actions={<>{add.button}<input className="dp-search" type="search" placeholder="Filter clients…" aria-label="Filter clients" value={q} onChange={(e) => setQ(e.target.value)} /></>}>
       {add.panel}
+      {watch.length > 0 && (
+        <Card title="Needs attention first">
+          <div className="hl-watch">
+            {watch.map((c) => (
+              <button key={c.id} type="button" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}>
+                <HealthDial score={hs[c.id].score} size={44} />
+                <span><b>{c.name}</b><small>{hs[c.id].reasons[0]?.text}</small></span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+      {open && hs[open] && <Card title={`Client health · ${rows.clients.find((c) => c.id === open)?.name || ''}`}><HealthCard h={hs[open]} /></Card>}
       <div className="dp-grid dp-grid--3">
         {list.map((c) => (
           <div key={c.id} className="dp-card dp-clientcard">
@@ -201,6 +220,7 @@ function RealClients({ rows, go, real }) {
             <span className="dp-row"><span>Campaigns</span><b>{rows.campaigns.filter((x) => x.client_id === c.id).length}</b></span>
             <span className="dp-row"><span>Awaiting approval</span><b>{rows.approvals.filter((x) => x.client_id === c.id && !x.decision).length}</b></span>
             <span className="dp-row"><span>Unpaid invoices</span><b>{inr(owed(c.id))}</b></span>
+            <button type="button" className="dp-row hl-row" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}><span>Health</span><span className="hl-mini"><HealthDial score={hs[c.id].score} size={34} /><Badge>{hs[c.id].band.key}</Badge></span></button>
           </div>
         ))}
         {!list.length && <Empty>{rows.clients.length ? `No clients match “${q}”.` : 'No clients yet. Press “New client +” to add your first one.'}</Empty>}
