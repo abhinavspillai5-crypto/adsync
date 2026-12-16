@@ -20,6 +20,8 @@ import Calendar from './Calendar.jsx'
 import { CompareCampaigns } from './PerfCharts.jsx'
 import { AgencyMeetings, MeetingForm, MeetingList } from './MeetingParts.jsx'
 import { useMeetings } from './meetings.js'
+import { AgencyExtras, ExtraList } from './ExtraParts.jsx'
+import { extras, money, totals, useExtras } from './extras.js'
 import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -241,7 +243,7 @@ function SampleClients({ go }) {
   )
 }
 function ClientDetail({ id, go, notify }) {
-  const { projects, tasks, can, brandLooks, setBrandLook, clearBrandLook, saveEvent } = useDemo()
+  const { projects, tasks, can, brandLooks, setBrandLook, clearBrandLook, saveEvent, addTask } = useDemo()
   const [editLook, setEditLook] = useState(false)
   const c = client(id)
   if (!c) return <NotFound go={go} />
@@ -287,6 +289,10 @@ function ClientDetail({ id, go, notify }) {
         <AgencyMeetings clientId={c.id} canSchedule={can('scheduleMeeting')} saveEvent={saveEvent} notify={notify} />
         <p className="dp-note">Clients ask for a meeting from their own portal; you confirm it here and it lands on the calendar. <a className="dp-link" href={`#portal/${c.id}`} target="_blank" rel="noreferrer">Open this client’s portal ↗</a></p>
       </Card>
+      <Card title="Extra work" link={{ label: 'All extras', go: () => go('extras') }}>
+        <AgencyExtras clientId={c.id} canQuote={can('quoteExtra')} addTask={addTask} notify={notify} />
+        <p className="dp-note">Quote anything outside the agreed scope before starting. The client approves it in their portal.</p>
+      </Card>
       <div className="dp-grid dp-grid--2">
         <Card title="Campaigns">
           {cs.length ? cs.map((x) => <CampaignRow key={x.id} c={x} go={go} />) : <Empty>No campaigns yet.</Empty>}
@@ -322,6 +328,35 @@ function MeetingsPage({ notify }) {
   return (
     <Page title="Meetings" sub={`${waiting} waiting for you · ${mine.length} in total · sample data`}>
       <Card title="Requests and meetings"><AgencyMeetings canSchedule={can('scheduleMeeting')} saveEvent={saveEvent} notify={notify} /></Card>
+    </Page>
+  )
+}
+
+// ---------- Extra work (scope-creep guard) ----------
+// Agency: quote anything outside the agreed scope and see what is waiting or approved. Client (demo role): approve or decline.
+function ExtrasPage({ notify }) {
+  const { role, can, addTask } = useDemo()
+  const all = useExtras(role === 'client' ? CLIENT_ROLE_CLIENT : undefined)
+  const t = totals(all)
+  if (role === 'client') {
+    return (
+      <Page title="Extra work" sub={`Quotes for work outside the agreed scope · ${client(CLIENT_ROLE_CLIENT).name}`}>
+        <Card title="Quotes from your agency">
+          <ExtraList items={all} onDecide={(x, s) => { if (extras.decide(x.id, s)) notify?.(`${s === 'Approved' ? 'Approved' : 'Declined'} (demo)`) }} empty="Nothing to approve. Your agency will quote any extra work here before starting it." />
+          <p className="dp-note">Work only starts after you approve. Nothing is billed without your approval.</p>
+        </Card>
+      </Page>
+    )
+  }
+  return (
+    <Page title="Extra work" sub={`${money(t.waiting)} waiting for approval · ${money(t.approved)} approved · sample data`}>
+      <div className="dp-grid dp-grid--3">
+        <Stat label="Waiting for approval" value={money(t.waiting)} note={`${all.filter((x) => x.status === 'Quoted').length} quotes`} />
+        <Stat label="Approved" value={money(t.approved)} note="Not yet invoiced" tone="green" />
+        <Stat label="Quotes in total" value={t.count} note="Across all clients" />
+      </div>
+      <Card title="Extra-work quotes"><AgencyExtras canQuote={can('quoteExtra')} addTask={addTask} notify={notify} /></Card>
+      <p className="dp-note">To quote new work, open a client and use “Quote extra work”. Approved quotes can be added to the task board in one click.</p>
     </Page>
   )
 }
@@ -1598,7 +1633,7 @@ const CampaignDetail = ({ id, go, notify }) => <CampaignDetailPage id={id} go={g
 const PAGES = {
   clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
   'content-calendar': [CalendarPage], approvals: [Approvals, ApprovalDetail], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
-  meetings: [MeetingsPage], analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings], 'my-data': [MyData],
+  meetings: [MeetingsPage], extras: [ExtrasPage], analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings], 'my-data': [MyData],
 }
 export const hasPage = (page) => !!PAGES[page]
 

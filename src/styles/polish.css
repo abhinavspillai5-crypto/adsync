@@ -445,3 +445,7 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .td-who-list li { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-size: 14px; }
 .ch-mini { height: 4px; border-radius: 4px; background: #ece8f5; overflow: hidden; }
 .ch-mini span { display: block; height: 100%; background: linear-gradient(90deg, #2fae65, #7359e5); transition: width .7s cubic-bezier(.3, .8, .3, 1); }
+
+/* Extra work (scope-creep guard) */
+.ex-sum { margin: 2px 0 6px; font-size: 14px; color: #3c3852; }
+.ex-sum b { font-size: 18px; }

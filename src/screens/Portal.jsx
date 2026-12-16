@@ -5,6 +5,8 @@ import { Badge } from '../demo/Pages.jsx'
 import { invoiceCsv, invoicePdf } from '../demo/exporters.js'
 import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
 import { useMeetings } from '../demo/meetings.js'
+import { ExtraList } from '../demo/ExtraParts.jsx'
+import { extras, money, useExtras } from '../demo/extras.js'
 
 // Client portal PREVIEW: #portal/<client>. Read-only, and it only ever lists the chosen client's
 // own campaigns, approvals and invoices. It is NOT a secure portal: there is no sign-in, and the
@@ -21,6 +23,7 @@ export default function Portal() {
   }, [])
   const c = byId(CLIENTS, id)
   const ms = useMeetings(c?.id || '__none')
+  const xs = useExtras(c?.id || '__none')
   useEffect(() => { document.title = c ? `${c.name} · Client portal preview` : 'Client portal preview' }, [c])
   const pick = (v) => { window.location.hash = `portal/${v}` }
 
@@ -95,6 +98,12 @@ export default function Portal() {
         <h3 className="cp-h3">Your meetings</h3>
         <MeetingList items={ms} empty="No meetings yet." />
       </section>
+      {xs.length > 0 && (
+        <section className="rv-card" aria-labelledby="po-x"><h2 id="po-x">Extra work</h2>
+          <p className="rv-sub">Anything outside the agreed scope is quoted here first. Work only starts after you approve.</p>
+          <ExtraList items={xs} onDecide={(x, s) => extras.decide(x.id, s)} />
+        </section>
+      )}
       <p className="rv-foot">Public demo · sample content only · read-only</p>
     </main>
   )
