@@ -50,7 +50,9 @@ export function DemoProvider({ children, initialRole }) {
     editTask: (id, f) => {
       if (!canDo(state.role, 'moveTask')) return false
       const desc = String(f.desc ?? '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').slice(0, 1000)
-      patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, desc, ...(typeof f.relay === 'boolean' && t.people.length > 1 ? { relay: f.relay, doneBy: f.relay ? (t.doneBy || []) : [] } : {}) } : t)) }))
+      // `people` replaces the task's team (in work order): only known team members, no repeats, at most 200.
+      const people = Array.isArray(f.people) ? [...new Set(f.people)].filter((pid) => TEAM.some((m) => m.id === pid)).slice(0, 200) : null
+      patch((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, desc, ...(people ? { people, doneBy: (t.doneBy || []).filter((pid) => people.includes(pid)), relay: people.length > 1 ? t.relay : false } : {}), ...(typeof f.relay === 'boolean' && t.people.length > 1 ? { relay: f.relay, doneBy: f.relay ? (t.doneBy || []) : [] } : {}) } : t)) }))
       return true
     },
     finishStep: (id, personId) => {

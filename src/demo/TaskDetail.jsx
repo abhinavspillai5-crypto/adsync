@@ -12,6 +12,7 @@ export default function TaskDetail({ id, onClose, notify, go }) {
   const ref = useRef(null)
   const [desc, setDesc] = useState(t?.desc || '')
   const [note, setNote] = useState('')
+  const [find, setFind] = useState('')
   useEffect(() => {
     const el = ref.current
     const prev = document.activeElement
@@ -48,7 +49,7 @@ export default function TaskDetail({ id, onClose, notify, go }) {
         {edit && dirty && <button type="button" className="dp-pill dp-pill--light td-save" onClick={() => { if (editTask(t.id, { desc })) notify?.('Task details saved (demo)') }}>Save details</button>}
 
         <h3 className="td-h">Team {t.relay ? <small>· one after another</small> : t.people.length > 1 ? <small>· everyone at once</small> : null}</h3>
-        <ol className="td-team">
+        <ol className={`td-team${t.people.length > 6 ? ' td-team--scroll' : ''}`}>
           {t.people.map((pid, i) => {
             const state = !t.relay ? 'all' : done.includes(pid) ? 'done' : pid === cur ? 'up' : 'wait'
             return (
@@ -56,11 +57,25 @@ export default function TaskDetail({ id, onClose, notify, go }) {
                 <span className="td-n" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span>
                 <span className="td-who"><b>{who(pid)?.name}</b><small>{who(pid)?.role}</small></span>
                 <em>{state === 'done' ? 'Finished' : state === 'up' ? 'Up now' : state === 'wait' ? `Waits for ${who(t.people[i - 1])?.name.split(' ')[0]}` : ''}</em>
+                {state !== 'done' && state !== 'up' && edit && t.people.length > 1 && <button type="button" className="dp-inline" aria-label={`Remove ${who(pid)?.name}`} onClick={() => editTask(t.id, { desc: t.desc || '', people: t.people.filter((x) => x !== pid) })}>Remove</button>}
                 {state === 'up' && edit && <button type="button" className="dp-pill" data-autofocus onClick={() => { if (finishStep(t.id, pid)) notify?.(`${who(pid)?.name.split(' ')[0]} finished their step${t.people[i + 1] ? `. ${who(t.people[i + 1])?.name.split(' ')[0]} is up` : ''} (demo)`) }}>Mark step done</button>}
               </li>
             )
           })}
         </ol>
+        {edit && (
+          <>
+            <div className="td-add"><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search your team to add people" aria-label="Search your team" /></div>
+            {(find.trim() || TEAM.length > t.people.length) && (
+              <ul className="td-pick" aria-label="Team members">
+                {TEAM.filter((m) => !t.people.includes(m.id) && `${m.name} ${m.role}`.toLowerCase().includes(find.trim().toLowerCase())).map((m) => (
+                  <li key={m.id}><button type="button" onClick={() => { editTask(t.id, { desc: t.desc || '', people: [...t.people, m.id] }); setFind('') }}><b>{m.name}</b><small>{m.role}</small></button></li>
+                ))}
+              </ul>
+            )}
+            {TEAM.length > t.people.length && !find.trim() && <button type="button" className="dp-inline td-all" onClick={() => editTask(t.id, { desc: t.desc || '', people: [...t.people, ...TEAM.map((m) => m.id).filter((x) => !t.people.includes(x))] })}>Add the whole team ({TEAM.length - t.people.length})</button>}
+          </>
+        )}
         {t.people.length > 1 && edit && (
           <label className="td-switch"><input type="checkbox" checked={Boolean(t.relay)} onChange={(e) => editTask(t.id, { desc: t.desc || '', relay: e.target.checked })} /> Hand over one person at a time (each waits for the one before)</label>
         )}

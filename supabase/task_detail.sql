@@ -15,7 +15,7 @@ grant execute on function public.portal_owned_task_ids() to authenticated;
 create table if not exists public.portal_task_steps (
   id uuid primary key default gen_random_uuid(),
   task_id uuid not null references public.portal_tasks (id) on delete cascade,
-  position int not null check (position between 1 and 20),
+  position int not null check (position between 1 and 200),
   person text not null check (char_length(person) between 1 and 80),
   done_at timestamptz,
   created_at timestamptz not null default now(),

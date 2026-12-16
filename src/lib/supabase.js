@@ -217,6 +217,22 @@ export const portal = {
     const { error } = await (await client()).from('portal_meetings').insert({ client_id: clientId, title: f.title.trim(), kind: f.kind, meet_on: f.date, meet_at: f.time, note: (f.note || '').trim() })
     if (error) throw error
   },
+  // The agency's own people for the task picker: the owner plus everyone invited in onboarding, and the size chosen there.
+  async roster() {
+    const sb = await client()
+    const [{ data: ws }, { data: me }] = await Promise.all([
+      sb.from('workspaces').select('size, workspace_invites(email, role)').maybeSingle(),
+      sb.from('profiles').select('full_name, role').maybeSingle(),
+    ])
+    const pretty = (email) => email.split('@')[0].replace(/[._-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 80)
+    const people = [...(me?.full_name ? [{ name: me.full_name.slice(0, 80), role: me.role || 'Owner' }] : []), ...((ws?.workspace_invites || []).map((i) => ({ name: pretty(i.email), role: i.role || '' })))]
+    return { size: ws?.size || '', people: people.filter((p, i) => p.name && people.findIndex((q) => q.name === p.name) === i) }
+  },
+  async addMany(table, rows) {
+    if (!rows.length) return
+    const { error } = await (await client()).from(table).insert(rows)
+    if (error) throw error
+  },
   // Task detail (supabase/task_detail.sql): steps for every task, and the notes of one task. Empty if that script hasn't run.
   async loadSteps() {
     const r = await (await client()).from('portal_task_steps').select('*').order('position')

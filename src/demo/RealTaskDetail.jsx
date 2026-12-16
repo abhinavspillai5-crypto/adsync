@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { friendly, getSession, portal } from '../lib/supabase.js'
 import { Badge } from './Pages.jsx'
+import { MAX_TEAM, tierOf } from './agencySize.js'
 
 // A real task opened up (signed-in agency). Same layout as the demo's, but every change is saved to the database and
 // the database enforces the order: nobody can finish a step before the people before them, and the task closes itself.
@@ -12,6 +13,9 @@ export default function RealTaskDetail({ task, project, client, campaigns, steps
   const [person, setPerson] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [roster, setRoster] = useState({ size: '', people: [] })
+  useEffect(() => { portal.roster().then(setRoster).catch(() => {}) }, [])
+  const tier = tierOf(roster.size)
   const mine = steps.filter((s) => s.task_id === task.id).sort((a, b) => a.position - b.position)
   const cur = task.relay ? mine.find((s) => !s.done_at) : null
   const loadNotes = () => portal.loadNotes(task.id).then(setNotes)
@@ -34,14 +38,17 @@ export default function RealTaskDetail({ task, project, client, campaigns, steps
     setBusy(true); setErr('')
     try { await fn(); await onChanged() } catch (e) { setErr(friendly(e)) } finally { setBusy(false) }
   }
-  const addPerson = (e) => {
-    e.preventDefault()
-    const v = person.trim()
-    if (!v) return
-    if (v.length > 80) return setErr('Keep the name to 80 characters or fewer.')
-    if (mine.length >= 20) return setErr('A task can have up to 20 people.')
-    run(async () => { await portal.add('portal_task_steps', { task_id: task.id, position: (mine[mine.length - 1]?.position || 0) + 1, person: v }); setPerson('') })
+  const taken = new Set(mine.map((x) => x.person.toLowerCase()))
+  const q = person.trim().toLowerCase()
+  const matches = roster.people.filter((p) => !taken.has(p.name.toLowerCase()) && (!q || `${p.name} ${p.role}`.toLowerCase().includes(q)))
+  const rowsFor = (names) => names.map((n, i) => ({ task_id: task.id, position: (mine[mine.length - 1]?.position || 0) + 1 + i, person: n }))
+  const addNames = (names) => {
+    const clean = names.map((n) => n.trim().slice(0, 80)).filter((n) => n && !taken.has(n.toLowerCase()))
+    if (!clean.length) return
+    if (mine.length + clean.length > MAX_TEAM) return setErr(`A task can have up to ${MAX_TEAM} people.`)
+    run(async () => { await portal.addMany('portal_task_steps', rowsFor(clean)); setPerson('') })
   }
+  const addPerson = (e) => { e.preventDefault(); addNames([person]) }
   const addNote = (e) => {
     e.preventDefault()
     const v = note.trim()
@@ -68,31 +75,47 @@ export default function RealTaskDetail({ task, project, client, campaigns, steps
         <textarea className="td-text" rows={3} maxLength={1000} value={desc} placeholder="What is this task, and what does “done” look like?" onChange={(e) => setDesc(e.target.value)} />
         {desc !== (task.description || '') && <button type="button" className="dp-pill dp-pill--light td-save" disabled={busy} onClick={() => run(() => portal.change('portal_tasks', task.id, { description: desc }))}>Save details</button>}
 
-        <h3 className="td-h">Team {task.relay ? <small>· one after another</small> : mine.length > 1 ? <small>· everyone at once</small> : null}</h3>
-        <ol className="td-team">
-          {mine.map((s, i) => {
-            const state = !task.relay ? 'all' : s.done_at ? 'done' : s === cur ? 'up' : 'wait'
-            return (
-              <li key={s.id} className={`td-person is-${state}`}>
-                <span className="td-n" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span>
-                <span className="td-who"><b>{s.person}</b></span>
-                <em>{state === 'done' ? 'Finished' : state === 'up' ? 'Up now' : state === 'wait' ? `Waits for ${mine[i - 1]?.person.split(' ')[0]}` : ''}</em>
-                {state === 'up'
-                  ? <button type="button" className="dp-pill" disabled={busy} onClick={() => run(() => portal.change('portal_task_steps', s.id, { done_at: new Date().toISOString() }))}>Mark step done</button>
-                  : <button type="button" className="dp-inline" disabled={busy} aria-label={`Remove ${s.person}`} onClick={() => run(() => portal.remove('portal_task_steps', s.id))}>Remove</button>}
-              </li>
-            )
-          })}
-          {!mine.length && <li className="dp-muted">No team added yet.</li>}
-        </ol>
-        <form className="td-add" onSubmit={addPerson}>
-          <input value={person} maxLength={80} onChange={(e) => setPerson(e.target.value)} placeholder="Add a person, in the order they work" aria-label="Add a person" />
-          <button type="submit" className="dp-pill dp-pill--light" disabled={busy || !person.trim()}>Add</button>
-        </form>
-        {mine.length > 1 && (
-          <label className="td-switch"><input type="checkbox" checked={Boolean(task.relay)} disabled={busy} onChange={(e) => run(() => portal.change('portal_tasks', task.id, { relay: e.target.checked }))} /> Hand over one person at a time (each waits for the one before)</label>
+        {tier === 'solo' ? (
+          <p className="dp-muted td-hint">You’re the only member of this workspace, so there is nobody to hand this task to. Invite teammates and you can assign people here, one after another.</p>
+        ) : (
+          <>
+            <h3 className="td-h">Team · {mine.length} {mine.length === 1 ? 'person' : 'people'} {task.relay ? <small>· one after another</small> : mine.length > 1 ? <small>· everyone at once</small> : null}</h3>
+            <ol className={`td-team${mine.length > 6 ? ' td-team--scroll' : ''}`}>
+              {mine.map((s, i) => {
+                const state = !task.relay ? 'all' : s.done_at ? 'done' : s === cur ? 'up' : 'wait'
+                return (
+                  <li key={s.id} className={`td-person is-${state}`}>
+                    <span className="td-n" aria-hidden="true">{state === 'done' ? '✓' : i + 1}</span>
+                    <span className="td-who"><b>{s.person}</b></span>
+                    <em>{state === 'done' ? 'Finished' : state === 'up' ? 'Up now' : state === 'wait' ? `Waits for ${mine[i - 1]?.person.split(' ')[0]}` : ''}</em>
+                    {state === 'up'
+                      ? <button type="button" className="dp-pill" disabled={busy} onClick={() => run(() => portal.change('portal_task_steps', s.id, { done_at: new Date().toISOString() }))}>Mark step done</button>
+                      : <button type="button" className="dp-inline" disabled={busy || Boolean(s.done_at)} aria-label={`Remove ${s.person}`} onClick={() => run(() => portal.remove('portal_task_steps', s.id))}>Remove</button>}
+                  </li>
+                )
+              })}
+              {!mine.length && <li className="dp-muted">No team added yet.</li>}
+            </ol>
+            <form className="td-add" onSubmit={addPerson}>
+              <input value={person} maxLength={80} onChange={(e) => setPerson(e.target.value)} placeholder={roster.people.length ? 'Search your team, or type a name' : 'Type a name, in the order they work'} aria-label="Add a person" />
+              <button type="submit" className="dp-pill dp-pill--light" disabled={busy || !person.trim()}>Add</button>
+            </form>
+            {(q || tier === 'large') && matches.length > 0 && (
+              <ul className={`td-pick${tier === 'large' ? ' td-pick--tall' : ''}`} aria-label="Team members">
+                {matches.slice(0, tier === 'large' ? 60 : 8).map((p) => (
+                  <li key={p.name}><button type="button" disabled={busy} onClick={() => addNames([p.name])}><b>{p.name}</b><small>{p.role}</small></button></li>
+                ))}
+              </ul>
+            )}
+            {roster.people.length > 1 && matches.length > 0 && !q && (
+              <button type="button" className="dp-inline td-all" disabled={busy} onClick={() => addNames(matches.map((p) => p.name))}>Add the whole team ({matches.length})</button>
+            )}
+            {mine.length > 1 && (
+              <label className="td-switch"><input type="checkbox" checked={Boolean(task.relay)} disabled={busy} onChange={(e) => run(() => portal.change('portal_tasks', task.id, { relay: e.target.checked }))} /> Hand over one person at a time (each waits for the one before)</label>
+            )}
+            {task.relay && <p className="dp-muted td-hint">{cur ? `${cur.person.split(' ')[0]}’s turn. The task closes by itself when the last person finishes.` : 'Everyone has finished their step.'}</p>}
+          </>
         )}
-        {task.relay && <p className="dp-muted td-hint">{cur ? `${cur.person.split(' ')[0]}’s turn. The task closes by itself when the last person finishes.` : 'Everyone has finished their step.'}</p>}
 
         <h3 className="td-h">Updates and information</h3>
         <ul className="td-notes">
