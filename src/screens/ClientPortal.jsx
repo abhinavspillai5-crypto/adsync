@@ -93,6 +93,9 @@ export default function ClientPortal() {
   const [err, setErr] = useState('')
   const [pick, setPick] = useState('')
   const [mts, setMts] = useState([])
+  const [steps, setSteps] = useState([])
+  const [reply, setReply] = useState({})
+  const [sending, setSending] = useState('')
   useEffect(() => {
     if (!window.location.hash.startsWith('#client-portal')) window.location.hash = 'client-portal'
     document.title = 'Client portal · Adsync'
@@ -102,7 +105,9 @@ export default function ClientPortal() {
   }, [])
   const load = useCallback(() => portal.load().then((d) => { setData(d); setPick((p) => (d.clients.some((c) => c.id === p) ? p : d.clients[0]?.id || '')); setErr('') }).catch((e) => setErr(friendly(e).text)), [])
   const loadMts = useCallback(() => portal.loadMeetings().then(setMts).catch(() => setMts([])), [])
-  useEffect(() => { if (session) { load(); loadMts() } }, [session, load, loadMts])
+  const loadSteps = useCallback(() => portal.clientSteps().then(setSteps).catch(() => setSteps([])), [])
+  useEffect(() => { if (session) { load(); loadMts(); loadSteps() } }, [session, load, loadMts, loadSteps])
+  const send = async (id) => { setSending(id); try { await portal.clientReply(id, reply[id] || ''); setReply((r) => ({ ...r, [id]: '' })); await loadSteps() } catch (e) { setErr(friendly(e).text) } finally { setSending('') } }
 
   const out = async () => { await signOut(); setSession(null); setData(null) }
   const c = data?.clients.find((x) => x.id === pick)
@@ -145,6 +150,20 @@ export default function ClientPortal() {
                 <div><small>Waiting on you</small><b>{approvals.filter((a) => !a.decision).length}</b></div>
                 <div><small>Outstanding</small><b>{inr(owed)}</b></div>
               </section>
+              {steps.filter((x) => x.client_id === pick).length > 0 && (
+                <section className="rv-card cp-wait" aria-labelledby="cp-w"><h2 id="cp-w">Waiting on you</h2>
+                  <p>Your agency can’t move on until you reply to these.</p>
+                  {steps.filter((x) => x.client_id === pick).map((x) => (
+                    <div key={x.id} className="cp-step">
+                      <b>{x.title}</b>
+                      <small>{x.project_name}{x.due_on ? ` · please reply by ${dmy(x.due_on)}` : ''}{Number(x.reminders) ? ` · ${x.reminders} ${Number(x.reminders) === 1 ? 'reminder' : 'reminders'} sent` : ''}</small>
+                      {x.description && <p>{x.description}</p>}
+                      <textarea rows={2} maxLength={300} value={reply[x.id] || ''} onChange={(e) => setReply((r) => ({ ...r, [x.id]: e.target.value }))} placeholder="Your feedback or go-ahead (optional)" aria-label={`Reply to ${x.title}`} />
+                      <button type="button" className="dp-pill" disabled={sending === x.id} onClick={() => send(x.id)}>{sending === x.id ? 'Sending…' : 'Send my reply'}</button>
+                    </div>
+                  ))}
+                </section>
+              )}
               <section className="rv-card" aria-labelledby="cp-c"><h2 id="cp-c">Campaigns</h2>
                 {campaigns.map((x) => (
                   <div key={x.id} className="po-row">

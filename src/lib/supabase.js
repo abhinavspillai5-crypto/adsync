@@ -217,6 +217,19 @@ export const portal = {
     const { error } = await (await client()).from('portal_meetings').insert({ client_id: clientId, title: f.title.trim(), kind: f.kind, meet_on: f.date, meet_at: f.time, note: (f.note || '').trim() })
     if (error) throw error
   },
+  // Client steps (supabase/client_step.sql). A client sees only the steps that are their turn, and replies through one function.
+  async clientSteps() {
+    const r = await (await client()).rpc('portal_client_steps')
+    return !r.error && Array.isArray(r.data) ? r.data : []
+  },
+  async clientReply(taskId, message) {
+    const { error } = await (await client()).rpc('portal_client_reply', { p_task: taskId, p_message: message || '' })
+    if (error) throw error
+  },
+  async loadReminders(taskId) {
+    const r = await (await client()).from('portal_task_reminders').select('id, created_at').eq('task_id', taskId).order('created_at')
+    return !r.error && Array.isArray(r.data) ? r.data : []
+  },
   // The agency's own people for the task picker: the owner plus everyone invited in onboarding, and the size chosen there.
   async roster() {
     const sb = await client()

@@ -6,9 +6,9 @@ export const byId = (tasks, id) => tasks.find((t) => t.id === id)
 export const owner = (t) => TEAM.find((m) => m.id === t?.people?.[0])
 // A task can be the CLIENT's turn (t.client): feedback or sign-off we are waiting on. It sits in the chain like a person.
 export const clientOf = (t) => CLIENTS.find((c) => c.id === PROJECTS.find((p) => p.id === t?.project)?.client)
-export const firstName = (t) => (t?.client ? clientOf(t)?.name || 'The client' : t?.assignee ? t.assignee.trim().split(' ')[0] : owner(t)?.name.split(' ')[0]) || 'someone'
+export const firstName = (t) => (t?.client ? t.assignee || clientOf(t)?.name || 'The client' : t?.assignee ? t.assignee.trim().split(' ')[0] : owner(t)?.name.split(' ')[0]) || 'someone'
 // Turns a real portal_tasks row into the shape the helpers above use.
-export const fromRow = (r, today) => ({ id: r.id, title: r.title, status: r.status, after: r.after_id, assignee: r.assignee, project: r.project_id, people: [],
+export const fromRow = (r, today, clientName = '') => ({ id: r.id, title: r.title, status: r.status, after: r.after_id, client: Boolean(r.client_step), assignee: r.client_step ? clientName : r.assignee, reminders: [], relay: r.relay, project: r.project_id, people: [],
   dueKey: r.due_on ? Math.round((Date.parse(r.due_on) - Date.parse(today)) / 86400000) : 9999, due: r.due_on || 'no date' })
 
 // The unfinished task this one is waiting on, or null.

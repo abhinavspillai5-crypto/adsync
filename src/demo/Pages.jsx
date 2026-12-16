@@ -636,7 +636,7 @@ function RealTasks({ real, go }) {
   const projectOf = (id) => rows.projects.find((p) => p.id === id)
   const list = rows.tasks
   const today = new Date().toISOString().slice(0, 10)
-  const chain = list.map((r) => fromRow(r, today))
+  const chain = list.map((r) => fromRow(r, today, rows.clients.find((c) => c.id === projectOf(r.project_id)?.client_id)?.name || 'The client'))
   const chainOf = (id) => chain.find((c) => c.id === id)
   const setStatus = async (t, status) => {
     if (!status || status === t.status || busy) return

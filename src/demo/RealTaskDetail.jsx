@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { friendly, getSession, portal } from '../lib/supabase.js'
 import { Badge } from './Pages.jsx'
 import { MAX_TEAM, tierOf } from './agencySize.js'
+import { REMINDER_TONE } from './chain.js'
 
 // A real task opened up (signed-in agency). Same layout as the demo's, but every change is saved to the database and
 // the database enforces the order: nobody can finish a step before the people before them, and the task closes itself.
@@ -13,6 +14,8 @@ export default function RealTaskDetail({ task, project, client, campaigns, steps
   const [person, setPerson] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [rem, setRem] = useState([])
+  useEffect(() => { if (task.client_step) portal.loadReminders(task.id).then(setRem) }, [task.id, task.client_step])
   const [roster, setRoster] = useState({ size: '', people: [] })
   useEffect(() => { portal.roster().then(setRoster).catch(() => {}) }, [])
   const tier = tierOf(roster.size)
@@ -75,6 +78,24 @@ export default function RealTaskDetail({ task, project, client, campaigns, steps
         <textarea className="td-text" rows={3} maxLength={1000} value={desc} placeholder="What is this task, and what does “done” look like?" onChange={(e) => setDesc(e.target.value)} />
         {desc !== (task.description || '') && <button type="button" className="dp-pill dp-pill--light td-save" disabled={busy} onClick={() => run(() => portal.change('portal_tasks', task.id, { description: desc }))}>Save details</button>}
 
+        <label className="td-switch"><input type="checkbox" checked={Boolean(task.client_step)} disabled={busy} onChange={(e) => run(() => portal.change('portal_tasks', task.id, { client_step: e.target.checked }))} /> This step is the client’s turn (they reply in their portal)</label>
+        {task.client_step && (
+          <section className="td-client" aria-label="Client step">
+            <h3 className="td-h">This step is with {client?.name || 'the client'}</h3>
+            <p className="dp-muted td-hint">{task.status === 'Done' ? 'The client has replied.' : 'They see it under “Waiting on you” in their portal once everything before it is done, and the next step unlocks when they reply.'}</p>
+            <ul className="td-notes">
+              {rem.map((r, i) => <li key={r.id}><b>Reminder {i + 1}</b> {REMINDER_TONE[Math.min(i, REMINDER_TONE.length - 1)]} · {new Date(r.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</li>)}
+              {!rem.length && <li className="dp-muted">No reminders logged yet.</li>}
+            </ul>
+            {task.status !== 'Done' && (
+              <div className="td-client-acts">
+                <button type="button" className="dp-pill dp-pill--light" disabled={busy || rem.length >= 5} onClick={() => run(async () => { await portal.add('portal_task_reminders', { task_id: task.id }); setRem(await portal.loadReminders(task.id)) })}>Log a reminder</button>
+                <button type="button" className="dp-pill" disabled={busy} onClick={() => run(() => portal.change('portal_tasks', task.id, { status: 'Done' }))}>Client has replied</button>
+              </div>
+            )}
+            <p className="dp-muted td-hint">Reminders are only logged here. Nothing is emailed.</p>
+          </section>
+        )}
         {tier === 'solo' ? (
           <p className="dp-muted td-hint">You’re the only member of this workspace, so there is nobody to hand this task to. Invite teammates and you can assign people here, one after another.</p>
         ) : (
