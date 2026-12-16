@@ -10,7 +10,7 @@ import AssetPreview from './AssetPreview.jsx'
 import MyData, { SECTIONS as REAL_SECTIONS, KEY as REAL_KEY, Form as AddForm } from './MyData.jsx'
 import { useRealData } from './realData.js'
 import { SampleNewTask, RealNewTask } from './NewTask.jsx'
-import { friendly, portal } from '../lib/supabase.js'
+import { friendly, getSession, portal } from '../lib/supabase.js'
 import { isValidElement, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
@@ -1818,11 +1818,120 @@ const CampaignDetail = ({ id, go, notify }) => <CampaignDetailPage id={id} go={g
 // ---------- Today for me ----------
 // One calm list for the signed-in person: what is genuinely theirs to do now, who is waiting on them, and what they are
 // waiting for. Everything is derived from the task list, so there is nothing extra to keep in sync (demo data).
+// Real data: the same page for the signed-in agency. People on real tasks are free-text names, so "me" is the name
+// you pick (we guess it from your profile or email and remember your choice on this device).
+const normName = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
+function RealToday({ real, go }) {
+  const { rows, reload } = real
+  const [steps, setSteps] = useState([])
+  const [mts, setMts] = useState([])
+  const [account, setAccount] = useState(null)
+  const [picked, setPicked] = useState(() => { try { return localStorage.getItem('adsync.me') || '' } catch { return '' } })
+  const [openId, setOpenId] = useState(null)
+  const [busy, setBusy] = useState('')
+  const [err, setErr] = useState('')
+  const [note, setNote] = useState('')
+  const load = () => { portal.loadSteps().then(setSteps); portal.loadMeetings().then(setMts).catch(() => setMts([])) }
+  useEffect(() => { load(); getSession().then((s) => setAccount(s?.user || null)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const today = new Date().toISOString().slice(0, 10)
+  const peopleOf = (t) => {
+    const ss = steps.filter((x) => x.task_id === t.id).sort((a, b) => a.position - b.position)
+    return ss.length ? ss.map((x) => x.person) : String(t.assignee || '').split(',').map((x) => x.trim()).filter(Boolean)
+  }
+  const names = [...new Set([...steps.map((x) => x.person), ...rows.tasks.flatMap((t) => String(t.assignee || '').split(',').map((x) => x.trim()))].filter(Boolean))].sort()
+  const full = account?.user_metadata?.full_name || account?.user_metadata?.name || ''
+  const mail = (account?.email || '').split('@')[0]
+  const guess = names.find((n) => normName(n) === normName(full)) || names.find((n) => full && normName(n.split(' ')[0]) === normName(full.split(' ')[0])) || names.find((n) => mail && normName(n.replace(/\s+/g, '.')) === normName(mail)) || ''
+  const me = picked || guess
+  const isMe = (n) => me && normName(n) === normName(me)
+  const choose = (v) => { setPicked(v); try { localStorage.setItem('adsync.me', v) } catch { /* ignore */ } }
+  const clientName = (t) => rows.clients.find((c) => c.id === rows.projects.find((p) => p.id === t.project_id)?.client_id)?.name || 'The client'
+  const chain = rows.tasks.map((r) => fromRow(r, today, clientName(r)))
+  const open = rows.tasks.filter((t) => t.status !== 'Done' && !t.client_step)
+  const info = (t) => {
+    const ps = peopleOf(t)
+    const ss = steps.filter((x) => x.task_id === t.id).sort((a, b) => a.position - b.position)
+    const cur = t.relay && ss.length ? ss.find((x) => !x.done_at) : null
+    return { ps, ss, cur }
+  }
+  const involved = open.filter((t) => peopleOf(t).some(isMe))
+  const blocked = (t) => blocker(chain, chain.find((c) => c.id === t.id))
+  const mine = involved.filter((t) => { const { cur } = info(t); return !blocked(t) && (cur ? isMe(cur.person) : true) }).sort((a, b) => (a.due_on || '9999').localeCompare(b.due_on || '9999'))
+  const others = involved.filter((t) => !mine.includes(t))
+  const reviews = rows.approvals.filter((a) => a.stage === 'Internal review' && !a.decision)
+  const ids = new Set(rows.clients.map((c) => c.id))
+  const upcoming = mts.filter((m) => ids.has(m.client_id) && m.status === 'Confirmed' && m.meet_on >= today).sort((a, b) => `${a.meet_on}${a.meet_at}`.localeCompare(`${b.meet_on}${b.meet_at}`)).slice(0, 3)
+  const lateOf = (t) => (t.due_on && t.due_on < today ? Math.round((Date.parse(today) - Date.parse(t.due_on)) / 86400000) : 0)
+  const late = mine.filter((t) => lateOf(t) > 0).length
+  const count = mine.length + reviews.length
+  const waitText = (t) => {
+    const { ps } = info(t)
+    const after = t.relay ? ps.slice(ps.findIndex(isMe) + 1).map((n) => n.split(' ')[0]) : []
+    const w = waiters(chain, chain.find((c) => c.id === t.id)).length
+    return [after.length ? `${after.join(', ')} ${after.length === 1 ? 'is' : 'are'} next in line` : '', w ? `${w} other task${w === 1 ? '' : 's'} waiting on this` : ''].filter(Boolean).join(' · ')
+  }
+  const waitingFor = (t) => { const b = blocked(t); if (b) return `Waiting for “${b.title}”`; const { cur } = info(t); return cur ? `Waiting for ${cur.person.split(' ')[0]}` : 'Open' }
+  const finish = async (t) => {
+    const { cur } = info(t); setBusy(t.id); setErr(''); setNote('')
+    try {
+      if (cur) await portal.change('portal_task_steps', cur.id, { done_at: new Date().toISOString() })
+      else await portal.change('portal_tasks', t.id, { status: 'Done' })
+      await reload(); load(); setNote(`Done: ${t.title}`)
+    } catch (e) { setErr(friendly(e)) } finally { setBusy('') }
+  }
+  const t0 = openId && rows.tasks.find((x) => x.id === openId)
+  const pr0 = t0 && rows.projects.find((p) => p.id === t0.project_id)
+  return (
+    <Page title="Today for me" sub={`${me ? me.split(' ')[0] : 'Pick your name'} · your real data`}
+      actions={names.length > 0 && <label className="dp-field td-pick"><span>Showing for</span><select value={me} onChange={(e) => choose(e.target.value)}><option value="">Choose your name…</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}>
+      {err && <p className="md-err" role="alert">{err}</p>}
+      {note && <p className="dp-note" role="status">{note}</p>}
+      {!me ? (
+        <Card><p className="dp-muted">{names.length ? 'Choose your name above to see what is waiting on you. Names come from the people on your tasks.' : 'Nothing to show yet. Add tasks with people on them (Tasks page) and they will appear here.'}</p></Card>
+      ) : (
+        <>
+          <div className="td-hero" role="status">
+            <b>{count ? `${count} thing${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} you today` : 'You are all caught up'}</b>
+            <small>{late ? `${late} ${late === 1 ? 'is' : 'are'} already past the date. Start there.` : count ? 'Nothing is late. Take them in order.' : 'Nothing is waiting on you right now.'}</small>
+          </div>
+          <Card title={`Your turn · ${mine.length}`}>
+            {mine.map((t) => (
+              <div key={t.id} className="td-item">
+                <button type="button" className="td-main" onClick={() => setOpenId(t.id)}>
+                  <b>{t.title}</b>
+                  <small>{rows.projects.find((p) => p.id === t.project_id)?.name} · {lateOf(t) ? `${lateOf(t)} day${lateOf(t) === 1 ? '' : 's'} late` : t.due_on ? `due ${t.due_on}` : 'no date'}{waitText(t) ? ` · ${waitText(t)}` : ''}</small>
+                </button>
+                {lateOf(t) > 0 && <Badge>Late</Badge>}
+                <button type="button" className="dp-pill" disabled={busy === t.id} onClick={() => finish(t)}>{info(t).cur ? 'My part is done' : 'Mark done'}</button>
+              </div>
+            ))}
+            {!mine.length && <Empty>Nothing is waiting on you.</Empty>}
+          </Card>
+          {reviews.length > 0 && (
+            <Card title={`Reviews · ${reviews.length}`} link={{ label: 'All approvals', go: () => go('approvals') }}>
+              {reviews.map((a) => <div key={a.id} className="td-item"><span className="td-main"><b>{a.title}</b><small>{rows.clients.find((c) => c.id === a.client_id)?.name} · internal review</small></span></div>)}
+            </Card>
+          )}
+          {upcoming.length > 0 && (
+            <Card title="Meetings coming up" link={{ label: 'All meetings', go: () => go('meetings') }}>
+              {upcoming.map((m) => <div key={m.id} className="td-item"><span className="td-main"><b>{m.title}</b><small>{rows.clients.find((c) => c.id === m.client_id)?.name} · {m.meet_on} · {m.meet_at}</small></span></div>)}
+            </Card>
+          )}
+          {others.length > 0 && (
+            <Card title={`Waiting on others · ${others.length}`}>
+              {others.map((t) => <button key={t.id} type="button" className="td-item td-main" onClick={() => setOpenId(t.id)}><b>{t.title}</b><small>{rows.projects.find((p) => p.id === t.project_id)?.name} · {waitingFor(t)}</small></button>)}
+            </Card>
+          )}
+        </>
+      )}
+      {t0 && <RealTaskDetail task={t0} project={pr0} client={rows.clients.find((c) => c.id === pr0?.client_id)} campaigns={rows.campaigns.filter((c) => c.client_id === pr0?.client_id)} steps={steps} onChanged={async () => { await reload(); load() }} onClose={() => setOpenId(null)} />}
+    </Page>
+  )
+}
 function TodayPage(props) {
   const real = useRealData()
   if (real.loading) return <PendingPage title="Today for me" />
-  // Not built for real workspaces yet: say so rather than show sample tasks as if they were yours.
-  if (real.rows) return <Page title="Today for me" sub="Your real workspace"><Card><p className="dp-muted">This page works on the sample data for now. Switch to the sample view (left menu) to try it. Your own tasks are on the Tasks page.</p></Card></Page>
+  if (real.rows) return <RealToday real={real} go={props.go} />
   return <SampleToday {...props} />
 }
 function SampleToday({ go, notify }) {
