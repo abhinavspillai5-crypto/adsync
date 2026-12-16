@@ -23,6 +23,8 @@ import { useMeetings } from './meetings.js'
 import { AgencyExtras, ExtraList } from './ExtraParts.jsx'
 import { extras, money, totals, useExtras } from './extras.js'
 import { clientHealth, healthInputFromRows } from './health.js'
+import { ProfitCard, ProfitChip, profitWatch } from './ProfitParts.jsx'
+import { projectProfit } from './profit.js'
 import { HealthCard, HealthDial } from './HealthParts.jsx'
 import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
 import SendDialog from './SendDialog.jsx'
@@ -488,12 +490,14 @@ function ExtrasPage(props) {
 // "2 of 5 tasks done", counted from the live task list so it follows changes made on the board.
 const taskLabel = (ts) => (ts.length ? `${ts.filter((t) => t.status === 'Done').length} of ${ts.length} task${ts.length === 1 ? '' : 's'} done` : 'No tasks yet')
 function ProjectRow({ p, go }) {
-  const { tasks } = useDemo()
+  const { tasks, can } = useDemo()
+  const xs = useExtras()
   const ts = tasks.filter((t) => t.project === p.id)
   return (
     <button className="dp-line dp-line--click" onClick={() => go(`projects/${p.id}`)}>
       <span className="dp-line__main"><b>{p.name}</b><small>{client(p.client).name} · due {p.due}</small></span>
       <span className="dp-line__bar"><Bar value={p.progress} /><small>{p.progress}% · {taskLabel(ts)}</small></span>
+      {can('seeProfit') && <ProfitChip pr={projectProfit(p, xs)} />}
       <Badge>{p.status}</Badge>
     </button>
   )
@@ -568,6 +572,8 @@ function SampleProjects({ go, openNew }) {
   const riskP = projects.filter((p) => p.status === 'At risk').length
   const doneT = tasks.filter((t) => t.status === 'Done').length
   const donePct = tasks.length ? Math.round((doneT / tasks.length) * 100) : 0
+  const xs = useExtras()
+  const pw = can('seeProfit') ? profitWatch(projects, xs) : []
   return (
     <Page title="Projects" sub={`${projects.filter((p) => p.status !== 'Completed').length} active · ${projects.filter((p) => p.status === 'At risk').length} at risk`}
       actions={<>{control}{can('newProject') && <button className="dp-pill dp-pill--light" onClick={openNew}>New Project +</button>}</>}>
@@ -577,6 +583,18 @@ function SampleProjects({ go, openNew }) {
         <Stat label="Tasks done" value={`${doneT} of ${tasks.length}`} note={`${donePct}% of all tasks complete`} tone="green" meter={donePct} />
         <Stat label="Open tasks" value={tasks.length - doneT} note={`${tasks.filter((t) => t.status !== 'Done' && t.priority === 'High').length} high priority`} meter={100 - donePct} />
       </div>
+      {pw.length > 0 && (
+        <Card title="Profit watch">
+          <div className="pf-watch">
+            {pw.map(({ p, pr }) => (
+              <button key={p.id} type="button" onClick={() => go(`projects/${p.id}`)}>
+                <span><b>{p.name}</b><small>{client(p.client).name} · forecast {pr.profit < 0 ? `loss of ${money(-pr.profit)}` : `profit ${money(pr.profit)}`}</small></span>
+                <ProfitChip pr={pr} />
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
       <Tabs label="Project status" value={tab} options={STATUSES} onChange={setTab} />
       <Card>
         {list.map((p) => <ProjectRow key={p.id} p={p} go={go} />)}
@@ -644,6 +662,7 @@ function TeamChains({ tasks }) {
 }
 function ProjectDetail({ id, go, notify }) {
   const { projects, tasks, setTaskStatus, can, requestSignOff, approvals } = useDemo()
+  const xs = useExtras()
   const p = byId(projects, id)
   if (!p) return <NotFound go={go} />
   const ts = tasks.filter((t) => t.project === p.id)
@@ -663,6 +682,7 @@ function ProjectDetail({ id, go, notify }) {
         <Stat label="Tasks open" value={ts.filter((t) => t.status !== 'Done').length} note={taskLabel(ts)} meter={ts.length ? Math.round((ts.filter((t) => t.status === 'Done').length / ts.length) * 100) : 0} />
         <Stat label="Lead" value={person(p.lead).name.split(' ')[0]} note={person(p.lead).role} />
       </div>
+      {can('seeProfit') && <Card title="Profit"><ProfitCard p={p} extras={xs} /></Card>}
       <ChainView tasks={ts} go={go} />
       <TeamChains tasks={ts} />
       <div className="dp-grid dp-grid--2-1">

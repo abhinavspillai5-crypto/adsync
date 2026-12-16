@@ -36,6 +36,7 @@ export const PAGE_ACCESS = {
 export const ACTIONS = {
   moveTask: ['owner', 'manager', 'designer'],
   quoteExtra: ['owner', 'manager'],
+  seeProfit: ['owner', 'manager'],
   newTask: ['owner', 'manager'],
   setModules: ['owner'],
   logTime: ['owner', 'manager', 'designer'],
@@ -53,7 +54,7 @@ export const ACTIONS = {
 export const ACTION_LABELS = {
   moveTask: 'Move tasks', newTask: 'Create and assign tasks', setModules: 'Switch advertising tools on or off', logTime: 'Log time', logTimeForOthers: 'Log time for others', viewAllHours: 'See everyone’s hours',
   decide: 'Approve / request changes', newProject: 'Create projects', editCover: 'Change cover pictures', exportFinance: 'Export invoices & reports',
-  sendToClient: 'Send to client', manageRoles: 'Manage roles', scheduleMeeting: 'Schedule and confirm client meetings', requestMeeting: 'Request a meeting with the agency', quoteExtra: 'Quote extra work',
+  sendToClient: 'Send to client', manageRoles: 'Manage roles', scheduleMeeting: 'Schedule and confirm client meetings', requestMeeting: 'Request a meeting with the agency', quoteExtra: 'Quote extra work', seeProfit: 'See project profit',
 }
 export const canPage = (role, page) => PAGE_ACCESS[role]?.includes(page || 'dashboard') ?? false
 export const canDo = (role, action) => ACTIONS[action]?.includes(role) ?? false
