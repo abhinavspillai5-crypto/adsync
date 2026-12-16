@@ -22,6 +22,8 @@ import { AgencyMeetings, MeetingForm, MeetingList } from './MeetingParts.jsx'
 import { useMeetings } from './meetings.js'
 import { AgencyExtras, ExtraList } from './ExtraParts.jsx'
 import { extras, money, totals, useExtras } from './extras.js'
+import { clientHealth } from './health.js'
+import { HealthCard, HealthDial } from './HealthParts.jsx'
 import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -215,12 +217,27 @@ function Clients({ go }) {
   return <SampleClients go={go} />
 }
 function SampleClients({ go }) {
-  const { projects } = useDemo()
+  const { projects, tasks, approvals } = useDemo()
+  const xs = useExtras()
+  const hs = Object.fromEntries(CLIENTS.map((c) => [c.id, clientHealth(c.id, { tasks, approvals, projects, invoices: ALL_INVOICES, extras: xs })]))
+  const watch = CLIENTS.filter((c) => hs[c.id].score < 75).sort((a, b) => hs[a.id].score - hs[b.id].score)
   const [q, setQ] = useState('')
   const list = CLIENTS.filter((c) => `${c.name} ${c.industry} ${c.city}`.toLowerCase().includes(q.toLowerCase()))
   return (
     <Page title="Clients" sub={`${CLIENTS.length} active clients · sample data`}
       actions={<input className="dp-search" type="search" placeholder="Filter clients…" aria-label="Filter clients" value={q} onChange={(e) => setQ(e.target.value)} />}>
+      {watch.length > 0 && (
+        <Card title="Needs attention first">
+          <div className="hl-watch">
+            {watch.map((c) => (
+              <button key={c.id} type="button" onClick={() => go(`clients/${c.id}`)}>
+                <HealthDial score={hs[c.id].score} size={44} />
+                <span><b>{c.name}</b><small>{hs[c.id].reasons[0]?.text}</small></span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
       <div className="dp-grid dp-grid--3">
         {list.map((c) => {
           const ps = projects.filter((p) => p.client === c.id && p.status !== 'Completed')
@@ -233,7 +250,7 @@ function SampleClients({ go }) {
               </span>
               <span className="dp-row"><span>Active projects</span><b>{ps.length}</b></span>
               <span className="dp-row"><span>Monthly retainer</span><b>{inr(c.retainer)}</b></span>
-              <span className="dp-row"><span>Health</span><Badge>{c.health}</Badge></span>
+              <span className="dp-row"><span>Health</span><span className="hl-mini"><HealthDial score={hs[c.id].score} size={34} /><Badge>{hs[c.id].band.key}</Badge></span></span>
             </button>
           )
         })}
@@ -243,7 +260,8 @@ function SampleClients({ go }) {
   )
 }
 function ClientDetail({ id, go, notify }) {
-  const { projects, tasks, can, brandLooks, setBrandLook, clearBrandLook, saveEvent, addTask } = useDemo()
+  const { projects, tasks, approvals, can, brandLooks, setBrandLook, clearBrandLook, saveEvent, addTask } = useDemo()
+  const xs = useExtras()
   const [editLook, setEditLook] = useState(false)
   const c = client(id)
   if (!c) return <NotFound go={go} />
@@ -253,7 +271,7 @@ function ClientDetail({ id, go, notify }) {
   const open = tasks.filter((t) => project(t.project)?.client === c.id && t.status !== 'Done')
   return (
     <Page title={c.name} sub={`${c.industry} · ${c.city} · client since ${c.since}`} back={{ label: 'Clients', go: () => go('clients') }}
-      actions={<><Badge>{c.health}</Badge><a className="dp-pill dp-pill--light" href={`#portal/${c.id}`} target="_blank" rel="noreferrer">Preview client portal ↗</a></>}>
+      actions={<><Badge>{clientHealth(c.id, { tasks, approvals, projects, invoices: ALL_INVOICES, extras: xs }).band.key}</Badge><a className="dp-pill dp-pill--light" href={`#portal/${c.id}`} target="_blank" rel="noreferrer">Preview client portal ↗</a></>}>
       <div className="pg-cover pg-cover--client"><CoverArt id={`client-${c.id}`} wide fallback={<BrandArt brand={c.id} />} label={`${c.name} brand cover`} /></div>
       {can('editCover') && (
         <div className="bl-bar">
@@ -285,6 +303,7 @@ function ClientDetail({ id, go, notify }) {
           <p className="dp-note">Contact details are fictional demo data.</p>
         </Card>
       </div>
+      <Card title="Client health"><HealthCard h={clientHealth(c.id, { tasks, approvals, projects, invoices: ALL_INVOICES, extras: xs })} /></Card>
       <Card title="Meetings" link={{ label: 'All meetings', go: () => go('meetings') }}>
         <AgencyMeetings clientId={c.id} canSchedule={can('scheduleMeeting')} saveEvent={saveEvent} notify={notify} />
         <p className="dp-note">Clients ask for a meeting from their own portal; you confirm it here and it lands on the calendar. <a className="dp-link" href={`#portal/${c.id}`} target="_blank" rel="noreferrer">Open this client’s portal ↗</a></p>
