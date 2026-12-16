@@ -22,6 +22,7 @@ const D = (f) => `./assets/dash/${f}`
 
 const MENU = [
   ['Dashboard', 'nav-layout-dashboard'],
+  ['Today', 'nav-circle-check'],
   ['Clients', 'nav-users'],
   ['Projects', 'nav-folder'],
   ['Strategy', 'nav-target'],

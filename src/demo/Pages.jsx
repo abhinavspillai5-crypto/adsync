@@ -19,7 +19,7 @@ import {
 import Calendar from './Calendar.jsx'
 import { CompareCampaigns } from './PerfCharts.jsx'
 import { AgencyMeetings, MeetingForm, MeetingList } from './MeetingParts.jsx'
-import { useMeetings } from './meetings.js'
+import { useMeetings, whenText } from './meetings.js'
 import { AgencyExtras, ExtraList } from './ExtraParts.jsx'
 import { extras, money, totals, useExtras } from './extras.js'
 import { clientHealth, healthInputFromRows } from './health.js'
@@ -1815,8 +1815,81 @@ function NotFound({ go }) {
 // Figma "Campaign detail" (src/demo/ProjectPages.jsx), with the demo's not-found page as fallback
 const CampaignDetail = ({ id, go, notify }) => <CampaignDetailPage id={id} go={go} notify={notify} notFound={<NotFound go={go} />} />
 
+// ---------- Today for me ----------
+// One calm list for the signed-in person: what is genuinely theirs to do now, who is waiting on them, and what they are
+// waiting for. Everything is derived from the task list, so there is nothing extra to keep in sync (demo data).
+function TodayPage(props) {
+  const real = useRealData()
+  if (real.loading) return <PendingPage title="Today for me" />
+  // Not built for real workspaces yet: say so rather than show sample tasks as if they were yours.
+  if (real.rows) return <Page title="Today for me" sub="Your real workspace"><Card><p className="dp-muted">This page works on the sample data for now. Switch to the sample view (left menu) to try it. Your own tasks are on the Tasks page.</p></Card></Page>
+  return <SampleToday {...props} />
+}
+function SampleToday({ go, notify }) {
+  const { tasks, approvals, role, can, finishStep, setTaskStatus } = useDemo()
+  const meetings = useMeetings()
+  const [openId, setOpenId] = useState(null)
+  const me = ROLES[role]?.person
+  const open = tasks.filter((t) => t.status !== 'Done' && !t.client)
+  const turnOf = (t) => (t.relay ? t.people.find((p) => !(t.doneBy || []).includes(p)) : null)
+  const involved = open.filter((t) => t.people.includes(me))
+  const mine = involved.filter((t) => !blocker(tasks, t) && (t.relay ? turnOf(t) === me : true)).sort((a, b) => a.dueKey - b.dueKey)
+  const others = involved.filter((t) => !mine.includes(t))
+  const reviews = can('sendToClient') ? approvals.filter((a) => a.stage === 'Internal review' && !a.decision) : []
+  const nowIso = '2026-11-11'
+  const mts = can('scheduleMeeting') ? meetings.filter((m) => m.status === 'Confirmed' && m.date >= nowIso).slice(0, 3) : []
+  const late = mine.filter((t) => t.dueKey < 0).length
+  const count = mine.length + reviews.length
+  const whoWaits = (t) => {
+    const after = t.relay ? t.people.slice(t.people.indexOf(me) + 1) : []
+    const chain = waiters(tasks, t).length
+    const names = after.map((id) => person(id).name.split(' ')[0])
+    return [names.length ? `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} next in line` : '', chain ? `${chain} other task${chain === 1 ? '' : 's'} waiting on this` : ''].filter(Boolean).join(' · ')
+  }
+  const waitingFor = (t) => { const b = blocker(tasks, t); if (b) return `Waiting for “${b.title}”`; const c = turnOf(t); return c ? `Waiting for ${person(c).name.split(' ')[0]}` : 'Open' }
+  const done = (t) => { if (t.relay ? finishStep(t.id, me) : (setTaskStatus(t.id, 'Done'), true)) notify?.(`Done: ${t.title} (demo)`) }
+  return (
+    <Page title="Today for me" sub={`${person(me)?.name.split(' ')[0] || 'You'} · ${TODAY}`}>
+      <div className="td-hero" role="status">
+        <b>{count ? `${count} thing${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} you today` : 'You are all caught up'}</b>
+        <small>{late ? `${late} ${late === 1 ? 'is' : 'are'} already past the date. Start there.` : count ? 'Nothing is late. Take them in order.' : 'Nothing is waiting on you right now.'}</small>
+      </div>
+      <Card title={`Your turn · ${mine.length}`}>
+        {mine.map((t) => (
+          <div key={t.id} className="td-item">
+            <button type="button" className="td-main" onClick={() => setOpenId(t.id)}>
+              <b>{t.title}</b>
+              <small>{project(t.project)?.name} · {t.dueKey < 0 ? `${-t.dueKey} day${t.dueKey === -1 ? '' : 's'} late` : t.due}{whoWaits(t) ? ` · ${whoWaits(t)}` : ''}</small>
+            </button>
+            {t.dueKey < 0 && <Badge>Late</Badge>}
+            {can('moveTask') && <button type="button" className="dp-pill" onClick={() => done(t)}>{t.relay ? 'My part is done' : 'Mark done'}</button>}
+          </div>
+        ))}
+        {!mine.length && <Empty>Nothing is waiting on you.</Empty>}
+      </Card>
+      {reviews.length > 0 && (
+        <Card title={`Reviews · ${reviews.length}`} link={{ label: 'All approvals', go: () => go('approvals') }}>
+          {reviews.map((a) => <button key={a.id} type="button" className="td-item td-main" onClick={() => go(`approvals/${a.id}`)}><b>{a.title}</b><small>{client(a.client)?.name} · internal review, asked {a.requested}</small></button>)}
+        </Card>
+      )}
+      {mts.length > 0 && (
+        <Card title="Meetings coming up" link={{ label: 'All meetings', go: () => go('meetings') }}>
+          {mts.map((m) => <div key={m.id} className="td-item"><span className="td-main"><b>{m.title}</b><small>{client(m.client)?.name} · {whenText(m)}</small></span></div>)}
+        </Card>
+      )}
+      {others.length > 0 && (
+        <Card title={`Waiting on others · ${others.length}`}>
+          {others.map((t) => <button key={t.id} type="button" className="td-item td-main" onClick={() => setOpenId(t.id)}><b>{t.title}</b><small>{project(t.project)?.name} · {waitingFor(t)}</small></button>)}
+        </Card>
+      )}
+      {openId && <TaskDetail id={openId} onClose={() => setOpenId(null)} notify={notify} go={go} />}
+    </Page>
+  )
+}
+
 // ---------- router ----------
 const PAGES = {
+  today: [TodayPage],
   clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
   'content-calendar': [CalendarPage], approvals: [Approvals, ApprovalDetail], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
   meetings: [MeetingsPage], extras: [ExtrasPage], analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings], 'my-data': [MyData],

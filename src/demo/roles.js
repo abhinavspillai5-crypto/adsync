@@ -21,14 +21,14 @@ export const roleFromJob = (job) => ({
 }[job] || 'owner')
 export const CLIENT_ROLE_CLIENT = 'monsoon' // the brand the demo "Client" role belongs to
 
-const ALL = ['dashboard', 'clients', 'projects', 'strategy', 'tasks', 'content-calendar', 'approvals', 'publishing', 'advertising', 'analytics', 'reports', 'assets', 'team', 'invoices', 'settings', 'my-data', 'meetings', 'extras']
+const ALL = ['dashboard', 'clients', 'projects', 'strategy', 'tasks', 'content-calendar', 'approvals', 'publishing', 'advertising', 'analytics', 'reports', 'assets', 'team', 'invoices', 'settings', 'my-data', 'meetings', 'extras', 'today']
 // Pages that only make sense for agencies that run advertising; hidden when the Advertising tools are switched off.
 export const AD_PAGES = ['advertising', 'analytics', 'publishing']
 export const AD_SERVICES = ['Social Media Advertising', 'Performance Marketing', 'Digital Campaign Management']
 export const PAGE_ACCESS = {
   owner: ALL,
   manager: ALL.filter((p) => p !== 'settings' && p !== 'my-data'),
-  designer: ['projects', 'tasks', 'content-calendar', 'approvals', 'publishing', 'assets', 'team'],
+  designer: ['today', 'projects', 'tasks', 'content-calendar', 'approvals', 'publishing', 'assets', 'team'],
   client: ['approvals', 'reports', 'invoices', 'meetings', 'extras'],
 }
 
