@@ -13,6 +13,7 @@ import PulseAnswer from './screens/PulseAnswer.jsx'
 import Portal from './screens/Portal.jsx'
 import ClientPortal from './screens/ClientPortal.jsx'
 import Dashboard from './screens/Dashboard.jsx'
+import About from './screens/About.jsx'
 import { useFitToScreen } from './fit.js'
 import Tooltip from './Tooltip.jsx'
 import Ambient from './components/Ambient.jsx'
@@ -27,7 +28,7 @@ const KEY = 'adsync-onboarding-draft'
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
 const DASH = 'dashboard'
 // Standalone pages for clients (no onboarding, no dashboard shell): #client-review/<id>, #portal/<client>
-const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse']
+const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse', 'about']
 
 function readHash() {
   const h = window.location.hash.slice(1)
@@ -291,6 +292,7 @@ export default function App() {
     case 'pulse': screen = <PulseAnswer />; break
     case 'portal': screen = <Portal />; break
     case 'client-portal': screen = <ClientPortal />; break
+    case 'about': screen = <About />; break
     case 'setup': screen = <Setup onStartOver={startOver} onDone={() => go('ready')} />; break
     default: screen = <Ready {...common} cloud={cloud} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
   }
