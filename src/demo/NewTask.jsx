@@ -75,7 +75,7 @@ export function RealNewTask({ projects, tasks = [], onSaved, onClose }) {
     if (t.length > 160) return setErr('Keep the task to 160 characters or fewer.')
     if (assignee.trim().length > 80) return setErr('The name must be 80 characters or fewer.')
     setBusy(true); setErr('')
-    try { onSaved(await portal.add('portal_tasks', { project_id: project, title: t, assignee: assignee.trim(), due_on: due || null, after_id: after || null })); onClose() } catch (x) { setErr(friendly(x)) } finally { setBusy(false) }
+    try { onSaved(await portal.add('portal_tasks', { project_id: project, title: t, assignee: assignee.trim(), due_on: due || null, after_id: after || null })); onClose() } catch (x) { setErr(friendly(x).text) } finally { setBusy(false) }
   }
   return (
     <form className="nt-form" onSubmit={submit} noValidate aria-label="New task">

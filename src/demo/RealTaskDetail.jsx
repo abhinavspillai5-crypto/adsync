@@ -41,7 +41,7 @@ export default function RealTaskDetail({ task, project, client, campaigns, steps
   }, [onClose])
   const run = async (fn) => {
     setBusy(true); setErr('')
-    try { await fn(); await onChanged() } catch (e) { setErr(friendly(e)) } finally { setBusy(false) }
+    try { await fn(); await onChanged() } catch (e) { setErr(friendly(e).text) } finally { setBusy(false) }
   }
   const taken = new Set(mine.map((x) => x.person.toLowerCase()))
   const options = roster.people.filter((p) => !taken.has(p.name.toLowerCase())).map((p) => ({ id: p.name, name: p.name, role: p.role }))

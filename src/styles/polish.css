@@ -525,3 +525,4 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .pr-body { flex: 1; display: grid; gap: 2px; font-size: 13.5px } .pr-body em { color: #6b6b80; font-style: normal; font-size: 12px }
 @media (prefers-reduced-motion: reduce) { .pr-pin, .pr-pin--draft { transition: none; animation: none } }
 .pr-warn { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fff1ef; color: #8f2a22; font-size: 13.5px }
+.pr--real { flex-basis: 100%; width: 100% }

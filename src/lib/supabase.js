@@ -218,6 +218,19 @@ export const portal = {
     const { error } = await (await client()).from('portal_meetings').insert({ client_id: clientId, title: f.title.trim(), kind: f.kind, meet_on: f.date, meet_at: f.time, note: (f.note || '').trim() })
     if (error) throw error
   },
+  // Proof room pins on approvals (supabase/proof_pins.sql). The database sets who wrote a pin and who may close it.
+  async loadPins() {
+    const r = await (await client()).from('portal_pins').select('*').order('created_at')
+    return !r.error && Array.isArray(r.data) ? r.data : []
+  },
+  async addPin(approvalId, kind, body) {
+    const { error } = await (await client()).from('portal_pins').insert({ approval_id: approvalId, kind, body })
+    if (error) throw error
+  },
+  async setPinStatus(id, status) {
+    const { error } = await (await client()).from('portal_pins').update({ status }).eq('id', id)
+    if (error) throw error
+  },
   // Project costs (supabase/project_costs.sql): owner-only, one row per project.
   async loadCosts() {
     const r = await (await client()).from('portal_project_costs').select('project_id, spent_inr')

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import BrandArt, { lookOf } from '../components/BrandArt.jsx'
 import { Badge } from '../demo/Pages.jsx'
+import RealProof from '../demo/RealProof.jsx'
 import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
 import { inr, num } from '../demo/data.js'
 import { friendly, getSession, isSupabaseConfigured, onAuthChange, portal, signIn, signOut } from '../lib/supabase.js'
@@ -95,6 +96,7 @@ export default function ClientPortal() {
   const [mts, setMts] = useState([])
   const [steps, setSteps] = useState([])
   const [xs, setXs] = useState([])
+  const [pinRows, setPinRows] = useState([])
   const [pnames, setPnames] = useState({})
   const [deciding, setDeciding] = useState('')
   const [reply, setReply] = useState({})
@@ -109,8 +111,9 @@ export default function ClientPortal() {
   const load = useCallback(() => portal.load().then((d) => { setData(d); setPick((p) => (d.clients.some((c) => c.id === p) ? p : d.clients[0]?.id || '')); setErr('') }).catch((e) => setErr(friendly(e).text)), [])
   const loadMts = useCallback(() => portal.loadMeetings().then(setMts).catch(() => setMts([])), [])
   const loadSteps = useCallback(() => portal.clientSteps().then(setSteps).catch(() => setSteps([])), [])
+  const loadPins = useCallback(() => portal.loadPins().then(setPinRows).catch(() => setPinRows([])), [])
   const loadXs = useCallback(() => portal.loadExtras().then(setXs).catch(() => setXs([])), [])
-  useEffect(() => { if (session) { load(); loadMts(); loadSteps(); loadXs() } }, [session, load, loadMts, loadSteps, loadXs])
+  useEffect(() => { if (session) { load(); loadMts(); loadSteps(); loadXs(); loadPins() } }, [session, load, loadMts, loadSteps, loadXs, loadPins])
   const decide = async (id, d) => { setDeciding(id); try { await portal.decideExtra(id, d); await loadXs() } catch (e) { setErr(friendly(e).text) } finally { setDeciding('') } }
   useEffect(() => { if (session) portal.loadProjects().then((r) => setPnames(Object.fromEntries(r.projects.map((p) => [p.id, p.name])))).catch(() => {}) }, [session])
   const send = async (id) => { setSending(id); try { await portal.clientReply(id, reply[id] || ''); setReply((r) => ({ ...r, [id]: '' })); await loadSteps() } catch (e) { setErr(friendly(e).text) } finally { setSending('') } }
@@ -205,6 +208,7 @@ export default function ClientPortal() {
                   <div key={x.id} className="po-row">
                     <span className="po-main"><b>{x.title}</b><small>{x.kind} · {x.version} · requested {dm(x.requested_on)}{x.note ? ` · ${x.note}` : ''}</small></span>
                     <Badge>{x.decision || x.stage}</Badge>
+                    <RealProof approval={x} pins={pinRows} role={c?.owner_id === data.userId ? 'Team' : 'Client'} onChanged={loadPins} />
                   </div>
                 ))}
                 {!approvals.length && <p>Nothing is waiting for you.</p>}

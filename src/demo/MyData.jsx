@@ -112,7 +112,7 @@ export function Form({ sec, clients, parents, onAdd }) {
     const { row, error } = toRow(sec, values, clientId || parents[0]?.id)
     if (error) return setErr(error)
     setBusy(true); setErr('')
-    try { await onAdd(row); setValues(initial(sec)) } catch (x) { setErr(friendly(x)) } finally { setBusy(false) }
+    try { await onAdd(row); setValues(initial(sec)) } catch (x) { setErr(friendly(x).text) } finally { setBusy(false) }
   }
   return (
     <form className="md-form" onSubmit={submit} noValidate>
@@ -168,7 +168,7 @@ export default function MyData() {
       const d = await portal.load()
       setData({ ...d, ...(await portal.loadProjects()) })
       setPhase(d.isAgency ? 'ready' : 'noworkspace')
-    } catch (x) { setMsg(friendly(x)); setPhase('error') }
+    } catch (x) { setMsg(friendly(x).text); setPhase('error') }
   }, [])
   useEffect(() => { if (isSupabaseConfigured) load() }, [load])
 
@@ -197,7 +197,7 @@ export default function MyData() {
           ? { ...d, projects: d.projects.filter((x) => x.id !== id), tasks: d.tasks.filter((x) => x.project_id !== id) }
           : { ...d, [KEY[tab]]: d[KEY[tab]].filter((x) => x.id !== id) }))
       setMsg(`${sec.noun[0].toUpperCase()}${sec.noun.slice(1)} deleted.`)
-    } catch (x) { setMsg(friendly(x)) }
+    } catch (x) { setMsg(friendly(x).text) }
   }
   const saveLook = async (id, look) => {
     setLookBusy(true)
@@ -208,14 +208,14 @@ export default function MyData() {
       const saved = await portal.change('portal_clients', id, patch)
       setData((d) => ({ ...d, clients: d.clients.map((x) => (x.id === id ? { ...x, ...saved } : x)) }))
       setMsg(look ? 'Brand look saved.' : 'Brand look reset.'); setLookFor(null)
-    } catch (x) { setMsg(friendly(x)) } finally { setLookBusy(false) }
+    } catch (x) { setMsg(friendly(x).text) } finally { setLookBusy(false) }
   }
   const setInvoiceStatus = async (id, status) => {
     try {
       const saved = await portal.change('portal_invoices', id, { status })
       setData((d) => ({ ...d, invoices: d.invoices.map((x) => (x.id === id ? saved : x)) }))
       setMsg('Invoice updated.')
-    } catch (x) { setMsg(friendly(x)) }
+    } catch (x) { setMsg(friendly(x).text) }
   }
 
   const gate = {

@@ -28,6 +28,7 @@ import { projectProfit } from './profit.js'
 import { HealthCard, HealthDial } from './HealthParts.jsx'
 import { Thread, Timeline } from './ApprovalParts.jsx'
 import ProofRoom from './ProofRoom.jsx'
+import RealProof from './RealProof.jsx'
 import { tally, usePins } from './pins.js'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -174,7 +175,7 @@ function RealStatus({ real, table, keyName, row, options, field = 'status', labe
   const [busy, setBusy] = useState(false)
   const change = async (v) => {
     setBusy(true); setErr('')
-    try { real.replace(keyName, await portal.change(table, row.id, { [field]: v })) } catch (e) { setErr(friendly(e)) } finally { setBusy(false) }
+    try { real.replace(keyName, await portal.change(table, row.id, { [field]: v })) } catch (e) { setErr(friendly(e).text) } finally { setBusy(false) }
   }
   return (
     <span className="rs-wrap">
@@ -434,12 +435,12 @@ function RealExtras({ real }) {
       await portal.add('portal_extras', { client_id: f.client, project_id: pid, title: f.title.trim().slice(0, 80), detail: f.detail.trim().slice(0, 300), hours: Math.round(h * 2) / 2, rate: Math.round(r) })
       try { localStorage.setItem('adsync.rate', String(Math.round(r))) } catch { /* ignore */ }
       setF((x) => ({ ...x, title: '', detail: '' })); setOpen(false); await load()
-    } catch (x) { setErr(friendly(x)) } finally { setBusy('') }
+    } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
   }
-  const withdraw = async (x) => { setBusy(x.id); setErr(''); try { await portal.change('portal_extras', x.id, { status: 'Withdrawn' }); await load() } catch (e) { setErr(friendly(e)) } finally { setBusy('') } }
+  const withdraw = async (x) => { setBusy(x.id); setErr(''); try { await portal.change('portal_extras', x.id, { status: 'Withdrawn' }); await load() } catch (e) { setErr(friendly(e).text) } finally { setBusy('') } }
   const toTask = async (x) => {
     setBusy(x.id); setErr('')
-    try { const task = await portal.add('portal_tasks', { project_id: x.project_id, title: `Extra: ${x.title}`.slice(0, 160) }); append('tasks', task); await portal.change('portal_extras', x.id, { task_id: task.id }); await load() } catch (e) { setErr(friendly(e)) } finally { setBusy('') }
+    try { const task = await portal.add('portal_tasks', { project_id: x.project_id, title: `Extra: ${x.title}`.slice(0, 160) }); append('tasks', task); await portal.change('portal_extras', x.id, { task_id: task.id }); await load() } catch (e) { setErr(friendly(e).text) } finally { setBusy('') }
   }
   return (
     <Page title="Extra work" sub={`${money(t.waiting)} waiting for approval · ${money(t.approved)} approved · your real data`}
@@ -516,7 +517,7 @@ function RealProjects({ rows, go, real }) {
       const saved = await portal.change('portal_projects', p.id, { status: 'Ready for sign-off' })
       real.replace('projects', saved)
       real.append('approvals', await portal.add('portal_approvals', { client_id: p.client_id, project_id: p.id, title: `Final delivery: ${p.name}`.slice(0, 160), kind: 'Project sign-off', version: 'Final', stage: 'Client review', requested_on: new Date().toISOString().slice(0, 10), note: 'Everything for this project is delivered. Please confirm you are happy to close it.' }))
-    } catch (e) { setSoErr(friendly(e)) } finally { setSending('') }
+    } catch (e) { setSoErr(friendly(e).text) } finally { setSending('') }
   }
   const [tab, setTab] = useState('All')
   const [costs, setCosts] = useState({})
@@ -528,7 +529,7 @@ function RealProjects({ rows, go, real }) {
     const v = Math.round(Number(draft))
     if (!Number.isFinite(v) || v < 0 || v > 100000000) return setSoErr('Enter what the project has cost so far, as a number of rupees (0 or more).')
     setSoErr('')
-    try { await portal.setCost(p.id, v); setCosts((c) => ({ ...c, [p.id]: v })); setEditing('') } catch (e) { setSoErr(friendly(e)) }
+    try { await portal.setCost(p.id, v); setCosts((c) => ({ ...c, [p.id]: v })); setEditing('') } catch (e) { setSoErr(friendly(e).text) }
   }
   // Same forecast as the demo. Progress here is the share of tasks marked Done; with no tasks it is unknown, so it counts as too early.
   const prof = (p) => {
@@ -895,7 +896,7 @@ function RealTasks({ real, go }) {
     setBusy(t.id); setErr('')
     try { replace('tasks', await portal.change('portal_tasks', t.id, { status }))
       const next = status === 'Done' ? unlockedBy(chain, chainOf(t.id)) : []
-      setNote(next.length ? `${t.title} is done. ${next.map((n) => `${firstName(n)} is up: ${n.title}`).join('; ')}` : `${t.title} moved to ${status}`) } catch (e) { setErr(friendly(e)) } finally { setBusy('') }
+      setNote(next.length ? `${t.title} is done. ${next.map((n) => `${firstName(n)} is up: ${n.title}`).join('; ')}` : `${t.title} moved to ${status}`) } catch (e) { setErr(friendly(e).text) } finally { setBusy('') }
   }
   const move = (t, dir) => setStatus(t, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
   const drop = (col) => { const t = list.find((x) => x.id === drag); setDrag(null); setOver(null); if (t) setStatus(t, col) }
@@ -1070,6 +1071,9 @@ function RealApprovals({ real, go }) {
   const [tab, setTab] = useState('Waiting')
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState('')
+  const [pinRows, setPinRows] = useState([])
+  const loadPins = () => portal.loadPins().then(setPinRows)
+  useEffect(() => { loadPins() }, [])
   const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
   const list = rows.approvals.filter((a) => (tab === 'Waiting' ? !a.decision : !!a.decision))
   const decide = async (a, decision) => {
@@ -1078,7 +1082,7 @@ function RealApprovals({ real, go }) {
       replace('approvals', await portal.change('portal_approvals', a.id, { decision }))
       // A project's final sign-off also moves the project: approved -> Completed, changes requested -> back to Active.
       if (a.project_id) replace('projects', await portal.change('portal_projects', a.project_id, { status: decision === 'Approved' ? 'Completed' : decision ? 'Active' : 'Ready for sign-off' }))
-    } catch (e) { setMsg(friendly(e)) } finally { setBusy('') }
+    } catch (e) { setMsg(friendly(e).text) } finally { setBusy('') }
   }
   return (
     <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · your real data`} actions={add.button}>
@@ -1091,6 +1095,8 @@ function RealApprovals({ real, go }) {
             <div className="dp-card__head"><h2>{a.title}</h2><Badge>{a.decision || a.stage}</Badge></div>
             <p className="dp-muted">{[a.kind, a.version, name(a.client_id), a.requested_on && `requested ${a.requested_on}`].filter(Boolean).join(' · ')}</p>
             {a.note && <p>{a.note}</p>}
+            {!a.decision && pinRows.some((p) => p.approval_id === a.id && p.kind === 'must' && p.status === 'Open') && <p className="pr-warn" role="note"><b>Must-change feedback is still open.</b> Mark each fixed once you have changed it.</p>}
+            <RealProof approval={a} pins={pinRows} role="Team" onChanged={loadPins} />
             <div className="dp-actions">
               {a.decision
                 ? <button className="dp-pill dp-pill--light" disabled={busy === a.id} onClick={() => decide(a, null)}>Undo</button>
@@ -1881,7 +1887,7 @@ function RealToday({ real, go }) {
       if (cur) await portal.change('portal_task_steps', cur.id, { done_at: new Date().toISOString() })
       else await portal.change('portal_tasks', t.id, { status: 'Done' })
       await reload(); load(); setNote(`Done: ${t.title}`)
-    } catch (e) { setErr(friendly(e)) } finally { setBusy('') }
+    } catch (e) { setErr(friendly(e).text) } finally { setBusy('') }
   }
   const t0 = openId && rows.tasks.find((x) => x.id === openId)
   const pr0 = t0 && rows.projects.find((p) => p.id === t0.project_id)
