@@ -23,6 +23,7 @@ import { useMeetings, whenText } from './meetings.js'
 import { AgencyExtras, ExtraList } from './ExtraParts.jsx'
 import { extras, money, totals, useExtras } from './extras.js'
 import { clientHealth, healthInputFromRows } from './health.js'
+import { BLOCKERS, MIN_ANSWERS as pulseMin, MOODS, pulse, summary as pulseSummary, useAnswered, usePulse } from './pulse.js'
 import { ProfitCard, ProfitChip, profitWatch } from './ProfitParts.jsx'
 import { projectProfit } from './profit.js'
 import { HealthCard, HealthDial } from './HealthParts.jsx'
@@ -2006,8 +2007,105 @@ function SampleToday({ go, notify }) {
   )
 }
 
+// ---------- Agency pulse ----------
+function PulsePage(props) {
+  const real = useRealData()
+  if (real.loading) return <PendingPage title="Agency pulse" />
+  if (real.rows) return <Page title="Agency pulse" sub="Your real workspace"><Card><p className="dp-muted">The pulse works on the sample team for now. Switch to the sample view (left menu) to try it.</p></Card></Page>
+  return <SamplePulse {...props} />
+}
+function SamplePulse() {
+  const { role, can } = useDemo()
+  const me = ROLES[role]?.person
+  const answered = useAnswered(me)
+  const all = usePulse()
+  const [score, setScore] = useState(0)
+  const [blockers, setBlockers] = useState([])
+  const [note, setNote] = useState('')
+  const [share, setShare] = useState(false)
+  const [err, setErr] = useState('')
+  const sum = pulseSummary(all)
+  const now = sum[sum.length - 1], prev = sum[sum.length - 2]
+  const trend = now.hidden || prev.hidden ? null : Math.round((now.avg - prev.avg) * 10) / 10
+  const toggle = (b) => setBlockers((l) => (l.includes(b) ? l.filter((x) => x !== b) : l.length < 3 ? [...l, b] : l))
+  const send = (e) => {
+    e.preventDefault()
+    const m = pulse.submit(me, { score, blockers, note, share, name: person(me)?.name.split(' ')[0] })
+    setErr(m)
+  }
+  const show = can('seePulse')
+  const max = 5
+  return (
+    <Page title="Agency pulse" sub="A 20-second weekly check-in. Answers are anonymous unless you choose to share your name.">
+      {me && (
+        <Card title="Your week">
+          {answered ? (
+            <div className="pu-thanks" role="status"><b>Thanks for checking in.</b><span>Your answer is saved for this week.{show ? '' : ' The owner only ever sees a group summary.'}</span></div>
+          ) : (
+            <form className="pu-form" onSubmit={send} noValidate>
+              <fieldset>
+                <legend>How was your week?</legend>
+                <div className="pu-moods">
+                  {MOODS.map(([n, label]) => <button key={n} type="button" className="pu-mood" aria-pressed={score === n} onClick={() => { setScore(n); setErr('') }}><b>{n}</b><span>{label}</span></button>)}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>What got in the way? <small>(pick up to 3, optional)</small></legend>
+                <div className="pu-chips">
+                  {BLOCKERS.map((b) => <button key={b} type="button" className="chip chip--pill" aria-pressed={blockers.includes(b)} onClick={() => toggle(b)}>{b}</button>)}
+                </div>
+              </fieldset>
+              <label className="pu-note">Anything to add? <small>(optional)</small><textarea rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+              <label className="pu-share"><input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} /> Share my name with my answer <small>(off = anonymous)</small></label>
+              {err && <p className="rv-err" role="alert">{err}</p>}
+              <button type="submit" className="dp-pill">Send my check-in</button>
+            </form>
+          )}
+        </Card>
+      )}
+      {show ? (
+        now.hidden ? (
+          <Card title="This week"><p className="dp-muted">{now.n} of {pulseMin} answers so far. Results appear once {pulseMin} people have answered, so nobody can be picked out.</p></Card>
+        ) : (
+          <>
+            <div className="dp-grid dp-grid--3">
+              <Stat label="Team mood" value={`${now.avg} / 5`} note={trend === null ? 'No comparison yet' : trend === 0 ? 'Same as last week' : `${trend > 0 ? '▲' : '▼'} ${Math.abs(trend)} vs last week`} tone={now.avg >= 3.5 ? 'green' : now.avg >= 3 ? undefined : 'red'} meter={Math.round((now.avg / 5) * 100)} />
+              <Stat label="Answers" value={`${now.n} of ${TEAM.length}`} note={`${Math.round((now.n / TEAM.length) * 100)}% of the team`} meter={Math.round((now.n / TEAM.length) * 100)} />
+              <Stat label="Biggest blocker" value={now.top[0]?.[0] || 'None named'} note={now.top[0] ? `${now.top[0][1]} of ${now.n} people` : ''} tone="red" />
+            </div>
+            <Card title="Mood over the weeks">
+              <div className="pu-bars" role="img" aria-label={`Average mood: ${sum.filter((s) => !s.hidden).map((s) => `${s.label} ${s.avg}`).join(', ')}`}>
+                {sum.map((s) => (
+                  <div key={s.label} className="pu-bar">
+                    <span className="pu-col"><i style={{ height: s.hidden ? 0 : `${(s.avg / max) * 100}%` }} className={s.hidden ? '' : s.avg >= 3.5 ? 'is-good' : s.avg >= 3 ? 'is-mid' : 'is-low'} /></span>
+                    <b>{s.hidden ? '·' : s.avg}</b><small>{s.label}</small>
+                  </div>
+                ))}
+              </div>
+            </Card>
+            <div className="dp-grid dp-grid--2">
+              <Card title="What got in the way this week">
+                {now.top.length ? now.top.map(([b, c]) => (
+                  <div key={b} className="pu-row"><span>{b}</span><span className="pu-meter"><i style={{ width: `${(c / now.n) * 100}%` }} /></span><b>{c}</b></div>
+                )) : <Empty>Nobody named a blocker. Good week.</Empty>}
+                {prev && !prev.hidden && now.top[0] && <p className="dp-note">Last week the top blocker was “{prev.top[0]?.[0] || 'none'}”.</p>}
+              </Card>
+              <Card title="Notes from the team">
+                {now.notes.length ? now.notes.map((n, i) => <p key={i} className="pu-quote">“{n.text}” <small>{n.name ? `· ${n.name}` : '· anonymous'}</small></p>) : <Empty>No notes this week.</Empty>}
+              </Card>
+            </div>
+          </>
+        )
+      ) : (
+        <p className="dp-note">Only the owner and managers see the group summary. Nobody sees individual answers unless the person chose to share their name.</p>
+      )}
+    </Page>
+  )
+}
+
 // ---------- router ----------
 const PAGES = {
+  pulse: [PulsePage],
   today: [TodayPage],
   clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
   'content-calendar': [CalendarPage], approvals: [Approvals, ApprovalDetail], publishing: [Publishing], advertising: [Advertising, CampaignDetail],

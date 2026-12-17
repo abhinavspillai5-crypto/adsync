@@ -526,3 +526,23 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 @media (prefers-reduced-motion: reduce) { .pr-pin, .pr-pin--draft { transition: none; animation: none } }
 .pr-warn { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fff1ef; color: #8f2a22; font-size: 13.5px }
 .pr--real { flex-basis: 100%; width: 100% }
+
+/* Agency pulse */
+.pu-form { display: grid; gap: 14px } .pu-form fieldset { border: 0; margin: 0; padding: 0 } .pu-form legend { font-weight: 600; margin-bottom: 8px } .pu-form legend small, .pu-note small, .pu-share small { font-weight: 400; color: #6b6b80 }
+.pu-moods { display: flex; gap: 8px; flex-wrap: wrap }
+.pu-mood { display: grid; gap: 2px; place-items: center; min-width: 76px; padding: 10px 12px; border-radius: 14px; border: 1px solid #dcdcec; background: #fff; cursor: pointer }
+.pu-mood b { font-size: 20px } .pu-mood span { font-size: 12px; color: #6b6b80 }
+.pu-mood[aria-pressed=true] { background: #14141f; border-color: #14141f } .pu-mood[aria-pressed=true] b, .pu-mood[aria-pressed=true] span { color: #fff }
+.dash .pu-mood { background: #fff } .dash .pu-mood[aria-pressed=true] { background: #14141f }
+.pu-chips { display: flex; gap: 8px; flex-wrap: wrap }
+.pu-note { display: grid; gap: 6px; font-weight: 600 } .pu-note textarea { border-radius: 12px; border: 1px solid #d9d9e6; padding: 8px 10px; font: inherit; font-weight: 400 }
+.pu-share { display: flex; gap: 8px; align-items: center; font-size: 13.5px }
+.pu-thanks { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: #e7f8f0 } .pu-thanks span { color: #3d6b58; font-size: 13.5px }
+.pu-bars { display: flex; gap: 12px; align-items: flex-end; height: 170px }
+.pu-bar { flex: 1; display: grid; justify-items: center; gap: 2px } .pu-bar small { color: #6b6b80; font-size: 12px }
+.pu-col { display: flex; align-items: flex-end; width: 100%; max-width: 54px; height: 110px; border-radius: 10px; background: #f0f0f8; overflow: hidden }
+.pu-col i { display: block; width: 100%; border-radius: 10px 10px 0 0; background: #b9b0f5; transition: height .6s } .pu-col i.is-good { background: #3bb88a } .pu-col i.is-mid { background: #f0b04a } .pu-col i.is-low { background: #e5655b }
+.pu-row { display: grid; grid-template-columns: 1fr 120px 24px; gap: 10px; align-items: center; padding: 6px 0; font-size: 13.5px }
+.pu-meter { height: 8px; border-radius: 4px; background: #f0f0f8; overflow: hidden } .pu-meter i { display: block; height: 100%; background: #ffb36b }
+.pu-quote { margin: 0 0 10px; font-size: 14px } .pu-quote small { color: #6b6b80 }
+@media (prefers-reduced-motion: reduce) { .pu-col i { transition: none } }
