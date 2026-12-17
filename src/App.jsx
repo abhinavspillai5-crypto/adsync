@@ -9,6 +9,7 @@ import StepReview from './screens/StepReview.jsx'
 import Ready from './screens/Ready.jsx'
 import Setup from './screens/Setup.jsx'
 import Review from './screens/Review.jsx'
+import PulseAnswer from './screens/PulseAnswer.jsx'
 import Portal from './screens/Portal.jsx'
 import ClientPortal from './screens/ClientPortal.jsx'
 import Dashboard from './screens/Dashboard.jsx'
@@ -26,7 +27,7 @@ const KEY = 'adsync-onboarding-draft'
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
 const DASH = 'dashboard'
 // Standalone pages for clients (no onboarding, no dashboard shell): #client-review/<id>, #portal/<client>
-const PUBLIC = ['client-review', 'portal', 'client-portal']
+const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse']
 
 function readHash() {
   const h = window.location.hash.slice(1)
@@ -287,6 +288,7 @@ export default function App() {
       )
       break
     case 'client-review': screen = <Review />; break
+    case 'pulse': screen = <PulseAnswer />; break
     case 'portal': screen = <Portal />; break
     case 'client-portal': screen = <ClientPortal />; break
     case 'setup': screen = <Setup onStartOver={startOver} onDone={() => go('ready')} />; break

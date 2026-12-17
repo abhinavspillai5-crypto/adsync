@@ -2008,10 +2008,79 @@ function SampleToday({ go, notify }) {
 }
 
 // ---------- Agency pulse ----------
+function PulseResults({ sum, teamSize }) {
+  const now = sum[sum.length - 1], prev = sum[sum.length - 2]
+  const trend = now.hidden || prev.hidden ? null : Math.round((now.avg - prev.avg) * 10) / 10
+  const max = 5
+  return (
+        now.hidden ? (
+          <Card title="This week"><p className="dp-muted">{now.n} of {pulseMin} answers so far. Results appear once {pulseMin} people have answered, so nobody can be picked out.</p></Card>
+        ) : (
+          <>
+            <div className="dp-grid dp-grid--3">
+              <Stat label="Team mood" value={`${now.avg} / 5`} note={trend === null ? 'No comparison yet' : trend === 0 ? 'Same as last week' : `${trend > 0 ? '▲' : '▼'} ${Math.abs(trend)} vs last week`} tone={now.avg >= 3.5 ? 'green' : now.avg >= 3 ? undefined : 'red'} meter={Math.round((now.avg / 5) * 100)} />
+              <Stat label="Answers" value={teamSize ? `${now.n} of ${teamSize}` : now.n} note={teamSize ? `${Math.round((now.n / teamSize) * 100)}% of the team` : 'this week'} meter={teamSize ? Math.round((now.n / teamSize) * 100) : undefined} />
+              <Stat label="Biggest blocker" value={now.top[0]?.[0] || 'None named'} note={now.top[0] ? `${now.top[0][1]} of ${now.n} people` : ''} tone="red" />
+            </div>
+            <Card title="Mood over the weeks">
+              <div className="pu-bars" role="img" aria-label={`Average mood: ${sum.filter((s) => !s.hidden).map((s) => `${s.label} ${s.avg}`).join(', ')}`}>
+                {sum.map((s) => (
+                  <div key={s.label} className="pu-bar">
+                    <span className="pu-col"><i style={{ height: s.hidden ? 0 : `${(s.avg / max) * 100}%` }} className={s.hidden ? '' : s.avg >= 3.5 ? 'is-good' : s.avg >= 3 ? 'is-mid' : 'is-low'} /></span>
+                    <b>{s.hidden ? '·' : s.avg}</b><small>{s.label}</small>
+                  </div>
+                ))}
+              </div>
+            </Card>
+            <div className="dp-grid dp-grid--2">
+              <Card title="What got in the way this week">
+                {now.top.length ? now.top.map(([b, c]) => (
+                  <div key={b} className="pu-row"><span>{b}</span><span className="pu-meter"><i style={{ width: `${(c / now.n) * 100}%` }} /></span><b>{c}</b></div>
+                )) : <Empty>Nobody named a blocker. Good week.</Empty>}
+                {prev && !prev.hidden && now.top[0] && <p className="dp-note">Last week the top blocker was “{prev.top[0]?.[0] || 'none'}”.</p>}
+              </Card>
+              <Card title="Notes from the team">
+                {now.notes.length ? now.notes.map((n, i) => <p key={i} className="pu-quote">“{n.text}” <small>{n.name ? `· ${n.name}` : '· anonymous'}</small></p>) : <Empty>No notes this week.</Empty>}
+              </Card>
+            </div>
+          </>
+        )
+  )
+}
+function RealPulse() {
+  const [link, setLink] = useState('')
+  const [sum, setSum] = useState(null)
+  const [err, setErr] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [sure, setSure] = useState(false)
+  const load = () => { portal.pulseSummary().then((r) => setSum(r.map((w, i) => ({ label: i === r.length - 1 ? 'This week' : new Date(`${w.week}T00:00:00`).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }), n: w.n, hidden: w.hidden, avg: w.avg === undefined ? undefined : Number(w.avg), top: w.top || [], notes: w.notes || [] })))).catch((e) => setErr(friendly(e).text)) }
+  useEffect(() => { portal.pulseLink().then(setLink).catch((e) => setErr(friendly(e).text)); load() }, [])
+  const url = link ? `${window.location.origin}${window.location.pathname}#pulse/${link}` : ''
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800) } catch { setErr('Copy isn’t available here. Select the link and copy it.') } }
+  const rotate = async () => { try { setLink(await portal.rotatePulseLink()); setSure(false); setErr('') } catch (e) { setErr(friendly(e).text) } }
+  return (
+    <Page title="Agency pulse" sub="A 20-second weekly check-in for your team. Answers are anonymous unless the person shares their name. Your real data.">
+      {err && <p className="md-err" role="alert">{err}</p>}
+      <Card title="Team check-in link">
+        <p className="dp-muted">Send this link to your team each week. They answer without an account. Anyone with the link can answer, so share it only with your team, and make a new one if it leaks.</p>
+        {url ? <input className="ap-link" readOnly value={url} aria-label="Team check-in link" onFocus={(e) => e.target.select()} /> : <p className="dp-muted">Making your link…</p>}
+        <div className="dp-actions">
+          <button type="button" className="dp-pill" disabled={!url} onClick={copy}>{copied ? 'Copied ✓' : 'Copy link'}</button>
+          {sure
+            ? <><button type="button" className="dp-pill dp-pill--light" onClick={rotate}>Yes, make a new link</button><button type="button" className="dp-link" onClick={() => setSure(false)}>Cancel</button></>
+            : <button type="button" className="dp-link" onClick={() => setSure(true)}>Make a new link</button>}
+        </div>
+        <p className="dp-note">A new link stops the old one working. Nothing is emailed: you send the link yourself.</p>
+      </Card>
+      {sum ? <PulseResults sum={sum} teamSize={0} /> : !err && <Card><p className="dp-muted">Loading…</p></Card>}
+      <p className="dp-note">You see group totals only, and only once 3 people have answered that week. Individual answers are not visible to anyone, including you.</p>
+    </Page>
+  )
+}
 function PulsePage(props) {
   const real = useRealData()
   if (real.loading) return <PendingPage title="Agency pulse" />
-  if (real.rows) return <Page title="Agency pulse" sub="Your real workspace"><Card><p className="dp-muted">The pulse works on the sample team for now. Switch to the sample view (left menu) to try it.</p></Card></Page>
+  if (real.rows) return <RealPulse />
   return <SamplePulse {...props} />
 }
 function SamplePulse() {
@@ -2063,40 +2132,7 @@ function SamplePulse() {
           )}
         </Card>
       )}
-      {show ? (
-        now.hidden ? (
-          <Card title="This week"><p className="dp-muted">{now.n} of {pulseMin} answers so far. Results appear once {pulseMin} people have answered, so nobody can be picked out.</p></Card>
-        ) : (
-          <>
-            <div className="dp-grid dp-grid--3">
-              <Stat label="Team mood" value={`${now.avg} / 5`} note={trend === null ? 'No comparison yet' : trend === 0 ? 'Same as last week' : `${trend > 0 ? '▲' : '▼'} ${Math.abs(trend)} vs last week`} tone={now.avg >= 3.5 ? 'green' : now.avg >= 3 ? undefined : 'red'} meter={Math.round((now.avg / 5) * 100)} />
-              <Stat label="Answers" value={`${now.n} of ${TEAM.length}`} note={`${Math.round((now.n / TEAM.length) * 100)}% of the team`} meter={Math.round((now.n / TEAM.length) * 100)} />
-              <Stat label="Biggest blocker" value={now.top[0]?.[0] || 'None named'} note={now.top[0] ? `${now.top[0][1]} of ${now.n} people` : ''} tone="red" />
-            </div>
-            <Card title="Mood over the weeks">
-              <div className="pu-bars" role="img" aria-label={`Average mood: ${sum.filter((s) => !s.hidden).map((s) => `${s.label} ${s.avg}`).join(', ')}`}>
-                {sum.map((s) => (
-                  <div key={s.label} className="pu-bar">
-                    <span className="pu-col"><i style={{ height: s.hidden ? 0 : `${(s.avg / max) * 100}%` }} className={s.hidden ? '' : s.avg >= 3.5 ? 'is-good' : s.avg >= 3 ? 'is-mid' : 'is-low'} /></span>
-                    <b>{s.hidden ? '·' : s.avg}</b><small>{s.label}</small>
-                  </div>
-                ))}
-              </div>
-            </Card>
-            <div className="dp-grid dp-grid--2">
-              <Card title="What got in the way this week">
-                {now.top.length ? now.top.map(([b, c]) => (
-                  <div key={b} className="pu-row"><span>{b}</span><span className="pu-meter"><i style={{ width: `${(c / now.n) * 100}%` }} /></span><b>{c}</b></div>
-                )) : <Empty>Nobody named a blocker. Good week.</Empty>}
-                {prev && !prev.hidden && now.top[0] && <p className="dp-note">Last week the top blocker was “{prev.top[0]?.[0] || 'none'}”.</p>}
-              </Card>
-              <Card title="Notes from the team">
-                {now.notes.length ? now.notes.map((n, i) => <p key={i} className="pu-quote">“{n.text}” <small>{n.name ? `· ${n.name}` : '· anonymous'}</small></p>) : <Empty>No notes this week.</Empty>}
-              </Card>
-            </div>
-          </>
-        )
-      ) : (
+      {show ? <PulseResults sum={sum} teamSize={TEAM.length} /> : (
         <p className="dp-note">Only the owner and managers see the group summary. Nobody sees individual answers unless the person chose to share their name.</p>
       )}
     </Page>

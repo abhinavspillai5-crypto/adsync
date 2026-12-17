@@ -218,6 +218,29 @@ export const portal = {
     const { error } = await (await client()).from('portal_meetings').insert({ client_id: clientId, title: f.title.trim(), kind: f.kind, meet_on: f.date, meet_at: f.time, note: (f.note || '').trim() })
     if (error) throw error
   },
+  // Agency pulse (supabase/agency_pulse.sql). Answers are never readable: only the summary function returns group totals.
+  async pulseLink() {
+    const sb = await client()
+    const got = await sb.from('portal_pulse_links').select('token').maybeSingle()
+    if (got.error) throw got.error
+    if (got.data?.token) return got.data.token
+    const made = await sb.from('portal_pulse_links').insert({}).select('token').single()
+    if (made.error) throw made.error
+    return made.data.token
+  },
+  async rotatePulseLink() {
+    const t = `${crypto.randomUUID().replace(/-/g, '')}${crypto.randomUUID().replace(/-/g, '')}`
+    const sb = await client()
+    const uid = (await sb.auth.getUser()).data.user?.id
+    const { error } = await sb.from('portal_pulse_links').update({ token: t }).eq('owner_id', uid)
+    if (error) throw error
+    return t
+  },
+  async pulseSummary() {
+    const { data, error } = await (await client()).rpc('portal_pulse_summary')
+    if (error) throw error
+    return Array.isArray(data) ? data : []
+  },
   // Proof room pins on approvals (supabase/proof_pins.sql). The database sets who wrote a pin and who may close it.
   async loadPins() {
     const r = await (await client()).from('portal_pins').select('*').order('created_at')
@@ -315,4 +338,10 @@ export const portal = {
     rememberReturn('client-portal')
     return { session: data.session, needsConfirm: !data.session }
   },
+}
+
+// Teammates answer the weekly pulse through the owner's private link, without an account (anon key, one function).
+export async function submitPulse(token, { score, blockers, note, name }) {
+  const { error } = await (await client()).rpc('portal_pulse_submit', { p_token: token, p_score: score, p_blockers: blockers, p_note: note, p_name: name })
+  if (error) throw error
 }
