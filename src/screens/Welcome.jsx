@@ -57,7 +57,7 @@ export default function Welcome({ onStart, onSignIn }) {
       <main className="welcome">
         <section className="welcome__left">
           <Waves welcome />
-          <header className="card__header"><Brand /></header>
+          <header className="card__header"><Brand /><a className="welcome__about" href="#about">About</a></header>
           <div className="welcome__content">
             <div>
               <h1 id="step-title" tabIndex={-1}>

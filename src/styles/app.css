@@ -456,3 +456,9 @@ img { display: block; }
 .role-edit, .custom-role { flex-basis: 100%; }
 .custom-role { margin-top: 6px; padding: 12px 14px; border-radius: 16px; background: var(--adsync-field); }
 .role-edit { padding: 6px 0 10px; }
+
+/* About link in the welcome header */
+.welcome__about { margin-left: auto; padding: 8px 16px; border-radius: var(--r-pill); font: 600 16px var(--font); color: var(--adsync-ink); text-decoration: none; background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 1.5px var(--adsync-card-line); transition: background .15s, transform .15s; }
+.welcome__about:hover { background: #fff; transform: translateY(-1px); }
+.welcome__about:focus-visible { outline: none; box-shadow: var(--focus); }
+@media (prefers-reduced-motion: reduce) { .welcome__about, .welcome__about:hover { transition: none; transform: none; } }
