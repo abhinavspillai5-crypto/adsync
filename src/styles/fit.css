@@ -21,3 +21,33 @@ body[data-fit] .welcome { transition: none; width: calc(100vw / var(--fit, 1)); 
   body[data-fit] .page > .card { width: min(1288px, calc((100vw - 24px) / var(--fit, 1))); }
   body[data-fit] .page > .card .panel { min-height: 0; }
 }
+
+/* ---------- Phones: first screen built for the thumb ----------
+   The desktop layout (text left, picture right) becomes one full-height screen: brand on top, the animated
+   workspace picture in the middle, and the headline + buttons in a bottom sheet where the thumb rests.
+   The main button is full width and 56px tall (comfortable tap target); the sheet respects the home-bar inset. */
+@media (max-width: 700px) {
+  body[data-fit] .welcome, .welcome {
+    display: flex; flex-direction: column; width: 100%; height: 100dvh; min-height: 100dvh; scale: none; overflow: hidden;
+  }
+  .welcome__left { display: contents; }
+  .welcome__left > .waves, .welcome__left > [class*='wave'] { display: none; }
+  .welcome__left .card__header { order: 0; position: relative; z-index: 3; flex: none; height: 64px; padding-left: 20px; background: var(--grad-header-welcome); backdrop-filter: blur(6px); }
+  .welcome__art { order: 1; flex: 1 1 auto; min-height: 0; height: auto; }
+  .welcome__content {
+    order: 2; flex: none; position: relative; z-index: 2; max-width: none; margin-top: -28px;
+    justify-content: flex-start; gap: 22px; background: #fff; border-radius: 28px 28px 0 0;
+    padding: 26px 22px calc(22px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 40px rgba(110, 90, 200, .18);
+  }
+  .welcome__content h1 { font-size: 32px; line-height: 1.15; margin-bottom: 10px; }
+  .welcome__content p { font-size: 16.5px; max-width: none; }
+  .welcome__actions { flex-direction: column; gap: 12px; }
+  .welcome__actions .btn-hero { width: 100%; height: 56px; font-size: 19px; }
+}
+/* very short phones (landscape or small): let the sheet shrink the picture rather than push content off screen */
+@media (max-width: 700px) and (max-height: 600px) {
+  .welcome__content h1 { font-size: 26px; }
+  .welcome__content p { display: none; }
+  .welcome__content { gap: 14px; padding-top: 18px; }
+  .welcome__actions .btn-hero { height: 50px; }
+}
