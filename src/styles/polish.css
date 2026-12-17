@@ -503,3 +503,25 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .td-main { flex: 1; display: grid; gap: 2px; text-align: left; cursor: pointer; min-width: 0 }
 .dash .td-main, .dash .td-item.td-main { background: none }
 .td-main small { color: #6b6b80; font-size: 12.5px }
+
+/* Proof room */
+.pr { display: grid; gap: 10px }
+.pr-sum { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.pr-chip { display: inline-flex; height: 24px; align-items: center; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 600 }
+.pr-chip--must { background: #ffe3e0; color: #c4372d } .pr-chip--taste { background: #e8e4ff; color: #5b45c9 } .pr-chip--done { background: #dff6ec; color: #158961 }
+.pr-stage { position: relative; border-radius: 18px } .pr-stage--live { cursor: crosshair }
+.pr-pin { position: absolute; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 700 12px var(--font, inherit); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); cursor: pointer; transition: transform .15s }
+.pr-pin--must { background: #d8453b } .pr-pin--taste { background: #6c55e0 } .pr-pin--draft { background: #14141f; pointer-events: none; animation: pr-pulse 1s infinite }
+.pr-pin.is-done { opacity: .45 } .pr-pin.is-hot, .pr-pin:hover { transform: scale(1.18) }
+@keyframes pr-pulse { 50% { transform: scale(1.2) } }
+.pr-hint { margin: 0; font-size: 12.5px; color: #6b6b80 }
+.pr-form { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: #f5f4fb } .pr-form fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center } .pr-form legend { font-weight: 600; font-size: 13px; margin-bottom: 6px } .pr-form small { color: #6b6b80; flex-basis: 100% }
+.pr-form textarea { width: 100%; border-radius: 12px; border: 1px solid #d9d9e6; padding: 8px 10px; font: inherit }
+.pr-kind--must[aria-pressed=true] { background: #d8453b; color: #fff } .pr-kind--taste[aria-pressed=true] { background: #6c55e0; color: #fff }
+.pr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
+.pr-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: #fafaff; border: 1px solid transparent }
+.pr-item.is-hot { border-color: #b9b0f5 } .pr-item.is-done .pr-body { opacity: .55 }
+.pr-num { flex: none; width: 24px; height: 24px; border-radius: 50%; color: #fff; font: 700 12px inherit; display: grid; place-items: center } .pr-num--must { background: #d8453b } .pr-num--taste { background: #6c55e0 }
+.pr-body { flex: 1; display: grid; gap: 2px; font-size: 13.5px } .pr-body em { color: #6b6b80; font-style: normal; font-size: 12px }
+@media (prefers-reduced-motion: reduce) { .pr-pin, .pr-pin--draft { transition: none; animation: none } }
+.pr-warn { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fff1ef; color: #8f2a22; font-size: 13.5px }

@@ -10,6 +10,7 @@ import { useRealData, viewMode, setViewMode } from '../demo/realData.js'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { meetings } from '../demo/meetings.js'
 import { extras } from '../demo/extras.js'
+import { pins } from '../demo/pins.js'
 import { CAMPAIGNS, HOME_CAMPAIGNS, CLIENTS, NOTIFICATIONS, PROJECTS, TEAM, TASKS, client } from '../demo/data.js'
 
 // ADSYNC dashboard (Figma "dashboard working" › " dashbord home", 1246:2696).
@@ -390,7 +391,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
               {viewMode() === 'sample' ? 'Show my real data' : 'Show sample demo'}
             </button>
           )}
-          <button onClick={() => { demo.reset(); meetings.reset(); extras.reset(); notify('Demo data reset') }}>Reset demo</button>
+          <button onClick={() => { demo.reset(); meetings.reset(); extras.reset(); pins.reset(); notify('Demo data reset') }}>Reset demo</button>
         </div>
       </aside>
       <ChatBot />

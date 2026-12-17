@@ -26,7 +26,9 @@ import { clientHealth, healthInputFromRows } from './health.js'
 import { ProfitCard, ProfitChip, profitWatch } from './ProfitParts.jsx'
 import { projectProfit } from './profit.js'
 import { HealthCard, HealthDial } from './HealthParts.jsx'
-import { Preview, Thread, Timeline } from './ApprovalParts.jsx'
+import { Thread, Timeline } from './ApprovalParts.jsx'
+import ProofRoom from './ProofRoom.jsx'
+import { tally, usePins } from './pins.js'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
 import { useDemo } from './store.jsx'
@@ -1156,6 +1158,7 @@ function ApprovalDetail({ id, go, notify }) {
   const { approvals, decide, addComment, can, role } = useDemo()
   const a = approvals.find((x) => x.id === id && (role !== 'client' || x.client === CLIENT_ROLE_CLIENT))
   const [copied, setCopied] = useState(false)
+  const openMust = tally(usePins(id)).must
   if (!a) return <NotFound go={go} />
   const link = `${window.location.origin}${window.location.pathname}#client-review/${a.id}`
   const copy = async () => {
@@ -1167,8 +1170,9 @@ function ApprovalDetail({ id, go, notify }) {
       actions={<Badge>{a.decision || a.stage}</Badge>}>
       <div className="dp-grid dp-grid--2-1">
         <div className="dp-card">
-          <Preview a={a} />
+          <ProofRoom a={a} role="Team" who="Abhi Nair" />
           <p>{a.note}</p>
+          {openMust > 0 && !a.decision && <p className="pr-warn" role="note"><b>{openMust} must-change {openMust === 1 ? 'pin is' : 'pins are'} still open.</b> The client asked for these before they can approve. Mark each fixed once you have changed it.</p>}
           <div className="dp-actions">
             {a.decision ? (
               can('decide') && <button className="dp-pill dp-pill--light" onClick={() => decide(a.id, null)}>Undo decision</button>

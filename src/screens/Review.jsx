@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { client } from '../demo/data.js'
-import { Preview, Thread, Timeline } from '../demo/ApprovalParts.jsx'
+import { Thread, Timeline } from '../demo/ApprovalParts.jsx'
+import ProofRoom from '../demo/ProofRoom.jsx'
 
 // The client's side of an approval, opened from the link on an approval page: #client-review/<id>.
 // Public demo: no sign-in, sample data only, and nothing typed here is saved or sent anywhere.
@@ -43,7 +44,7 @@ function Page() {
         <section className="rv-card" aria-labelledby="rv-title">
           <h1 id="rv-title">{a.title}</h1>
           <p className="rv-sub">{a.kind} · {a.version} · shared by your Adsync team</p>
-          <Preview a={a} />
+          <ProofRoom a={a} role="Client" who={who} />
           <p>{a.note}</p>
           <Thread a={a} who={who} role="Client" onAdd={(text) => addComment(a.id, text, who, 'Client')} />
         </section>
