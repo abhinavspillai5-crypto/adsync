@@ -129,8 +129,8 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
       {!shown && !canUpload && <p className="pf-meta">No file attached to {approval.version} yet.</p>}
 
       <div className="pr-sum" role="status">
-        <span className="pr-chip pr-chip--must">{must} must-change open</span>
-        <span className="pr-chip pr-chip--taste">{taste} taste</span>
+        {(must > 0 || !approval.decision) && <span className="pr-chip pr-chip--must">{must} must-change open</span>}
+        {(taste > 0 || !approval.decision) && <span className="pr-chip pr-chip--taste">{taste} taste</span>}
         {!closed && <button type="button" className="dp-link" aria-expanded={open} onClick={() => { setOpen((v) => !v); setSpot(null); setErr('') }}>{open ? 'Close' : 'Add feedback +'}</button>}
       </div>
       {open && (
@@ -142,7 +142,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
             <small>{kind === 'must' ? 'This has to be fixed before it can be approved.' : kind === 'taste' ? 'The team may take it or leave it.' : 'Pick one so the team knows how urgent it is.'}</small>
           </fieldset>
           <label className="sr-only" htmlFor={`rp-${approval.id}`}>Feedback</label>
-          <textarea id={`rp-${approval.id}`} rows={2} maxLength={300} value={text} placeholder="What should change?" onChange={(e) => { setText(e.target.value); setErr('') }} />
+          <textarea id={`rp-${approval.id}`} rows={2} maxLength={300} value={text} placeholder={spot ? 'What should change at this spot?' : 'Your comment'} onChange={(e) => { setText(e.target.value); setErr('') }} />
           <div className="dp-actions"><button type="submit" className="dp-pill" disabled={busy === 'new'}>{busy === 'new' ? 'Saving…' : 'Add'}</button></div>
         </form>
       )}

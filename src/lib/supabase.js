@@ -393,8 +393,8 @@ export const portal = {
     if (error) throw error
     return data
   },
-  async signUpClient({ email, password }) {
-    const { data, error } = await (await client()).auth.signUp({ email: email.trim(), password, options: { emailRedirectTo: siteUrl() } })
+  async signUpClient({ email, password, name = '' }) {
+    const { data, error } = await (await client()).auth.signUp({ email: email.trim(), password, options: { data: { full_name: name.trim().slice(0, 120) }, emailRedirectTo: siteUrl() } })
     if (error) throw error
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
       throw Object.assign(new Error('User already registered'), { code: 'user_already_exists' })

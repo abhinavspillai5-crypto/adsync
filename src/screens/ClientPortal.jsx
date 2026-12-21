@@ -19,6 +19,7 @@ function SignIn({ onDone }) {
   const [mode, setMode] = useState('signin')
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
+  const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const submit = async (e) => {
@@ -27,7 +28,7 @@ function SignIn({ onDone }) {
     try {
       if (mode === 'signin') onDone(await signIn({ email, password: pw }))
       else {
-        const r = await portal.signUpClient({ email, password: pw })
+        const r = await portal.signUpClient({ email, password: pw, name })
         if (r.needsConfirm) setMsg({ ok: true, text: 'Almost there: open the confirmation link we emailed you, then sign in here.' })
         else onDone(r.session)
       }
@@ -38,6 +39,7 @@ function SignIn({ onDone }) {
       <h1 id="cp-t">{mode === 'signin' ? 'Sign in to your portal' : 'Create your portal account'}</h1>
       <p>Use the email you were invited with. Clients see only their own work; agency teammates see the clients they work on.</p>
       <form onSubmit={submit} className="cp-form">
+        {mode === 'signup' && <label className="rv-field">Your name<input required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Shown on your approvals and comments" /></label>}
         <label className="rv-field">Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="rv-field">Password<input type="password" required minLength={8} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} value={pw} onChange={(e) => setPw(e.target.value)} /></label>
         {msg && <p className={msg.ok ? 'cp-ok' : 'rv-err'} role="alert">{msg.text}</p>}
@@ -222,6 +224,8 @@ export default function ClientPortal() {
   // Undecided items first, so the ones that need the client are at the top.
   const approvals = (data?.approvals.filter((x) => x.client_id === pick) || []).sort((a, b) => Number(Boolean(a.decision)) - Number(Boolean(b.decision)))
   const isTeam = Boolean(c && (c.owner_id === data?.userId || data?.agencyIds?.includes(c.id)))
+  // A teammate (designer) of the owning agency: works on approvals only; no money, campaigns or client-only tools.
+  const mate = isTeam && c?.owner_id !== data?.userId
   const invoices = data?.invoices.filter((x) => x.client_id === pick) || []
   const spend = campaigns.reduce((s, x) => s + Number(x.spend), 0)
   const owed = invoices.filter((x) => x.status !== 'Paid').reduce((s, x) => s + Number(x.amount_inr), 0)
@@ -254,12 +258,32 @@ export default function ClientPortal() {
               </label>
               {c?.is_sample && <p className="po-banner" role="note">This is sample data with fictional numbers.</p>}
               <section className="po-stats" aria-label="Summary">
-                <div><small>Campaigns</small><b>{campaigns.length}</b></div>
-                <div><small>Spend to date</small><b>{inr(spend)}</b></div>
+                {!mate && <div><small>Campaigns</small><b>{campaigns.length}</b></div>}
+                {!mate && <div><small>Spend to date</small><b>{inr(spend)}</b></div>}
                 <div><small>{isTeam ? 'Waiting on client' : 'Waiting on you'}</small><b>{approvals.filter((a) => !a.decision && a.stage === 'Client review').length}</b></div>
-                <div><small>Outstanding</small><b>{inr(owed)}</b></div>
+                {!mate ? <div><small>Outstanding</small><b>{inr(owed)}</b></div> : <div><small>Decided</small><b>{approvals.filter((a) => a.decision).length}</b></div>}
               </section>
-              {steps.filter((x) => x.client_id === pick).length > 0 && (
+              <section className="rv-card" aria-labelledby="cp-a"><h2 id="cp-a">Approvals</h2>
+                {isTeam && <NewReview clientId={pick} onDone={load} />}
+                {approvals.map((x) => {
+                  const openMust = pinRows.filter((p) => p.approval_id === x.id && p.kind === 'must' && p.status === 'Open').length
+                  const mine = !isTeam && !x.decision && x.stage === 'Client review'
+                  return (
+                    <div key={x.id} className="po-row ad-row">
+                      <span className="po-main"><b>{x.title}</b><small>{[x.kind, x.version, `requested ${dm(x.requested_on)}`].filter(Boolean).join(' · ')}</small>{x.note && <span className="ad-note">{x.note}</span>}</span>
+                      <Badge>{x.decision || (mine ? 'Waiting for you' : isTeam && x.stage === 'Client review' ? 'Waiting on client' : x.stage)}</Badge>
+                      <RealProof approval={x} pins={pinRows} role={isTeam ? 'Team' : 'Client'} onChanged={loadPins} files={files} onFiles={isTeam ? loadFiles : undefined} />
+                      {mine && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
+                      <DecisionLine approval={x} />
+                      {!isTeam && x.decision === 'Changes requested' && <p className="ad-next">Your agency is making the changes. The new version will appear here for you to review.</p>}
+                      {isTeam && x.decision && <div className="dp-actions"><ReopenBox approval={x} onDone={async () => { await Promise.all([load(), loadEvs(), loadFiles()]) }} /></div>}
+                      <DecisionTrail events={evs.filter((e) => e.approval_id === x.id)} />
+                    </div>
+                  )
+                })}
+                {!approvals.length && <p>Nothing is waiting for you.</p>}
+              </section>
+              {!mate && steps.filter((x) => x.client_id === pick).length > 0 && (
                 <section className="rv-card cp-wait" aria-labelledby="cp-w"><h2 id="cp-w">Waiting on you</h2>
                   <p>Your agency can’t move on until you reply to these.</p>
                   {steps.filter((x) => x.client_id === pick).map((x) => (
@@ -273,7 +297,7 @@ export default function ClientPortal() {
                   ))}
                 </section>
               )}
-              {xs.filter((x) => x.client_id === pick).length > 0 && (
+              {!mate && xs.filter((x) => x.client_id === pick).length > 0 && (
                 <section className="rv-card" aria-labelledby="cp-x"><h2 id="cp-x">Extra work</h2>
                   <p>Anything outside the agreed scope is quoted here first. Work only starts after you approve.</p>
                   {xs.filter((x) => x.client_id === pick).map((x) => (
@@ -291,6 +315,7 @@ export default function ClientPortal() {
                   ))}
                 </section>
               )}
+              {!mate && <>
               <section className="rv-card" aria-labelledby="cp-c"><h2 id="cp-c">Campaigns</h2>
                 {campaigns.map((x) => (
                   <div key={x.id} className="po-row">
@@ -302,25 +327,6 @@ export default function ClientPortal() {
                   </div>
                 ))}
                 {!campaigns.length && <p>No campaigns yet.</p>}
-              </section>
-              <section className="rv-card" aria-labelledby="cp-a"><h2 id="cp-a">Approvals</h2>
-                {isTeam && <NewReview clientId={pick} onDone={load} />}
-                {approvals.map((x) => {
-                  const openMust = pinRows.filter((p) => p.approval_id === x.id && p.kind === 'must' && p.status === 'Open').length
-                  const mine = !isTeam && !x.decision && x.stage === 'Client review'
-                  return (
-                    <div key={x.id} className="po-row ad-row">
-                      <span className="po-main"><b>{x.title}</b><small>{[x.kind, x.version, `requested ${dm(x.requested_on)}`].filter(Boolean).join(' · ')}</small>{x.note && <span className="ad-note">{x.note}</span>}</span>
-                      <Badge>{x.decision || (mine ? 'Waiting for you' : isTeam && x.stage === 'Client review' ? 'Waiting on client' : x.stage)}</Badge>
-                      <RealProof approval={x} pins={pinRows} role={isTeam ? 'Team' : 'Client'} onChanged={loadPins} files={files} onFiles={isTeam ? loadFiles : undefined} />
-                      {mine && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
-                      <DecisionLine approval={x} />
-                      {isTeam && x.decision && <div className="dp-actions"><ReopenBox approval={x} onDone={async () => { await Promise.all([load(), loadEvs(), loadFiles()]) }} /></div>}
-                      <DecisionTrail events={evs.filter((e) => e.approval_id === x.id)} />
-                    </div>
-                  )
-                })}
-                {!approvals.length && <p>Nothing is waiting for you.</p>}
               </section>
               <section className="rv-card" aria-labelledby="cp-i"><h2 id="cp-i">Invoices</h2>
                 {invoices.map((x) => (
@@ -338,6 +344,7 @@ export default function ClientPortal() {
                 <MeetingList items={mts.filter((m) => m.client_id === pick).map((m) => ({ id: m.id, client: m.client_id, title: m.title, kind: m.kind, date: m.meet_on, time: m.meet_at, note: m.note, status: m.status, by: m.requested_by }))} empty="No meetings yet." names={{ [pick]: c?.name }}
                   onDecide={c?.owner_id === data.userId ? async (m, status) => { try { await portal.change('portal_meetings', m.id, { status }); await loadMts() } catch (e) { setErr(friendly(e).text) } } : undefined} />
               </section>
+              </>}
             </>
           )}
           {data?.isAgency && <AgencyTools clientId={pick} clients={data.clients.filter((x) => x.owner_id === data.userId)} reload={load} onPick={setPick} workspaceId={data.workspaceId} />}

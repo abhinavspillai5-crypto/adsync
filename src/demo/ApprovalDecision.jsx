@@ -54,7 +54,7 @@ export function DecideBox({ approval: a, openMust, onDone }) {
       <p className="ad-ask">Your decision on <b>{a.version}</b></p>
       {openMust > 0 && <p className="pr-warn" role="note">{openMust} must-change {openMust === 1 ? 'note is' : 'notes are'} still open. You can approve once your agency has fixed {openMust === 1 ? 'it' : 'them'}.</p>}
       <label htmlFor={id} className="sr-only">Note for your agency</label>
-      <textarea id={id} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={openMust ? 'Anything to add (optional)' : 'What should change? (needed if you request changes)'} />
+      <textarea id={id} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={openMust ? 'Overall note for your agency (optional)' : 'Overall note for your agency (needed if you request changes)'} />
       <div className="ad-acts">
         <button type="button" className="dp-pill" disabled={Boolean(busy) || openMust > 0} onClick={() => go('Approved')}>{busy === 'Approved' ? 'Saving…' : `Approve ${a.version}`}</button>
         <button type="button" className="dp-pill dp-pill--light" disabled={Boolean(busy)} onClick={() => go('Changes requested')}>{busy === 'Changes requested' ? 'Saving…' : 'Request changes'}</button>
