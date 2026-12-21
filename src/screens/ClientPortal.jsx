@@ -281,7 +281,7 @@ export default function ClientPortal() {
                     </div>
                   )
                 })}
-                {!approvals.length && <p>Nothing is waiting for you.</p>}
+                {!approvals.length && <p>{isTeam ? 'No items yet. Press “New item for review +” to send this client your first design.' : 'Nothing is waiting for you.'}</p>}
               </section>
               {!mate && steps.filter((x) => x.client_id === pick).length > 0 && (
                 <section className="rv-card cp-wait" aria-labelledby="cp-w"><h2 id="cp-w">Waiting on you</h2>
