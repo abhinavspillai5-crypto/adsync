@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import BrandArt, { lookOf } from '../components/BrandArt.jsx'
 import { Badge } from '../demo/Pages.jsx'
 import RealProof from '../demo/RealProof.jsx'
+import { DecideBox, DecisionLine, DecisionTrail } from '../demo/ApprovalDecision.jsx'
 import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
 import { inr, num } from '../demo/data.js'
 import { friendly, getSession, isSupabaseConfigured, onAuthChange, portal, signIn, signOut } from '../lib/supabase.js'
 
 // The real client portal: #client-portal. Sign in with Supabase; each client sees only the rows that
-// row-level security allows (supabase/portal.sql). Read-only for clients. An agency (a user who has
+// row-level security allows (supabase/portal.sql). Clients can approve or request changes (supabase/approvals.sql),
+// reply to steps and decide on extra-work quotes, each through one checked database function. An agency (a user who has
 // finished onboarding) also gets a small tool to add a sample client and invite an email.
 const dm = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—')
 const dmy = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
@@ -97,6 +99,7 @@ export default function ClientPortal() {
   const [steps, setSteps] = useState([])
   const [xs, setXs] = useState([])
   const [pinRows, setPinRows] = useState([])
+  const [evs, setEvs] = useState([])
   const [pnames, setPnames] = useState({})
   const [deciding, setDeciding] = useState('')
   const [reply, setReply] = useState({})
@@ -112,8 +115,9 @@ export default function ClientPortal() {
   const loadMts = useCallback(() => portal.loadMeetings().then(setMts).catch(() => setMts([])), [])
   const loadSteps = useCallback(() => portal.clientSteps().then(setSteps).catch(() => setSteps([])), [])
   const loadPins = useCallback(() => portal.loadPins().then(setPinRows).catch(() => setPinRows([])), [])
+  const loadEvs = useCallback(() => portal.loadApprovalEvents().then(setEvs).catch(() => setEvs([])), [])
   const loadXs = useCallback(() => portal.loadExtras().then(setXs).catch(() => setXs([])), [])
-  useEffect(() => { if (session) { load(); loadMts(); loadSteps(); loadXs(); loadPins() } }, [session, load, loadMts, loadSteps, loadXs, loadPins])
+  useEffect(() => { if (session) { load(); loadMts(); loadSteps(); loadXs(); loadPins(); loadEvs() } }, [session, load, loadMts, loadSteps, loadXs, loadPins, loadEvs])
   const decide = async (id, d) => { setDeciding(id); try { await portal.decideExtra(id, d); await loadXs() } catch (e) { setErr(friendly(e).text) } finally { setDeciding('') } }
   useEffect(() => { if (session) portal.loadProjects().then((r) => setPnames(Object.fromEntries(r.projects.map((p) => [p.id, p.name])))).catch(() => {}) }, [session])
   const send = async (id) => { setSending(id); try { await portal.clientReply(id, reply[id] || ''); setReply((r) => ({ ...r, [id]: '' })); await loadSteps() } catch (e) { setErr(friendly(e).text) } finally { setSending('') } }
@@ -121,7 +125,9 @@ export default function ClientPortal() {
   const out = async () => { await signOut(); setSession(null); setData(null) }
   const c = data?.clients.find((x) => x.id === pick)
   const campaigns = data?.campaigns.filter((x) => x.client_id === pick) || []
-  const approvals = data?.approvals.filter((x) => x.client_id === pick) || []
+  // Undecided items first, so the ones that need the client are at the top.
+  const approvals = (data?.approvals.filter((x) => x.client_id === pick) || []).sort((a, b) => Number(Boolean(a.decision)) - Number(Boolean(b.decision)))
+  const isTeam = c?.owner_id === data?.userId
   const invoices = data?.invoices.filter((x) => x.client_id === pick) || []
   const spend = campaigns.reduce((s, x) => s + Number(x.spend), 0)
   const owed = invoices.filter((x) => x.status !== 'Paid').reduce((s, x) => s + Number(x.amount_inr), 0)
@@ -156,7 +162,7 @@ export default function ClientPortal() {
               <section className="po-stats" aria-label="Summary">
                 <div><small>Campaigns</small><b>{campaigns.length}</b></div>
                 <div><small>Spend to date</small><b>{inr(spend)}</b></div>
-                <div><small>Waiting on you</small><b>{approvals.filter((a) => !a.decision).length}</b></div>
+                <div><small>Waiting on you</small><b>{approvals.filter((a) => !a.decision && a.stage === 'Client review').length}</b></div>
                 <div><small>Outstanding</small><b>{inr(owed)}</b></div>
               </section>
               {steps.filter((x) => x.client_id === pick).length > 0 && (
@@ -204,13 +210,20 @@ export default function ClientPortal() {
                 {!campaigns.length && <p>No campaigns yet.</p>}
               </section>
               <section className="rv-card" aria-labelledby="cp-a"><h2 id="cp-a">Approvals</h2>
-                {approvals.map((x) => (
-                  <div key={x.id} className="po-row">
-                    <span className="po-main"><b>{x.title}</b><small>{x.kind} · {x.version} · requested {dm(x.requested_on)}{x.note ? ` · ${x.note}` : ''}</small></span>
-                    <Badge>{x.decision || x.stage}</Badge>
-                    <RealProof approval={x} pins={pinRows} role={c?.owner_id === data.userId ? 'Team' : 'Client'} onChanged={loadPins} />
-                  </div>
-                ))}
+                {approvals.map((x) => {
+                  const openMust = pinRows.filter((p) => p.approval_id === x.id && p.kind === 'must' && p.status === 'Open').length
+                  const mine = !isTeam && !x.decision && x.stage === 'Client review'
+                  return (
+                    <div key={x.id} className="po-row ad-row">
+                      <span className="po-main"><b>{x.title}</b><small>{[x.kind, x.version, `requested ${dm(x.requested_on)}`].filter(Boolean).join(' · ')}</small>{x.note && <span className="ad-note">{x.note}</span>}</span>
+                      <Badge>{x.decision || (mine ? 'Waiting for you' : isTeam && x.stage === 'Client review' ? 'Waiting on client' : x.stage)}</Badge>
+                      {mine && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
+                      <DecisionLine approval={x} />
+                      <RealProof approval={x} pins={pinRows} role={isTeam ? 'Team' : 'Client'} onChanged={loadPins} />
+                      <DecisionTrail events={evs.filter((e) => e.approval_id === x.id)} />
+                    </div>
+                  )
+                })}
                 {!approvals.length && <p>Nothing is waiting for you.</p>}
               </section>
               <section className="rv-card" aria-labelledby="cp-i"><h2 id="cp-i">Invoices</h2>
@@ -234,7 +247,7 @@ export default function ClientPortal() {
           {data?.isAgency && <AgencyTools clientId={pick} clients={data.clients.filter((x) => x.owner_id === data.userId)} reload={load} />}
         </>
       )}
-      <p className="rv-foot">Read-only · you only see what your agency has shared with you</p>
+      <p className="rv-foot">You only see what your agency has shared with you. Your decisions are saved with your name and the time.</p>
     </main>
   )
 }

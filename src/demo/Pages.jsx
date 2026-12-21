@@ -30,6 +30,7 @@ import { HealthCard, HealthDial } from './HealthParts.jsx'
 import { Thread, Timeline } from './ApprovalParts.jsx'
 import ProofRoom from './ProofRoom.jsx'
 import RealProof from './RealProof.jsx'
+import { DecisionLine, DecisionTrail, ReopenBox } from './ApprovalDecision.jsx'
 import { tally, usePins } from './pins.js'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -78,7 +79,7 @@ export const Card = ({ title, link, children, className = '' }) => (
 const TONE = {
   Live: 'green', Approved: 'green', Paid: 'green', Done: 'green', Sent: 'green', 'On track': 'green', Completed: 'green', Scheduled: 'blue',
   'In review': 'orange', 'Client review': 'orange', 'Internal review': 'violet', 'In progress': 'blue', Planning: 'violet', Draft: 'grey',
-  'To do': 'grey', Due: 'blue', 'Waiting approval': 'orange', 'Needs attention': 'orange', 'At risk': 'red', Overdue: 'red',
+  'To do': 'grey', Due: 'blue', 'Waiting approval': 'orange', 'Waiting for you': 'orange', 'Waiting on client': 'orange', 'Needs attention': 'orange', 'At risk': 'red', Overdue: 'red',
   'Changes requested': 'red', Requested: 'orange', Confirmed: 'green', Declined: 'red', High: 'red', Medium: 'orange', Low: 'grey',
 }
 export const Badge = ({ children }) => <span className={`dp-badge dp-badge--${TONE[children] || 'grey'}`}>{children}</span>
@@ -1071,19 +1072,19 @@ function RealApprovals({ real, go }) {
   const add = useAdd('Approvals', real, 'New approval +')
   const [tab, setTab] = useState('Waiting')
   const [msg, setMsg] = useState('')
-  const [busy, setBusy] = useState('')
   const [pinRows, setPinRows] = useState([])
   const loadPins = () => portal.loadPins().then(setPinRows)
   useEffect(() => { loadPins() }, [])
   const name = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
   const list = rows.approvals.filter((a) => (tab === 'Waiting' ? !a.decision : !!a.decision))
-  const decide = async (a, decision) => {
-    setBusy(a.id); setMsg('')
-    try {
-      replace('approvals', await portal.change('portal_approvals', a.id, { decision }))
-      // A project's final sign-off also moves the project: approved -> Completed, changes requested -> back to Active.
-      if (a.project_id) replace('projects', await portal.change('portal_projects', a.project_id, { status: decision === 'Approved' ? 'Completed' : decision ? 'Active' : 'Ready for sign-off' }))
-    } catch (e) { setMsg(friendly(e).text) } finally { setBusy('') }
+  // The client decides in their portal (supabase/approvals.sql); the agency can only start the next round.
+  const [evs, setEvs] = useState([])
+  const loadEvs = () => portal.loadApprovalEvents().then(setEvs)
+  useEffect(() => { loadEvs() }, [])
+  const reload = async () => {
+    try { const r = await portal.load(); r.approvals.forEach((x) => replace('approvals', x)) } catch (e) { setMsg(friendly(e).text) }
+    try { const p = await portal.loadProjects(); p.projects.forEach((x) => replace('projects', x)) } catch { /* project list refreshes on next visit */ }
+    await loadEvs()
   }
   return (
     <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · your real data`} actions={add.button}>
@@ -1093,18 +1094,17 @@ function RealApprovals({ real, go }) {
       <div className="dp-grid dp-grid--2">
         {list.map((a) => (
           <div key={a.id} className="dp-card">
-            <div className="dp-card__head"><h2>{a.title}</h2><Badge>{a.decision || a.stage}</Badge></div>
+            <div className="dp-card__head"><h2>{a.title}</h2><Badge>{a.decision || (a.stage === 'Client review' ? 'Waiting on client' : a.stage)}</Badge></div>
             <p className="dp-muted">{[a.kind, a.version, name(a.client_id), a.requested_on && `requested ${a.requested_on}`].filter(Boolean).join(' · ')}</p>
             {a.note && <p>{a.note}</p>}
             {!a.decision && pinRows.some((p) => p.approval_id === a.id && p.kind === 'must' && p.status === 'Open') && <p className="pr-warn" role="note"><b>Must-change feedback is still open.</b> Mark each fixed once you have changed it.</p>}
             <RealProof approval={a} pins={pinRows} role="Team" onChanged={loadPins} />
+            <DecisionLine approval={a} />
+            <DecisionTrail events={evs.filter((e) => e.approval_id === a.id)} />
             <div className="dp-actions">
               {a.decision
-                ? <button className="dp-pill dp-pill--light" disabled={busy === a.id} onClick={() => decide(a, null)}>Undo</button>
-                : <>
-                    <button className="dp-pill" disabled={busy === a.id} onClick={() => decide(a, 'Approved')}>Approve</button>
-                    <button className="dp-pill dp-pill--light" disabled={busy === a.id} onClick={() => decide(a, 'Changes requested')}>Request changes</button>
-                  </>}
+                ? <ReopenBox approval={a} onDone={reload} />
+                : <p className="dp-muted ad-wait">{a.stage === 'Client review' ? `Waiting on ${name(a.client_id)} to decide in their portal.` : 'Send this to client review so they can decide.'}</p>}
             </div>
           </div>
         ))}

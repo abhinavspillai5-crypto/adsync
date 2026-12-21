@@ -546,3 +546,29 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .pu-meter { height: 8px; border-radius: 4px; background: #f0f0f8; overflow: hidden } .pu-meter i { display: block; height: 100%; background: #ffb36b }
 .pu-quote { margin: 0 0 10px; font-size: 14px } .pu-quote small { color: #6b6b80 }
 @media (prefers-reduced-motion: reduce) { .pu-col i { transition: none } }
+
+/* Real approvals: client decision box, decided line, history, agency reopen (src/demo/ApprovalDecision.jsx) */
+.ad-row { align-items: flex-start; }
+.ad-row > .ad-box, .ad-row > .ad-done, .ad-row > .ad-trail { flex: 1 1 100%; }
+.ad-note { font: 500 13px/1.45 var(--font); color: #4b4658; margin-top: 4px; }
+.ad-box { display: grid; gap: 8px; padding: 14px; border: 1px solid #e6e1f2; border-radius: 16px; background: #faf9fd; }
+.ad-ask { margin: 0; font: 600 14px var(--font); color: #1d1a26; }
+.ad-box textarea { width: 100%; box-sizing: border-box; border: 1px solid #ddd8ea; border-radius: 12px; padding: 10px 12px; font: inherit; background: #fff; resize: vertical; }
+.ad-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.ad-acts .dp-pill:disabled { opacity: .5; cursor: not-allowed; }
+.ad-fine { font: 500 12px var(--font); color: #6a6a7c; }
+.ad-done { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; border-left: 3px solid #1f9d61; background: #f1faf5; }
+.ad-done--warn { border-left-color: #d9534f; background: #fdf3f2; }
+.ad-done b { font: 600 14px var(--font); color: #1d1a26; }
+.ad-done small { font: 500 12px var(--font); color: #5b5668; }
+.ad-done p { margin: 4px 0 0; font: 500 13px/1.45 var(--font); color: #2d2a38; }
+.ad-trail { font: 500 13px var(--font); color: #2d2a38; }
+.ad-trail summary { cursor: pointer; color: #5b3fd1; font-weight: 600; padding: 4px 0; }
+.ad-trail ol { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+.ad-trail small { display: block; color: #6a6a7c; font-size: 12px; }
+.ad-trail p { margin: 2px 0 0; color: #4b4658; }
+.ad-reopen { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; width: 100%; }
+.ad-reopen .rv-field { flex: 0 1 180px; }
+.ad-reopen .ad-fine, .ad-reopen .md-err { flex: 1 1 100%; }
+.ad-wait { margin: 0; }
+@media (max-width: 640px) { .ad-acts .dp-pill { flex: 1 1 140px; justify-content: center; } }

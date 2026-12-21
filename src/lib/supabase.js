@@ -72,6 +72,7 @@ export function friendly(err) {
   if (code === 'weak_password' || /password should|weak password/i.test(m)) return { kind: 'weak', text: m || 'Choose a stronger password.' }
   if (code === 'over_email_send_rate_limit' || /rate limit/i.test(m)) return { kind: 'rate', text: 'Too many attempts. Wait a minute and try again.' }
   if (/provider is not enabled|unsupported provider/i.test(m)) return { kind: 'provider', text: 'This sign-in option isn’t switched on for ADSYNC yet. Use your email instead.' }
+  if (/could not find the function|schema cache/i.test(m)) return { kind: 'setup', text: 'This needs a database update that hasn’t been run yet. Ask the agency to run supabase/approvals.sql.' }
   if (/failed to fetch|network|load failed/i.test(m)) return { kind: 'network', text: 'Couldn’t reach ADSYNC. Check your connection and try again.' }
   return { kind: 'other', text: m || 'Something went wrong. Try again.' }
 }
@@ -271,6 +272,19 @@ export const portal = {
   async decideExtra(id, decision) {
     const { error } = await (await client()).rpc('portal_client_decide_extra', { p_id: id, p_decision: decision })
     if (error) throw error
+  },
+  // Real approvals (supabase/approvals.sql). Only a client member can decide; the agency can only reopen for a new round.
+  async decideApproval(id, decision, note) {
+    const { error } = await (await client()).rpc('portal_client_decide_approval', { p_id: id, p_decision: decision, p_note: note || '' })
+    if (error) throw error
+  },
+  async reopenApproval(id, version) {
+    const { error } = await (await client()).rpc('portal_agency_reopen_approval', { p_id: id, p_version: version || null })
+    if (error) throw error
+  },
+  async loadApprovalEvents() {
+    const r = await (await client()).from('portal_approval_events').select('*').order('created_at')
+    return !r.error && Array.isArray(r.data) ? r.data : []
   },
   // Client steps (supabase/client_step.sql). A client sees only the steps that are their turn, and replies through one function.
   async clientSteps() {
