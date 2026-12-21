@@ -601,3 +601,4 @@ video.pf-media { background: #000; }
 .ad-next { margin: 0; padding: 8px 12px; border-radius: 12px; background: #f5f4fb; font: 500 13px/1.45 var(--font); color: #3d3950; flex-basis: 100%; }
 /* Pins stay visible on any picture colour: white ring plus a dark outline. */
 .pf-stage .pr-pin { width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(20, 20, 31, .85), 0 4px 12px rgba(0, 0, 0, .35); font-size: 13px; }
+.pf-stage { min-height: 160px; }
