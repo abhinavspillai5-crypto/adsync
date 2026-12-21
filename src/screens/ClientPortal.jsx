@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import BrandArt, { lookOf } from '../components/BrandArt.jsx'
 import { Badge } from '../demo/Pages.jsx'
 import RealProof from '../demo/RealProof.jsx'
-import { DecideBox, DecisionLine, DecisionTrail } from '../demo/ApprovalDecision.jsx'
+import { DecideBox, DecisionLine, DecisionTrail, ReopenBox } from '../demo/ApprovalDecision.jsx'
+import { autoLook } from '../components/BrandArt.jsx'
 import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
 import { inr, num } from '../demo/data.js'
 import { friendly, getSession, isSupabaseConfigured, onAuthChange, portal, signIn, signOut } from '../lib/supabase.js'
@@ -35,7 +36,7 @@ function SignIn({ onDone }) {
   return (
     <section className="rv-card cp-signin" aria-labelledby="cp-t">
       <h1 id="cp-t">{mode === 'signin' ? 'Sign in to your portal' : 'Create your portal account'}</h1>
-      <p>Use the email your agency invited. You’ll only see your own campaigns, approvals and invoices.</p>
+      <p>Use the email you were invited with. Clients see only their own work; agency teammates see the clients they work on.</p>
       <form onSubmit={submit} className="cp-form">
         <label className="rv-field">Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="rv-field">Password<input type="password" required minLength={8} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} value={pw} onChange={(e) => setPw(e.target.value)} /></label>
@@ -49,12 +50,83 @@ function SignIn({ onDone }) {
   )
 }
 
-function AgencyTools({ clientId, clients, reload }) {
+// Agency side (owner or teammate): put a new piece of work up for the client's review. Upload its file right after.
+function NewReview({ clientId, onDone }) {
+  const [open, setOpen] = useState(false)
+  const [f, setF] = useState({ title: '', kind: '', version: 'v1', note: '' })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const set = (k) => (e) => setF((v) => ({ ...v, [k]: e.target.value }))
+  if (!open) return <button type="button" className="dp-pill cp-new" onClick={() => setOpen(true)}>New item for review +</button>
+  const save = async (e) => {
+    e.preventDefault()
+    if (f.title.trim().length < 2) return setErr('Name the piece of work, e.g. Diwali banner.')
+    setBusy(true); setErr('')
+    try {
+      await portal.add('portal_approvals', { client_id: clientId, title: f.title.trim().slice(0, 160), kind: f.kind.trim().slice(0, 60), version: f.version.trim().slice(0, 12) || 'v1', stage: 'Client review', requested_on: new Date().toISOString().slice(0, 10), note: f.note.trim().slice(0, 500) })
+      setF({ title: '', kind: '', version: 'v1', note: '' }); setOpen(false); await onDone()
+    } catch (x) { setErr(friendly(x).text) } finally { setBusy(false) }
+  }
+  return (
+    <form className="cp-row cp-newform" onSubmit={save} noValidate>
+      <label className="rv-field">What is it<input value={f.title} maxLength={160} onChange={set('title')} placeholder="e.g. Diwali banner" /></label>
+      <label className="rv-field">Type <small>(optional)</small><input value={f.kind} maxLength={60} onChange={set('kind')} placeholder="e.g. Instagram post" /></label>
+      <label className="rv-field cp-short">Version<input value={f.version} maxLength={12} onChange={set('version')} /></label>
+      <label className="rv-field">Note for the client <small>(optional)</small><input value={f.note} maxLength={500} onChange={set('note')} placeholder="What should they look at?" /></label>
+      <button className="dp-pill" type="submit" disabled={busy}>{busy ? 'Adding…' : 'Add'}</button>
+      <button className="dp-inline" type="button" onClick={() => setOpen(false)}>Cancel</button>
+      {err && <p className="rv-err" role="alert">{err}</p>}
+      <small className="rv-sub">After adding, press “Upload v1 file” on it. The client sees it straight away.</small>
+    </form>
+  )
+}
+
+// Owner only: invite designers and managers. They sign in on this page with that email and can work on every client.
+function TeamTools({ workspaceId }) {
+  const [list, setList] = useState([])
+  const [email, setEmail] = useState('')
+  const [role, setRole] = useState('Designer')
+  const [msg, setMsg] = useState('')
+  const refresh = useCallback(() => portal.team().then(setList).catch((e) => setMsg(friendly(e).text)), [])
+  useEffect(() => { refresh() }, [refresh])
+  const add = async (e) => {
+    e.preventDefault(); setMsg('')
+    try { await portal.inviteTeammate(workspaceId, email, role); setEmail(''); setMsg('Teammate invited.'); refresh() } catch (x) { setMsg(friendly(x).text) }
+  }
+  const remove = async (m) => {
+    if (!window.confirm(`Remove ${m.email}? They lose access to all your clients.`)) return
+    try { await portal.removeTeammate(m.email); setMsg('Removed.'); refresh() } catch (x) { setMsg(friendly(x).text) }
+  }
+  return (
+    <>
+      <h3 className="cp-h3">Your team</h3>
+      {list.map((m) => (
+        <div key={m.email} className="po-row">
+          <span className="po-main"><b>{m.email}</b><small>{m.role || 'Teammate'} · {m.joined ? 'Signed in' : 'Waiting for them to sign in'}</small></span>
+          <button type="button" className="dp-inline" onClick={() => remove(m)}>Remove</button>
+        </div>
+      ))}
+      {!list.length && <p className="rv-sub">No teammates yet.</p>}
+      <form className="cp-row" onSubmit={add}>
+        <label className="rv-field">Teammate’s email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="designer@youragency.com" /></label>
+        <label className="rv-field cp-short">Role<input value={role} maxLength={60} onChange={(e) => setRole(e.target.value)} /></label>
+        <button className="dp-pill dp-pill--light" type="submit">Invite teammate</button>
+      </form>
+      {msg && <p className="rv-sub" role="status">{msg}</p>}
+      <p className="rv-foot">Teammates can add items for review, upload files, answer pins and send new versions for all your clients. They can’t approve for a client, see invoices, or invite anyone.</p>
+    </>
+  )
+}
+
+function AgencyTools({ clientId, clients, reload, onPick, workspaceId }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [inv, setInv] = useState([])
   const [more, setMore] = useState('')
   const [msg, setMsg] = useState('')
+  const [cname, setCname] = useState('')
+  const [cind, setCind] = useState('')
+  const [cmail, setCmail] = useState('')
   const own = clients.find((c) => c.id === clientId)
   const refresh = useCallback(() => (clientId ? portal.invites(clientId).then(setInv).catch(() => setInv([])) : setInv([])), [clientId])
   useEffect(() => { refresh() }, [refresh])
@@ -63,6 +135,26 @@ function AgencyTools({ clientId, clients, reload }) {
     <section className="rv-card" aria-labelledby="cp-ag">
       <h2 id="cp-ag">Agency tools</h2>
       <p className="rv-sub">Only agencies that finished setup see this. Clients never do.</p>
+      <h3 className="cp-h3">Add a client</h3>
+      <form className="cp-row" onSubmit={(e) => {
+        e.preventDefault()
+        const n = cname.trim()
+        if (n.length < 1) return setMsg('Enter the client’s name.')
+        const l = autoLook(n)
+        run(async () => {
+          const row = await portal.add('portal_clients', { name: n.slice(0, 120), industry: cind.trim().slice(0, 80), brand_a: l.a, brand_b: l.b, brand_pattern: l.pattern, brand_mark: l.mark, brand_label: l.name })
+          if (cmail.trim()) await portal.invite(row.id, cmail)
+          onPick(row.id)
+        }, cmail.trim() ? 'Client added and invited.' : 'Client added.').then(() => { setCname(''); setCind(''); setCmail('') })
+      }}>
+        <label className="rv-field">Client name<input value={cname} maxLength={120} onChange={(e) => setCname(e.target.value)} placeholder="e.g. Kerala Coffee Co." /></label>
+        <label className="rv-field">Industry <small>(optional)</small><input value={cind} maxLength={80} onChange={(e) => setCind(e.target.value)} /></label>
+        <label className="rv-field">Client’s email to invite <small>(optional)</small><input type="email" value={cmail} onChange={(e) => setCmail(e.target.value)} placeholder="client@theirbrand.com" /></label>
+        <button className="dp-pill" type="submit">Add client</button>
+      </form>
+      <p className="rv-sub">The client gets its own colours from its name. Change them on the dashboard’s Clients page (Brand look).</p>
+      <TeamTools workspaceId={workspaceId} />
+      <h3 className="cp-h3">Try it with sample data</h3>
       <form className="cp-row" onSubmit={(e) => { e.preventDefault(); run(() => portal.createSample(name, email), 'Sample client added.').then(() => { setName(''); setEmail('') }) }}>
         <label className="rv-field">Sample client name<input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="e.g. Acme Retail" /></label>
         <label className="rv-field">Invite this email <small>(optional)</small><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="client@example.com" /></label>
@@ -129,7 +221,7 @@ export default function ClientPortal() {
   const campaigns = data?.campaigns.filter((x) => x.client_id === pick) || []
   // Undecided items first, so the ones that need the client are at the top.
   const approvals = (data?.approvals.filter((x) => x.client_id === pick) || []).sort((a, b) => Number(Boolean(a.decision)) - Number(Boolean(b.decision)))
-  const isTeam = c?.owner_id === data?.userId
+  const isTeam = Boolean(c && (c.owner_id === data?.userId || data?.agencyIds?.includes(c.id)))
   const invoices = data?.invoices.filter((x) => x.client_id === pick) || []
   const spend = campaigns.reduce((s, x) => s + Number(x.spend), 0)
   const owed = invoices.filter((x) => x.status !== 'Paid').reduce((s, x) => s + Number(x.amount_inr), 0)
@@ -138,7 +230,7 @@ export default function ClientPortal() {
     <main className="rv">
       <header className="rv-top">
         <span className="rv-brand">ADSYNC</span>
-        <span className="po-who">Client portal</span>
+        <span className="po-who">{data?.agencyIds?.length && !data.clients.some((x) => !data.agencyIds.includes(x.id)) ? 'Agency view' : 'Client portal'}</span>
         {session ? <button type="button" className="dp-pill dp-pill--light" onClick={out}>Sign out</button> : <span />}
       </header>
 
@@ -164,7 +256,7 @@ export default function ClientPortal() {
               <section className="po-stats" aria-label="Summary">
                 <div><small>Campaigns</small><b>{campaigns.length}</b></div>
                 <div><small>Spend to date</small><b>{inr(spend)}</b></div>
-                <div><small>Waiting on you</small><b>{approvals.filter((a) => !a.decision && a.stage === 'Client review').length}</b></div>
+                <div><small>{isTeam ? 'Waiting on client' : 'Waiting on you'}</small><b>{approvals.filter((a) => !a.decision && a.stage === 'Client review').length}</b></div>
                 <div><small>Outstanding</small><b>{inr(owed)}</b></div>
               </section>
               {steps.filter((x) => x.client_id === pick).length > 0 && (
@@ -212,6 +304,7 @@ export default function ClientPortal() {
                 {!campaigns.length && <p>No campaigns yet.</p>}
               </section>
               <section className="rv-card" aria-labelledby="cp-a"><h2 id="cp-a">Approvals</h2>
+                {isTeam && <NewReview clientId={pick} onDone={load} />}
                 {approvals.map((x) => {
                   const openMust = pinRows.filter((p) => p.approval_id === x.id && p.kind === 'must' && p.status === 'Open').length
                   const mine = !isTeam && !x.decision && x.stage === 'Client review'
@@ -222,6 +315,7 @@ export default function ClientPortal() {
                       <RealProof approval={x} pins={pinRows} role={isTeam ? 'Team' : 'Client'} onChanged={loadPins} files={files} onFiles={isTeam ? loadFiles : undefined} />
                       {mine && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
                       <DecisionLine approval={x} />
+                      {isTeam && x.decision && <div className="dp-actions"><ReopenBox approval={x} onDone={async () => { await Promise.all([load(), loadEvs(), loadFiles()]) }} /></div>}
                       <DecisionTrail events={evs.filter((e) => e.approval_id === x.id)} />
                     </div>
                   )
@@ -246,10 +340,10 @@ export default function ClientPortal() {
               </section>
             </>
           )}
-          {data?.isAgency && <AgencyTools clientId={pick} clients={data.clients.filter((x) => x.owner_id === data.userId)} reload={load} />}
+          {data?.isAgency && <AgencyTools clientId={pick} clients={data.clients.filter((x) => x.owner_id === data.userId)} reload={load} onPick={setPick} workspaceId={data.workspaceId} />}
         </>
       )}
-      <p className="rv-foot">You only see what your agency has shared with you. Your decisions are saved with your name and the time.</p>
+      <p className="rv-foot">Everyone sees only what they were invited to. Decisions and uploads are saved with the person’s name and the time.</p>
     </main>
   )
 }

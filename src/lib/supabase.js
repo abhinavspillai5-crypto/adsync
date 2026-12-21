@@ -181,11 +181,31 @@ export const portal = {
       sb.auth.getUser(),
     ])
     for (const r of [clients, campaigns, approvals, invoices, ws]) if (r.error) throw r.error
+    // Clients this user works on for an agency: their own, plus their team's (supabase/team.sql).
+    const team = await sb.rpc('portal_agency_client_ids')
+    const uid = mine.data?.user?.id || null
+    const agencyIds = !team.error && Array.isArray(team.data) ? team.data.map((x) => (typeof x === 'string' ? x : Object.values(x)[0])) : clients.data.filter((c) => c.owner_id === uid).map((c) => c.id)
     return {
-      userId: mine.data?.user?.id || null,
+      userId: uid,
       isAgency: Boolean(ws.data),
+      workspaceId: ws.data?.id || null,
+      agencyIds,
       clients: clients.data, campaigns: campaigns.data, approvals: approvals.data, invoices: invoices.data,
     }
+  },
+  // The agency's own team (supabase/team.sql). Only the workspace owner can invite or remove people.
+  async team() {
+    const { data, error } = await (await client()).rpc('portal_team_list')
+    if (error) throw error
+    return data || []
+  },
+  async inviteTeammate(workspaceId, email, role, access = 'Member') {
+    const { error } = await (await client()).from('workspace_invites').insert({ workspace_id: workspaceId, email: email.trim().toLowerCase(), role: role.trim().slice(0, 60) || 'Designer', access })
+    if (error) throw error
+  },
+  async removeTeammate(email) {
+    const { error } = await (await client()).rpc('portal_team_remove', { p_email: email })
+    if (error) throw error
   },
   async invites(clientId) {
     const { data, error } = await (await client()).from('portal_invites').select('id, email, claimed_at').eq('client_id', clientId).order('created_at')

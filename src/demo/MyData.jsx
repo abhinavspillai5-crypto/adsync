@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Card, Empty, Page, Tabs } from './Pages.jsx'
 import BrandLookEditor from '../components/BrandLookEditor.jsx'
-import { lookOf, presetLook } from '../components/BrandArt.jsx'
+import { autoLook, lookOf, presetLook } from '../components/BrandArt.jsx'
 import { friendly, getSession, isSupabaseConfigured, portal } from '../lib/supabase.js'
 
 // "My data": the one place in the dashboard that saves REAL rows. It is separate from the sample data on every
 // other page. It only works for a signed-in agency (RLS in supabase/portal.sql decides what you can touch), never
 // uses a service key, and when there is no sign-in it shows nothing editable.
 
-const BRANDS = ['monsoon', 'lumen', 'saffron', 'kite', 'northwind', 'brewhaus']
 const CAMPAIGN_STATUS = ['Live', 'In review', 'Scheduled', 'At risk', 'Completed']
 const INVOICE_STATUS = ['Due', 'Overdue', 'Paid']
 const STAGES = ['Client review', 'Internal review']
@@ -20,7 +19,7 @@ const f = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...ext
 export const SECTIONS = {
   Clients: {
     table: 'portal_clients', noun: 'client',
-    fields: [f('name', 'Client name', 'text', { required: true, max: 120 }), f('industry', 'Industry', 'text', { max: 80 }), f('brand', 'Brand look', 'select', { options: BRANDS, init: 'monsoon' })],
+    fields: [f('name', 'Client name', 'text', { required: true, max: 120 }), f('industry', 'Industry', 'text', { max: 80 })],
   },
   Campaigns: {
     table: 'portal_campaigns', noun: 'campaign', needsClient: true,
@@ -112,6 +111,8 @@ export function Form({ sec, clients, parents, onAdd }) {
     const { row, error } = toRow(sec, values, clientId || parents[0]?.id)
     if (error) return setErr(error)
     setBusy(true); setErr('')
+    // A new client gets its own look from its name (never a sample brand); change it later with "Brand look".
+    if (sec.table === 'portal_clients') { const l = autoLook(row.name); Object.assign(row, { brand_a: l.a, brand_b: l.b, brand_pattern: l.pattern, brand_mark: l.mark, brand_label: l.name }) }
     try { await onAdd(row); setValues(initial(sec)) } catch (x) { setErr(friendly(x).text) } finally { setBusy(false) }
   }
   return (

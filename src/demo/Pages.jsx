@@ -3,7 +3,7 @@ import { atRisk, blocker, firstName, fromRow, holdUps, lateDays, shiftDue, slipD
 import TaskDetail from './TaskDetail.jsx'
 import RealTaskDetail from './RealTaskDetail.jsx'
 import BrandLookEditor from '../components/BrandLookEditor.jsx'
-import { presetLook, lookOf } from '../components/BrandArt.jsx'
+import { autoLook, presetLook, lookOf } from '../components/BrandArt.jsx'
 import { ASSET_POSTER, CAMPAIGN_POSTER } from '../components/Poster.jsx'
 import CoverArt, { CoverThumb } from '../components/CoverArt.jsx'
 import AssetPreview from './AssetPreview.jsx'
@@ -198,6 +198,16 @@ function RealClients({ rows, go, real }) {
   const hin = healthInputFromRows(rows, xr)
   const hs = Object.fromEntries(rows.clients.map((c) => [c.id, clientHealth(c.id, hin)]))
   const [open, setOpen] = useState('')
+  const [lookFor, setLookFor] = useState('')
+  const [lookBusy, setLookBusy] = useState(false)
+  const [lookErr, setLookErr] = useState('')
+  const saveLook = async (c, l) => {
+    setLookBusy(true); setLookErr('')
+    try {
+      real.replace('clients', await portal.change('portal_clients', c.id, { brand_a: l.a, brand_b: l.b, brand_pattern: l.pattern, brand_mark: l.mark, brand_label: l.name }))
+      setLookFor('')
+    } catch (e) { setLookErr(friendly(e).text) } finally { setLookBusy(false) }
+  }
   const watch = list.filter((c) => hs[c.id].score < 75).sort((a, b) => hs[a.id].score - hs[b.id].score)
   return (
     <Page title="Clients" sub={`${rows.clients.length} ${rows.clients.length === 1 ? "client" : "clients"} · your real data`}
@@ -216,6 +226,15 @@ function RealClients({ rows, go, real }) {
         </Card>
       )}
       {open && hs[open] && <Card title={`Client health · ${rows.clients.find((c) => c.id === open)?.name || ''}`}><HealthCard h={hs[open]} /></Card>}
+      {lookFor && rows.clients.find((c) => c.id === lookFor) && (() => {
+        const c = rows.clients.find((x) => x.id === lookFor)
+        return (
+          <Card title={`Brand look · ${c.name}`}>
+            {lookErr && <p className="md-err" role="alert">{lookErr}</p>}
+            <BrandLookEditor key={c.id} initial={lookOf(c) || autoLook(c.name)} defaultName={c.name} busy={lookBusy} onSave={(l) => saveLook(c, l)} onClose={() => setLookFor('')} />
+          </Card>
+        )
+      })()}
       <div className="dp-grid dp-grid--3">
         {list.map((c) => (
           <div key={c.id} className="dp-card dp-clientcard">
@@ -227,12 +246,13 @@ function RealClients({ rows, go, real }) {
             <span className="dp-row"><span>Campaigns</span><b>{rows.campaigns.filter((x) => x.client_id === c.id).length}</b></span>
             <span className="dp-row"><span>Awaiting approval</span><b>{rows.approvals.filter((x) => x.client_id === c.id && !x.decision).length}</b></span>
             <span className="dp-row"><span>Unpaid invoices</span><b>{inr(owed(c.id))}</b></span>
+            <button type="button" className="dp-row hl-row" aria-expanded={lookFor === c.id} onClick={() => { setLookFor(lookFor === c.id ? '' : c.id); setLookErr('') }}><span>Brand look</span><span className="dp-link">{lookOf(c) ? 'Edit colours' : 'Set colours'}</span></button>
             <button type="button" className="dp-row hl-row" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}><span>Health</span><span className="hl-mini"><HealthDial score={hs[c.id].score} size={34} /><Badge>{hs[c.id].band.key}</Badge></span></button>
           </div>
         ))}
         {!list.length && <Empty>{rows.clients.length ? `No clients match “${q}”.` : 'No clients yet. Press “New client +” to add your first one.'}</Empty>}
       </div>
-      <p className="dp-note">Brand looks and deleting are in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>. Invite the client, and your designers, from the <a className="dp-inline" href="#client-portal">client portal</a>.</p>
     </Page>
   )
 }
@@ -1134,7 +1154,8 @@ function SampleApprovals({ go }) {
       <Tabs label="Approval state" value={tab} options={['Waiting', 'Decided']} onChange={setTab} />
       <div className="dp-grid dp-grid--2">
         {list.map((a) => (
-          <div key={a.id} className="dp-card dp-appr">
+          // The whole card opens the review; buttons inside it still do their own thing.
+          <div key={a.id} className="dp-card dp-appr dp-appr--open" onClick={(e) => { if (!e.target.closest('button, a, input, select, textarea, label')) go(`approvals/${a.id}`) }}>
             <span className="dp-appr__thumb"><CoverThumb id={APPROVAL_ASSET[a.id]} poster={ASSET_POSTER[APPROVAL_ASSET[a.id]]} label={`${a.title} preview`} /></span>
             <div className="dp-appr__body">
             <div className="dp-card__head"><h2>{a.title}</h2><Badge>{a.decision || a.stage}</Badge></div>

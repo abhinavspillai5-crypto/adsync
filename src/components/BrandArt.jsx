@@ -17,6 +17,19 @@ export const PRESET_KEYS = Object.keys(BRANDS)
 export const presetLook = (key) => { const b = BRANDS[key] || BRANDS.monsoon; return { a: b.a, b: b.b, pattern: b.pattern, mark: b.mark, name: b.name } }
 // The custom look saved on a client row (null when it has none, so the sample brand is used instead).
 export const lookOf = (c) => (c ? cleanLook({ a: c.brand_a, b: c.brand_b, pattern: c.brand_pattern, mark: c.brand_mark, name: c.brand_label || c.name }) : null)
+// A starting look made from the client's name, so a new client never borrows a sample brand. Edit it any time.
+export function autoLook(name) {
+  const n = String(name || '').trim()
+  let h = 0
+  for (const ch of n) h = (h * 31 + ch.codePointAt(0)) >>> 0
+  const hex = (hue, sat, light) => {
+    const a = (sat / 100) * Math.min(light / 100, 1 - light / 100)
+    const f = (k) => { const t = (k + hue / 30) % 12; const c = light / 100 - a * Math.max(-1, Math.min(t - 3, 9 - t, 1)); return Math.round(c * 255).toString(16).padStart(2, '0') }
+    return `#${f(0)}${f(8)}${f(4)}`
+  }
+  const hue = h % 360
+  return { a: hex(hue, 78, 72), b: hex((hue + 40) % 360, 70, 62), pattern: PATTERNS[h % PATTERNS.length], mark: MARKS[(h >>> 4) % MARKS.length], name: n.slice(0, 24) }
+}
 export const isHex = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)
 // A look is valid only if every part is on the allowed lists; anything else is ignored (never rendered).
 export const cleanLook = (l) => (l && isHex(l.a) && isHex(l.b) && PATTERNS.includes(l.pattern) && MARKS.includes(l.mark)
