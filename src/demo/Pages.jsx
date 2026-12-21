@@ -1080,11 +1080,13 @@ function RealApprovals({ real, go }) {
   // The client decides in their portal (supabase/approvals.sql); the agency can only start the next round.
   const [evs, setEvs] = useState([])
   const loadEvs = () => portal.loadApprovalEvents().then(setEvs)
-  useEffect(() => { loadEvs() }, [])
+  const [files, setFiles] = useState([])
+  const loadFiles = () => portal.loadFiles().then(setFiles)
+  useEffect(() => { loadEvs(); loadFiles() }, [])
   const reload = async () => {
     try { const r = await portal.load(); r.approvals.forEach((x) => replace('approvals', x)) } catch (e) { setMsg(friendly(e).text) }
     try { const p = await portal.loadProjects(); p.projects.forEach((x) => replace('projects', x)) } catch { /* project list refreshes on next visit */ }
-    await loadEvs()
+    await Promise.all([loadEvs(), loadFiles()])
   }
   return (
     <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · your real data`} actions={add.button}>
@@ -1098,7 +1100,7 @@ function RealApprovals({ real, go }) {
             <p className="dp-muted">{[a.kind, a.version, name(a.client_id), a.requested_on && `requested ${a.requested_on}`].filter(Boolean).join(' · ')}</p>
             {a.note && <p>{a.note}</p>}
             {!a.decision && pinRows.some((p) => p.approval_id === a.id && p.kind === 'must' && p.status === 'Open') && <p className="pr-warn" role="note"><b>Must-change feedback is still open.</b> Mark each fixed once you have changed it.</p>}
-            <RealProof approval={a} pins={pinRows} role="Team" onChanged={loadPins} />
+            <RealProof approval={a} pins={pinRows} role="Team" onChanged={loadPins} files={files} onFiles={loadFiles} />
             <DecisionLine approval={a} />
             <DecisionTrail events={evs.filter((e) => e.approval_id === a.id)} />
             <div className="dp-actions">

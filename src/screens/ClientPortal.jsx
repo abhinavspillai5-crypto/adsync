@@ -100,6 +100,7 @@ export default function ClientPortal() {
   const [xs, setXs] = useState([])
   const [pinRows, setPinRows] = useState([])
   const [evs, setEvs] = useState([])
+  const [files, setFiles] = useState([])
   const [pnames, setPnames] = useState({})
   const [deciding, setDeciding] = useState('')
   const [reply, setReply] = useState({})
@@ -115,9 +116,10 @@ export default function ClientPortal() {
   const loadMts = useCallback(() => portal.loadMeetings().then(setMts).catch(() => setMts([])), [])
   const loadSteps = useCallback(() => portal.clientSteps().then(setSteps).catch(() => setSteps([])), [])
   const loadPins = useCallback(() => portal.loadPins().then(setPinRows).catch(() => setPinRows([])), [])
+  const loadFiles = useCallback(() => portal.loadFiles().then(setFiles).catch(() => setFiles([])), [])
   const loadEvs = useCallback(() => portal.loadApprovalEvents().then(setEvs).catch(() => setEvs([])), [])
   const loadXs = useCallback(() => portal.loadExtras().then(setXs).catch(() => setXs([])), [])
-  useEffect(() => { if (session) { load(); loadMts(); loadSteps(); loadXs(); loadPins(); loadEvs() } }, [session, load, loadMts, loadSteps, loadXs, loadPins, loadEvs])
+  useEffect(() => { if (session) { load(); loadMts(); loadSteps(); loadXs(); loadPins(); loadEvs(); loadFiles() } }, [session, load, loadMts, loadSteps, loadXs, loadPins, loadEvs, loadFiles])
   const decide = async (id, d) => { setDeciding(id); try { await portal.decideExtra(id, d); await loadXs() } catch (e) { setErr(friendly(e).text) } finally { setDeciding('') } }
   useEffect(() => { if (session) portal.loadProjects().then((r) => setPnames(Object.fromEntries(r.projects.map((p) => [p.id, p.name])))).catch(() => {}) }, [session])
   const send = async (id) => { setSending(id); try { await portal.clientReply(id, reply[id] || ''); setReply((r) => ({ ...r, [id]: '' })); await loadSteps() } catch (e) { setErr(friendly(e).text) } finally { setSending('') } }
@@ -217,9 +219,9 @@ export default function ClientPortal() {
                     <div key={x.id} className="po-row ad-row">
                       <span className="po-main"><b>{x.title}</b><small>{[x.kind, x.version, `requested ${dm(x.requested_on)}`].filter(Boolean).join(' · ')}</small>{x.note && <span className="ad-note">{x.note}</span>}</span>
                       <Badge>{x.decision || (mine ? 'Waiting for you' : isTeam && x.stage === 'Client review' ? 'Waiting on client' : x.stage)}</Badge>
+                      <RealProof approval={x} pins={pinRows} role={isTeam ? 'Team' : 'Client'} onChanged={loadPins} files={files} onFiles={isTeam ? loadFiles : undefined} />
                       {mine && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
                       <DecisionLine approval={x} />
-                      <RealProof approval={x} pins={pinRows} role={isTeam ? 'Team' : 'Client'} onChanged={loadPins} />
                       <DecisionTrail events={evs.filter((e) => e.approval_id === x.id)} />
                     </div>
                   )

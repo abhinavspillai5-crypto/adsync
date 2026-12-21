@@ -73,6 +73,9 @@ export function friendly(err) {
   if (code === 'over_email_send_rate_limit' || /rate limit/i.test(m)) return { kind: 'rate', text: 'Too many attempts. Wait a minute and try again.' }
   if (/provider is not enabled|unsupported provider/i.test(m)) return { kind: 'provider', text: 'This sign-in option isn’t switched on for ADSYNC yet. Use your email instead.' }
   if (/could not find the function|schema cache/i.test(m)) return { kind: 'setup', text: 'This needs a database update that hasn’t been run yet. Ask the agency to run supabase/approvals.sql.' }
+  if (/mime type|invalid_mime/i.test(m)) return { kind: 'file', text: 'That file type isn’t allowed. Use PNG, JPG, WebP, GIF, PDF, MP4, WebM or MOV.' }
+  if (/exceeded the maximum allowed size|payload too large|entity too large/i.test(m)) return { kind: 'file', text: 'That file is too big. The limit is 25 MB.' }
+  if (/bucket not found/i.test(m)) return { kind: 'setup', text: 'File storage isn’t set up yet. Run supabase/approval_files.sql.' }
   if (/failed to fetch|network|load failed/i.test(m)) return { kind: 'network', text: 'Couldn’t reach ADSYNC. Check your connection and try again.' }
   return { kind: 'other', text: m || 'Something went wrong. Try again.' }
 }
@@ -247,8 +250,9 @@ export const portal = {
     const r = await (await client()).from('portal_pins').select('*').order('created_at')
     return !r.error && Array.isArray(r.data) ? r.data : []
   },
-  async addPin(approvalId, kind, body) {
-    const { error } = await (await client()).from('portal_pins').insert({ approval_id: approvalId, kind, body })
+  async addPin(approvalId, kind, body, spot) {
+    const row = { approval_id: approvalId, kind, body, ...(spot ? { file_id: spot.fileId, x: spot.x, y: spot.y } : {}) }
+    const { error } = await (await client()).from('portal_pins').insert(row)
     if (error) throw error
   },
   async setPinStatus(id, status) {
@@ -285,6 +289,32 @@ export const portal = {
   async loadApprovalEvents() {
     const r = await (await client()).from('portal_approval_events').select('*').order('created_at')
     return !r.error && Array.isArray(r.data) ? r.data : []
+  },
+  // Files on approvals (supabase/approval_files.sql): a private bucket; links are signed and expire after an hour.
+  async loadFiles() {
+    const r = await (await client()).from('portal_approval_files').select('*').order('created_at')
+    return !r.error && Array.isArray(r.data) ? r.data : []
+  },
+  async uploadFile(approval, file) {
+    const sb = await client()
+    const safe = file.name.normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/-+/g, '-').slice(-80) || 'file'
+    const path = `${approval.client_id}/${approval.id}/${crypto.randomUUID().slice(0, 8)}-${safe}`
+    const up = await sb.storage.from('approval-files').upload(path, file, { contentType: file.type, upsert: false })
+    if (up.error) throw up.error
+    const { error } = await sb.from('portal_approval_files').insert({ approval_id: approval.id, path, name: file.name.slice(0, 200), mime: file.type, size_bytes: file.size })
+    if (error) { await sb.storage.from('approval-files').remove([path]); throw error }
+  },
+  async removeFile(row) {
+    const sb = await client()
+    const { data, error } = await sb.from('portal_approval_files').delete().eq('id', row.id).select('id')
+    if (error) throw error
+    if (!data?.length) throw new Error('This file belongs to a decided version, so it stays in the record.')
+    await sb.storage.from('approval-files').remove([row.path])
+  },
+  async fileUrl(path) {
+    const { data, error } = await (await client()).storage.from('approval-files').createSignedUrl(path, 3600)
+    if (error) throw error
+    return data.signedUrl
   },
   // Client steps (supabase/client_step.sql). A client sees only the steps that are their turn, and replies through one function.
   async clientSteps() {

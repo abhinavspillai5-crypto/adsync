@@ -572,3 +572,22 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .ad-reopen .ad-fine, .ad-reopen .md-err { flex: 1 1 100%; }
 .ad-wait { margin: 0; }
 @media (max-width: 640px) { .ad-acts .dp-pill { flex: 1 1 140px; justify-content: center; } }
+
+/* Files on approvals (src/demo/RealProof.jsx) */
+.pf { display: grid; gap: 6px; margin-bottom: 10px; }
+.pf-stage { overflow: hidden; background: #f3f1f9; line-height: 0; user-select: none; }
+.pf-media { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 18px; background: #f3f1f9; }
+video.pf-media { background: #000; }
+.pf-wait { display: grid; place-items: center; min-height: 160px; border-radius: 18px; background: #f3f1f9; color: #6a6a7c; font: 500 13px var(--font); }
+.pf-meta { font: 500 12px/1.4 var(--font); color: #6a6a7c; margin: 0; }
+.pf-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.pf-tabs [aria-selected=true] { background: #14141f; color: #fff; }
+.pf-up { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.pf-up .pf-meta { flex-basis: 100%; }
+.pf-file { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 12px; background: #f5f4fb; font: 500 13px var(--font); }
+.pf-file small { color: #6a6a7c; }
+.pf-pick { cursor: pointer; position: relative; }
+.pf-pick:focus-within { outline: 2px solid #6c55e0; outline-offset: 2px; }
+.pf-pick.is-busy { opacity: .6; cursor: progress; }
+.pf-open { justify-self: start; }
+.pr--real .dp-link { background: none; border: 0; padding: 0; font: inherit; color: #5b3fd1; font-weight: 600; cursor: pointer; }
