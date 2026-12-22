@@ -236,7 +236,8 @@ export const portal = {
   // Meetings live in supabase/meetings.sql; if that hasn't been run yet this just returns an empty list.
   async loadMeetings() {
     const r = await (await client()).from('portal_meetings').select('*').order('meet_on').order('meet_at')
-    return !r.error && Array.isArray(r.data) ? r.data : []
+    if (r.error) throw r.error
+    return r.data || []
   },
   async requestMeeting(clientId, f) {
     const { error } = await (await client()).from('portal_meetings').insert({ client_id: clientId, title: f.title.trim(), kind: f.kind, meet_on: f.date, meet_at: f.time, note: (f.note || '').trim() })

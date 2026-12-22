@@ -375,7 +375,46 @@ function ClientDetail({ id, go, notify }) {
 
 // ---------- Meetings ----------
 // Agency: every client's requests and meetings. Client (demo role): their own brand, with a form to ask for one.
-function MeetingsPage({ notify }) {
+// Real client requests (supabase/meetings.sql). The database lets only the owner confirm or decline.
+const isoToday = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD on the viewer's own calendar
+function RealMeetings({ rows, notify }) {
+  const [list, setList] = useState(null)
+  const [msg, setMsg] = useState('')
+  const load = useCallback(() => portal.loadMeetings().then((r) => { setList(r); setMsg('') }).catch((e) => setMsg(friendly(e).text)), [])
+  useEffect(() => { load() }, [load])
+  const names = Object.fromEntries(rows.clients.map((c) => [c.id, c.name]))
+  const all = (list || []).filter((m) => names[m.client_id]).map((m) => ({ id: m.id, client: m.client_id, title: m.title, kind: m.kind, date: m.meet_on, time: m.meet_at, note: m.note, status: m.status, by: m.requested_by }))
+  const today = isoToday()
+  const waiting = all.filter((m) => m.status === 'Requested' && m.date >= today)
+  const next = all.filter((m) => m.status === 'Confirmed' && m.date >= today)
+  const past = all.filter((m) => !waiting.includes(m) && !next.includes(m)).reverse()
+  const decide = async (m, status) => {
+    setMsg('')
+    try { await portal.change('portal_meetings', m.id, { status }); await load(); notify?.(`${status}. Tell ${names[m.client]}: ADSYNC doesn’t email them.`) } catch (e) { setMsg(friendly(e).text) }
+  }
+  return (
+    <Page title="Meetings" sub={list ? `${waiting.length} waiting for you · ${next.length} coming up · your real data` : 'Your real data'}>
+      {msg && <p className="md-err" role="alert">{msg}</p>}
+      {!list && !msg && <Card><p className="dp-muted">Loading meetings…</p></Card>}
+      {list && (
+        <>
+          <Card title="Waiting for you"><MeetingList items={waiting} showClient names={names} onDecide={decide} empty="No requests waiting. Clients ask under “Meet with us” in their portal." /></Card>
+          <Card title="Coming up"><MeetingList items={next} showClient names={names} empty="No confirmed meetings yet." /></Card>
+          {past.length > 0 && <Card title="Past and declined"><MeetingList items={past} showClient names={names} /></Card>}
+        </>
+      )}
+      <p className="dp-note">Clients see your answer in their portal. ADSYNC doesn’t email them or make call links yet.</p>
+    </Page>
+  )
+}
+function MeetingsPage(props) {
+  const real = useRealData()
+  const { role } = useDemo()
+  if (real.loading) return <PendingPage title="Meetings" />
+  if (real.rows && role !== 'client') return <RealMeetings rows={real.rows} notify={props.notify} />
+  return <SampleMeetings {...props} />
+}
+function SampleMeetings({ notify }) {
   const { role, can, saveEvent } = useDemo()
   const mine = useMeetings(role === 'client' ? CLIENT_ROLE_CLIENT : undefined)
   const brand = client(CLIENT_ROLE_CLIENT)

@@ -34,7 +34,7 @@ export function MeetingForm({ clientId, mode, onDone, notify, onSubmit }) {
     <form className="mt-form" onSubmit={submit}>
       <label className="dp-field"><span>What is it about?</span><input value={f.title} maxLength={80} onChange={set('title')} placeholder="e.g. Review Diwali creatives" required /></label>
       <div className="mt-row">
-        <label className="dp-field"><span>Date</span><input type="date" min={TODAY_ISO} value={f.date} onChange={set('date')} required /></label>
+        <label className="dp-field"><span>Date</span><input type="date" min={onSubmit ? new Date().toLocaleDateString('en-CA') : TODAY_ISO} value={f.date} onChange={set('date')} required /></label>
         <label className="dp-field"><span>Time</span><select value={f.time} onChange={set('time')}>{SLOTS.map((s) => <option key={s} value={s}>{s}</option>)}</select></label>
         <label className="dp-field"><span>How</span><select value={f.kind} onChange={set('kind')}>{KINDS.map((k) => <option key={k}>{k}</option>)}</select></label>
       </div>
