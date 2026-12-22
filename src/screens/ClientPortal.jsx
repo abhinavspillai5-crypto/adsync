@@ -120,6 +120,40 @@ function TeamTools({ workspaceId }) {
   )
 }
 
+// Agency side (owner or teammate): my own email alerts when a client approves or requests changes.
+const LAST = { sending: 'is on its way', sent: 'was accepted for delivery', failed: 'failed', 'not set up': 'wasn’t sent, because email sending wasn’t switched on', 'daily limit': 'wasn’t sent: you reached 20 emails in a day' }
+function EmailAlerts() {
+  const [st, setSt] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const refresh = useCallback(() => portal.emailStatus().then(setSt).catch((e) => setMsg(friendly(e).text)), [])
+  useEffect(() => { refresh() }, [refresh])
+  // The mail service answers a few seconds after sending, so look again until it has (up to about 20 seconds).
+  const [tries, setTries] = useState(0)
+  const pending = st?.last?.status === 'sending'
+  useEffect(() => {
+    if (!pending || tries >= 7) return undefined
+    const t = setTimeout(() => { setTries((n) => n + 1); refresh() }, 3000)
+    return () => clearTimeout(t)
+  }, [pending, tries, refresh])
+  const run = async (fn) => { setBusy(true); setMsg(''); try { await fn(); setTries(0); await refresh() } catch (e) { setMsg(friendly(e).text) } finally { setBusy(false) } }
+  return (
+    <section className="rv-card" aria-labelledby="cp-em">
+      <h2 id="cp-em">Email alerts</h2>
+      {st && (
+        <>
+          <label className="pu-share"><input type="checkbox" checked={st.on} disabled={busy} onChange={(e) => { const on = e.target.checked; run(() => portal.setDecisionEmails(on)) }} /> Email me when a client approves or requests changes</label>
+          {st.ready ? <p className="rv-sub">Alerts go to <b>{st.email}</b>. Your teammates choose for themselves.</p>
+            : <p className="pr-warn" role="note">Email sending isn’t switched on for ADSYNC yet, so no alerts go out. Decisions still show up here.</p>}
+          {st.last && <p className="rv-sub" role="status">Your last {st.last.test ? 'test email' : 'alert'} ({new Date(st.last.at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit' })}) {LAST[st.last.status]}.{st.last.detail ? ` ${st.last.detail}` : ''}</p>}
+          {st.ready && <div className="dp-actions"><button type="button" className="dp-pill dp-pill--light" disabled={busy || (pending && tries < 7)} onClick={() => run(portal.sendTestEmail)}>Send me a test email</button></div>}
+        </>
+      )}
+      {msg && <p className="rv-err" role="alert">{msg}</p>}
+    </section>
+  )
+}
+
 function AgencyTools({ clientId, clients, reload, onPick, workspaceId }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -348,6 +382,7 @@ export default function ClientPortal() {
               </>}
             </>
           )}
+          {data?.agencyIds?.length > 0 && <EmailAlerts />}
           {data?.isAgency && <AgencyTools clientId={pick} clients={data.clients.filter((x) => x.owner_id === data.userId)} reload={load} onPick={setPick} workspaceId={data.workspaceId} />}
         </>
       )}

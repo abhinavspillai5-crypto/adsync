@@ -346,6 +346,22 @@ export const portal = {
     const { error } = await (await client()).rpc('portal_review_link_revoke', { p_id: id })
     if (error) throw error
   },
+  // Email alerts when a client decides (supabase/decision_emails.sql). The database sends them; the key never reaches the app.
+  async emailStatus() {
+    const { data, error } = await (await client()).rpc('portal_email_status')
+    if (error) throw error
+    return data
+  },
+  async setDecisionEmails(on) {
+    const sb = await client()
+    const { data: { session } } = await sb.auth.getSession()
+    const { error } = await sb.from('notification_prefs').upsert({ user_id: session.user.id, decision_emails: on })
+    if (error) throw error
+  },
+  async sendTestEmail() {
+    const { error } = await (await client()).rpc('portal_email_test')
+    if (error) throw error
+  },
   async fileUrl(path) {
     const { data, error } = await (await client()).storage.from('approval-files').createSignedUrl(path, 3600)
     if (error) throw error
