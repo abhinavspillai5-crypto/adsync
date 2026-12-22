@@ -102,7 +102,7 @@ export function ShareLinkBox({ approval: a }) {
   const copy = async (url) => { try { await navigator.clipboard.writeText(url); setCopied(true) } catch { setCopied(false) } }
   const make = async () => {
     setBusy('make'); setErr(''); setCopied(false)
-    try { const url = reviewLink.url(await portal.createReviewLink(a.id)); setMade(url); await copy(url); await load() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
+    try { const url = reviewLink.url(await portal.createReviewLink(a.id)); setMade(url); copy(url); await load() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
   }
   const off = async (l) => {
     if (!window.confirm('Turn this link off? Anyone who has it will no longer be able to open this item.')) return
@@ -131,7 +131,7 @@ export function ShareLinkBox({ approval: a }) {
         <ul className="sl-list" aria-label="Working review links">
           {links.map((l) => (
             <li key={l.id}>
-              <span>Link made {when(l.created_at)} · works until {when(l.expires_at)} · {l.opens ? `opened ${l.opens} ${l.opens === 1 ? 'time' : 'times'}, last ${when(l.last_opened_at)}` : 'not opened yet'}</span>
+              <span>Link made {when(l.created_at)} · works until {when(l.expires_at)} · {l.last_opened_at ? `last opened ${when(l.last_opened_at)}` : 'not opened yet'}</span>
               <button type="button" className="dp-link" disabled={busy === l.id} onClick={() => off(l)}>Turn off</button>
             </li>
           ))}

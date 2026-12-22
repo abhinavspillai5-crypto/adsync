@@ -3,6 +3,7 @@ import { friendly, reviewLink } from '../lib/supabase.js'
 import RealProof from '../demo/RealProof.jsx'
 import { DecideBox, DecisionLine, DecisionTrail } from '../demo/ApprovalDecision.jsx'
 
+// The client's review page. Order on a phone: name, the design and its pins, then the decision.
 // The client's review page, opened from the agency's link: #approve/<key>. No account, no password.
 // The link shows ONE item. The database checks the key on every call (supabase/review_links.sql); this page only shows
 // what it gets back. The name the client types is saved with their feedback and decision, marked "review link".
@@ -25,7 +26,7 @@ export default function ApproveLink() {
   const keep = (v) => { setName(v); try { localStorage.setItem(NAME_KEY, v.trim().slice(0, 60)) } catch { /* private mode */ } }
   const who = () => {
     const n = name.trim()
-    if (n.length < 2) { document.getElementById('al-name')?.focus(); throw new Error('Type your name first, at the top, so your agency knows who this is.') }
+    if (n.length < 2) { document.getElementById('al-name')?.focus(); throw new Error('Type your name in the “Your name” box first, so your agency knows who this is.') }
     return n.slice(0, 60)
   }
 
@@ -53,10 +54,10 @@ export default function ApproveLink() {
             </label>
           )}
           <DecisionLine approval={a} />
-          {open && <DecideBox approval={a} openMust={openMust} onDone={load} decide={(d, note) => reviewLink.decide(token, who(), d, note)}
-            fine="Your name, the time and this version are saved with your decision, marked as sent through a review link." />}
           <RealProof approval={a} pins={a.pins} role="Client" files={a.files} onChanged={load}
             addPin={(_, kind, body, spot) => reviewLink.pin(token, who(), kind, body, spot)} />
+          {open && <DecideBox approval={a} openMust={openMust} onDone={load} decide={(d, note) => reviewLink.decide(token, who(), d, note)}
+            fine="Your name, the time and this version are saved with your decision, marked as sent through a review link." />}
           {a.decision === 'Changes requested' && <p className="ad-next">Your agency is making the changes. Open this same link again to see the new version.</p>}
           {a.decision === 'Approved' && <p className="ad-next">Your approval is saved. Your agency sees it in ADSYNC.</p>}
           <DecisionTrail events={a.events} />

@@ -124,7 +124,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
             {busy === 'up' ? 'Uploading…' : `Upload ${approval.version} file`}
             <input type="file" accept={ACCEPT} multiple className="sr-only" disabled={busy === 'up'} onChange={upload} />
           </label>
-          <small className="pf-meta">PNG, JPG, WebP, GIF, PDF or video, up to 25 MB. Only you and this client can open it.</small>
+          <small className="pf-meta">PNG, JPG, WebP, GIF, PDF or video, up to 25 MB. Only your agency, this client and people you send a review link can open it.</small>
         </div>
       )}
       {!shown && !canUpload && <p className="pf-meta">No file attached to {approval.version} yet.</p>}
