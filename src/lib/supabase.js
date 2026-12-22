@@ -17,6 +17,19 @@ const KEY_ = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
 
 export const isSupabaseConfigured = /^https:\/\/\S+$/.test(URL_) && KEY_.length > 20
 
+// A password reset link comes back as #access_token=…&type=recovery, or #error_code=otp_expired when it is too old.
+// Read it before the app or the auth client looks at the address, then take the tokens off the address bar.
+const RESET_FLAG = 'adsync.resetting' // this tab opened a valid link, so a reload still shows the new-password form
+const resetLink = (() => {
+  if (!isSupabaseConfigured || typeof window === 'undefined') return {}
+  const p = new URLSearchParams(window.location.hash.slice(1))
+  const failed = p.get('error_code') === 'otp_expired'
+  const tokens = p.get('type') === 'recovery' && p.get('access_token') && p.get('refresh_token')
+    ? { access_token: p.get('access_token'), refresh_token: p.get('refresh_token') } : null
+  if (tokens || failed) window.history.replaceState(null, '', `${window.location.pathname}#reset-password`)
+  return { tokens, failed }
+})()
+
 // The client library is only downloaded when Supabase is configured, so the demo build stays light.
 let clientPromise
 function client() {
@@ -69,6 +82,8 @@ export function friendly(err) {
   if (code === 'user_already_exists' || /already registered|already exists/i.test(m)) return { kind: 'exists', text: 'An account with this email already exists. Sign in instead.' }
   if (code === 'invalid_credentials' || /invalid login credentials/i.test(m)) return { kind: 'credentials', text: 'That email and password don’t match. Check them and try again.' }
   if (code === 'email_not_confirmed' || /email not confirmed/i.test(m)) return { kind: 'unconfirmed', text: 'Confirm your email first: open the link we sent you, then sign in.' }
+  if (code === 'same_password') return { kind: 'weak', text: 'That is your current password. Choose a different one.' }
+  if (code === 'email_address_not_authorized') return { kind: 'email', text: 'ADSYNC can’t send email to this address yet. Ask the person who invited you for help.' }
   if (code === 'weak_password' || /password should|weak password/i.test(m)) return { kind: 'weak', text: m || 'Choose a stronger password.' }
   if (code === 'over_email_send_rate_limit' || /rate limit/i.test(m)) return { kind: 'rate', text: 'Too many attempts. Wait a minute and try again.' }
   if (/provider is not enabled|unsupported provider/i.test(m)) return { kind: 'provider', text: 'This sign-in option isn’t switched on for ADSYNC yet. Use your email instead.' }
@@ -112,6 +127,45 @@ export async function signInWithProvider(provider, returnTo) {
 export async function signOut() {
   if (!isSupabaseConfigured) return
   try { await (await client()).auth.signOut() } catch { /* already signed out locally */ }
+}
+
+// Forgot password (src/screens/ResetPassword.jsx).
+export const passwordReset = {
+  email: '', // what was typed on the sign-in form, and which form it was
+  from: 'client-portal',
+  open(email, from) { this.email = (email || '').trim(); this.from = from; resetLink.failed = false; window.location.hash = 'reset-password' },
+  opened() { try { return Boolean(resetLink.tokens) || sessionStorage.getItem(RESET_FLAG) === '1' } catch { return Boolean(resetLink.tokens) } },
+  linkFailed: () => Boolean(resetLink.failed),
+  clear() { resetLink.tokens = null; resetLink.failed = false; resetLink.ready = null; try { sessionStorage.removeItem(RESET_FLAG) } catch { /* private mode */ } },
+  // Sent from a throwaway client using the implicit flow: a PKCE link only opens in the browser that asked for it,
+  // and people often ask on a laptop and open the email on a phone.
+  async send(email) {
+    const { createClient } = await import('@supabase/supabase-js')
+    const sb = createClient(URL_, KEY_, { auth: { flowType: 'implicit', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'adsync-reset' } })
+    const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: siteUrl() })
+    if (error) throw error
+  },
+  // Turns the opened link into a session. The link works once, so the result is kept.
+  start() {
+    resetLink.ready ??= (async () => {
+      const sb = await client()
+      const { data, error } = resetLink.tokens ? await sb.auth.setSession(resetLink.tokens) : await sb.auth.getSession()
+      if (error) throw error
+      if (!data.session) throw new Error('No session')
+      resetLink.tokens = null
+      try { sessionStorage.setItem(RESET_FLAG, '1') } catch { /* private mode */ }
+      return data.session
+    })()
+    return resetLink.ready
+  },
+  async save(password) {
+    const sb = await client()
+    const { error } = await sb.auth.updateUser({ password })
+    if (error) throw error
+    this.clear()
+    const out = await sb.auth.signOut({ scope: 'others' }).catch((error) => ({ error }))
+    return { othersOut: !out.error }
+  },
 }
 
 // The account fields a session can fill. provider is 'email', 'google' or 'apple'.

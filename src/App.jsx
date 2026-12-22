@@ -14,6 +14,7 @@ import ApproveLink from './screens/ApproveLink.jsx'
 import Portal from './screens/Portal.jsx'
 import ClientPortal from './screens/ClientPortal.jsx'
 import Dashboard from './screens/Dashboard.jsx'
+import ResetPassword from './screens/ResetPassword.jsx'
 import About from './screens/About.jsx'
 import { useFitToScreen } from './fit.js'
 import Tooltip from './Tooltip.jsx'
@@ -29,7 +30,7 @@ const KEY = 'adsync-onboarding-draft'
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
 const DASH = 'dashboard'
 // Standalone pages for clients (no onboarding, no dashboard shell): #client-review/<id>, #portal/<client>
-const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse', 'about', 'approve']
+const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse', 'about', 'approve', 'reset-password']
 
 function readHash() {
   const h = window.location.hash.slice(1)
@@ -294,6 +295,7 @@ export default function App() {
     case 'approve': screen = <ApproveLink />; break
     case 'portal': screen = <Portal />; break
     case 'client-portal': screen = <ClientPortal />; break
+    case 'reset-password': screen = <ResetPassword onSignIn={(from) => { if (from === 'account') setAuthMode('signin'); go(from) }} />; break
     case 'about': screen = <About />; break
     case 'setup': screen = <Setup onStartOver={startOver} onDone={() => go('ready')} />; break
     default: screen = <Ready {...common} cloud={cloud} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />

@@ -4,7 +4,7 @@ import { BackButton, ChipGroup, Field } from '../components/ui.jsx'
 import { EMAIL_RE, JOB_ROLES, passwordStrength, validateAccount } from '../data.js'
 import { focusFirstError } from './focus.js'
 import SocialSignIn from '../components/SocialSignIn.jsx'
-import { friendly, signIn, signOut, signUp } from '../lib/supabase.js'
+import { friendly, passwordReset, signIn, signOut, signUp } from '../lib/supabase.js'
 
 const METER = ['transparent', 'var(--adsync-risk-soft)', 'var(--adsync-warning)', '#8f8bf6', '#4caf8e']
 const VIA = { google: 'Google', apple: 'Apple', email: 'email' }
@@ -121,6 +121,7 @@ export default function StepAccount({ data, set, onBack, onNext, onStartOver, cl
                 label="Password" type="password" placeholder="Your password" autoComplete="current-password"
                 value={signinPw} onChange={(e) => { setSigninPw(e.target.value); if (tried) setErrors(signinErrors(a.email, e.target.value)) }} error={errors.password}
               />
+              <p className="fineprint"><button type="button" className="link-btn" onClick={() => passwordReset.open(a.email, 'account')}>Forgot password?</button></p>
               <p className="fineprint">New to ADSYNC? <button type="button" className="link-btn" onClick={() => switchMode('signup')}>Create an account</button></p>
             </>
           ) : (

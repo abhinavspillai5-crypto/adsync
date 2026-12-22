@@ -660,3 +660,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .td-kind { font-style: normal; font-size: 12px; font-weight: 600; color: #5b45c9; }
 .td-acts { display: flex; gap: 8px; flex: none; }
 @media (max-width: 759px) { .td-need { flex-wrap: wrap; } .td-need .td-main { flex-basis: 100%; } }
+
+/* Reset password */
+.rp-show { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.cp-signin h1:focus { outline: none; }
+.fineprint + .fineprint { margin-top: 10px; }

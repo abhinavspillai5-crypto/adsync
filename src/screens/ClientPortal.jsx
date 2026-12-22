@@ -6,7 +6,7 @@ import { DecideBox, DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from 
 import { autoLook } from '../components/BrandArt.jsx'
 import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
 import { inr, num } from '../demo/data.js'
-import { friendly, getSession, isSupabaseConfigured, onAuthChange, portal, signIn, signOut } from '../lib/supabase.js'
+import { friendly, getSession, isSupabaseConfigured, onAuthChange, passwordReset, portal, signIn, signOut } from '../lib/supabase.js'
 
 // The real client portal: #client-portal. Sign in with Supabase; each client sees only the rows that
 // row-level security allows (supabase/portal.sql). Clients can approve or request changes (supabase/approvals.sql),
@@ -45,6 +45,7 @@ function SignIn({ onDone }) {
         {msg && <p className={msg.ok ? 'cp-ok' : 'rv-err'} role="alert">{msg.text}</p>}
         <button type="submit" className="dp-pill" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
       </form>
+      {mode === 'signin' && <button type="button" className="dp-inline" onClick={() => passwordReset.open(email, 'client-portal')}>Forgot password?</button>}
       <button type="button" className="dp-inline" onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setMsg(null) }}>
         {mode === 'signin' ? 'First time? Create an account' : 'Already have an account? Sign in'}
       </button>
