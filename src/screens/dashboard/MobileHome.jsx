@@ -79,7 +79,7 @@ export function MobileHeader({ variant, onMenu, onSearch, onBell, bellDot }) {
       )}
       <span className="mx-head__icons">
         <Circle src={M('search.svg')} label="Search" onClick={onSearch} bg={empty ? bg : '#ffffff8a'} />
-        <Circle src={M('bell.svg')} label="Notifications" onClick={onBell} bg={bg} dot={bellDot} />
+        {onBell && <Circle src={M('bell.svg')} label="Notifications" onClick={onBell} bg={bg} dot={bellDot} />}
         {empty && <Circle src={M('filter.svg')} label="Open menu" onClick={onMenu} bg={bg} />}
       </span>
     </header>

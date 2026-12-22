@@ -1826,6 +1826,19 @@ function SampleInvoices({ go, notify }) {
 // ---------- Settings (administration stays locked) ----------
 function Settings() {
   const { modules, setAds, can } = useDemo()
+  const real = useRealData()
+  if (real.loading) return <PendingPage title="Settings" />
+  if (real.rows) {
+    return (
+      <Page title="Settings" sub="Your workspace">
+        <Card title="Advertising">
+          <p className="dp-muted">Switch this off if your agency doesn’t run ad campaigns. For now it goes back to your sign-up choice when you reload.</p>
+          <label className="st-switch"><input type="checkbox" role="switch" checked={modules.ads} onChange={(e) => setAds(e.target.checked)} /><span>{modules.ads ? 'On: Advertising is in the menu' : 'Off: Advertising is hidden'}</span></label>
+        </Card>
+        <Card title="Your team"><p className="dp-muted">Press Invite at the top to add someone. See or remove teammates in the <a className="dp-inline" href="#client-portal">client portal</a>, under Agency tools.</p></Card>
+      </Page>
+    )
+  }
   return (
     <Page title="Settings" sub="Workspace administration">
       <div className="dp-grid dp-grid--2">

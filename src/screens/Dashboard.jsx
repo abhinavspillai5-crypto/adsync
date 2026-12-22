@@ -3,6 +3,7 @@ import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
 import { EmptyHome, MobileHeader, MobileNav, WorkingHome, tabIndex, todayEvents, useIsMobile, useMobileScale } from './dashboard/MobileHome.jsx'
 import ChatBot from '../components/ChatBot.jsx'
+import { getSession } from '../lib/supabase.js'
 import InviteDialog from './InviteDialog.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
@@ -47,6 +48,12 @@ const ADMIN = [
   ['Settings', 'nav-settings'],
   ['My data', 'nav-database'],
 ]
+// A signed-in agency gets the short menu, built for a creative team of 3 to 10: daily work first, the rest under More.
+// Pages that still show only sample data (Content Calendar, Publishing, Assets, Team, Analytics and the desktop home)
+// are left out until they are real. The public demo keeps the full menu.
+const pickItems = (labels) => labels.map((l) => MENU.concat(ADMIN).find(([x]) => x === l))
+const DAILY = pickItems(['Today', 'Clients', 'Projects', 'Tasks', 'Approvals', 'Meetings', 'Extras', 'Invoices'])
+const MORE = pickItems(['Reports', 'Strategy', 'Advertising', 'Pulse', 'My data', 'Settings'])
 const slug = (label) => (label === 'Dashboard' ? '' : label.toLowerCase().replace(/\s+/g, '-'))
 
 const CAL_VIEW = { month: 'Month', week: 'Week', day: 'Day' }
@@ -80,7 +87,7 @@ export default function Dashboard(props) {
   )
 }
 
-function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, services }) {
+function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered, onNav, services }) {
   const demo = useDemo()
   const real = useRealData()
   // Advertising pages are shown only if the agency runs advertising. Seeded once from the services picked in onboarding
@@ -88,6 +95,14 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
   useEffect(() => { if (services?.length) demo.seedAds(services.some((s) => AD_SERVICES.includes(s))) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // A signed-in agency with real data is the owner of that data, whatever job role they picked.
   const isReal = !!real.rows
+  // While rows load, a signed-in person gets the short menu straight away, so the demo menu never flashes by.
+  const [signedIn] = useState(() => { try { return viewMode() === 'real' && Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)) } catch { return false } })
+  const own = isReal || (real.loading && signedIn)
+  const [moreOpen, setMoreOpen] = useState(false)
+  // Greet a signed-in owner by their account name, never by the demo's.
+  const [accountName, setAccountName] = useState('')
+  useEffect(() => { if (own) getSession().then((x) => setAccountName(String(x?.user?.user_metadata?.full_name || '').trim().split(/\s+/)[0])).catch(() => {}) }, [own])
+  const name = own ? accountName : draftName
   useEffect(() => { if (isReal) demo.setRole('owner') }, [isReal]) // eslint-disable-line react-hooks/exhaustive-deps
   const canPage = (r, page) => canPageRole(r, page) && (demo.modules.ads || !AD_PAGES.includes(page || 'dashboard'))
   const [sub, setSub] = useState(readSub)
@@ -148,6 +163,9 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
+  // The desktop home is a sample picture, so an agency's own workspace opens on Today. (The phone home shows real rows.)
+  const toToday = isReal && !isMobile && !sub.page
+  useEffect(() => { if (toToday) window.location.replace('#dashboard/today') }, [toToday])
   const go = useCallback((path) => {
     setDrawer(false); setMenu(null); setPanel(null); setSearchOpen(false)
     const next = `#dashboard${path ? `/${path}` : ''}`
@@ -175,6 +193,8 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
   const pageKey = sub.page || 'dashboard'
   const allowedHere = canPage(role, pageKey)
   const roleName = ROLES[role].person ? (TEAM.find((p) => p.id === ROLES[role].person)?.name.split(' ')[0] || name) : 'there'
+  const activeInMore = MORE.some(([label]) => slug(label) === sub.page)
+  const showMore = moreOpen || activeInMore
   const menuOk = ([label]) => canPage(role, slug(label) || 'dashboard')
   // Jacob's law: people expect the shortcuts they know from other apps: "/" or Ctrl/⌘+K focuses search.
   useEffect(() => {
@@ -194,6 +214,19 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
     notify(`Viewing as ${ROLES[r].label}`)
   }
   const active = MENU.concat(ADMIN).find(([label]) => slug(label) === sub.page)?.[0] || 'Dashboard'
+
+  const navItem = ([label, icon]) => (
+    <button
+      key={label}
+      className={`dash-nav__item${active === label ? ' is-active dash-nav__item--main' : ''}`}
+      aria-current={active === label ? 'page' : undefined}
+      data-tip={collapsed ? label : undefined} data-tip-side="right"
+      onClick={() => go(slug(label))}
+    >
+      <NavIcon name={icon} />
+      <span>{label}</span>
+    </button>
+  )
 
   // Clicks inside the Figma content frame
   const onHome = (label, el) => {
@@ -228,7 +261,19 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (q.length < 2) return []
-    const hit = (s) => s.toLowerCase().includes(q)
+    const hit = (s) => String(s || '').toLowerCase().includes(q)
+    if (own) {
+      const rows = real.rows
+      if (!rows) return []
+      const cname = (id) => rows.clients.find((c) => c.id === id)?.name
+      const find = (kind, list, text, sub, path) => list.filter((x) => hit(text(x))).map((x) => ({ key: x.id, kind, label: text(x), sub: sub(x), path }))
+      return [
+        ...find('Client', rows.clients, (x) => x.name, (x) => x.industry, 'clients'),
+        ...find('Project', rows.projects, (x) => x.name, (x) => cname(x.client_id), 'projects'),
+        ...find('Approval', rows.approvals, (x) => x.title, (x) => cname(x.client_id), 'approvals'),
+        ...find('Task', rows.tasks, (x) => x.title, () => '', 'tasks'),
+      ].slice(0, 8)
+    }
     return [
       ...CLIENTS.filter((c) => hit(`${c.name} ${c.industry}`)).map((c) => ({ kind: 'Client', label: c.name, path: `clients/${c.id}` })),
       ...demo.projects.filter((p) => hit(p.name)).map((p) => ({ kind: 'Project', label: p.name, sub: client(p.client)?.name, path: `projects/${p.id}` })),
@@ -236,7 +281,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
       ...demo.tasks.filter((t) => hit(t.title)).map((t) => ({ kind: 'Task', label: t.title, path: `tasks/${t.id}` })),
       ...TEAM.filter((p) => hit(`${p.name} ${p.role}`)).map((p) => ({ kind: 'Team', label: p.name, sub: p.role, path: `team/${p.id}` })),
     ].slice(0, 8)
-  }, [query, demo.projects, demo.tasks])
+  }, [query, demo.projects, demo.tasks, own, real.rows])
   const runSearch = (r) => { setQuery(''); setMFind(false); go(r.path) }
 
   // Phone home data. A signed-in agency sees its own rows (empty until it has a client or project); the public demo starts
@@ -301,20 +346,20 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
           {searchOpen && query.trim().length >= 2 && (
             <div className="dash-pop dash-results" id="dash-results" role="listbox">
               {results.map((r) => (
-                <button key={r.kind + r.path} role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => runSearch(r)}>
+                <button key={r.kind + (r.key || r.path)} role="option" aria-selected="false" onMouseDown={(e) => e.preventDefault()} onClick={() => runSearch(r)}>
                   <span className="dash-results__kind">{r.kind}</span><b>{r.label}</b>{r.sub && <small>{r.sub}</small>}
                 </button>
               ))}
-              {!results.length && <p className="dash-pop__empty">No matches for “{query}” in the demo data.</p>}
+              {!results.length && <p className="dash-pop__empty">No matches for “{query}”{own ? '' : ' in the demo data'}.</p>}
             </div>
           )}
         </div>
-        <button className="dash-icon-btn dash-filter" aria-label="Filters" aria-expanded={menu?.key === 'client'} onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          setMenu((m) => (m ? null : { key: 'client', top: r.bottom + window.scrollY + 6, left: r.left + window.scrollX }))
-        }}>
-          <img src={D('filter.svg')} alt="" width="24" height="24" />
-        </button>
+        {!own && <button className="dash-icon-btn dash-filter" aria-label="Filters" aria-expanded={menu?.key === 'client'} onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            setMenu((m) => (m ? null : { key: 'client', top: r.bottom + window.scrollY + 6, left: r.left + window.scrollX }))
+          }}>
+            <img src={D('filter.svg')} alt="" width="24" height="24" />
+          </button>}
         <span className="dash-topbar__space" />
         <div className="dash-theme" role="group" aria-label="Theme">
           <button className={dark ? '' : 'is-on'} aria-pressed={!dark} aria-label="Light" onClick={() => setDark(false)}>
@@ -324,6 +369,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
             <img src={D('moon.svg')} alt="" width="24" height="24" />
           </button>
         </div>
+        {!own && <>
         <div className="dash-bell-wrap">
           <button className="dash-icon-btn dash-bell" aria-label={read ? 'Notifications' : `Notifications, ${attention(demo).approvals.length + attention(demo).overdue.length} need attention`} aria-expanded={panel === 'bell'} onClick={() => setPanel((p) => (p === 'bell' ? null : 'bell'))}>
             <img src={D('bell.svg')} alt="" width="24" height="24" />
@@ -339,6 +385,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
           ))}
           <b>6+</b>
         </button>
+        </>}
         <button className="dash-invite" onClick={() => setPanel('invite')}>
           <span className="dash-invite__icon"><img src={D('users-round-white.svg')} alt="" width="20" height="20" /></span>
           Invite
@@ -358,33 +405,34 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
         <img className="dash-divider" src={D('divider.svg')} alt="" />
         <h2 className="dash-heading">Menu</h2>
         <nav className="dash-nav">
-          {MENU.filter(menuOk).map(([label, icon]) => (
-            <button
-              key={label}
-              className={`dash-nav__item${active === label ? ' is-active dash-nav__item--main' : ''}`}
-              aria-current={active === label ? 'page' : undefined}
-              data-tip={collapsed ? label : undefined} data-tip-side="right"
-              onClick={() => go(slug(label))}
-            >
-              <NavIcon name={icon} />
-              <span>{label}</span>
-            </button>
-          ))}
+          {(own ? (isMobile ? [MENU[0], ...DAILY] : DAILY) : MENU).filter(menuOk).map(navItem)}
           {/* The real portal is its own page with its own sign-in, not a dashboard page, so it is a link. */}
           <a className="dash-nav__item" href="#client-portal" data-tip={collapsed ? 'Client portal' : undefined} data-tip-side="right">
             <NavIcon name="nav-users" />
             <span>Client portal</span>
           </a>
         </nav>
-        {ADMIN.some(menuOk) && <h2 className="dash-heading dash-heading--admin">Administration</h2>}
-        <nav className="dash-nav dash-nav--admin">
-          {ADMIN.filter(menuOk).map(([label, icon]) => (
-            <button key={label} className={`dash-nav__item${active === label ? ' is-active dash-nav__item--main' : ''}`} aria-current={active === label ? 'page' : undefined} data-tip={collapsed ? label : undefined} data-tip-side="right" onClick={() => go(slug(label))}>
-              <NavIcon name={icon} />
-              <span>{label}</span>
+        {own ? (
+          <>
+            <button type="button" className="dash-more" aria-label="More pages" aria-expanded={showMore} aria-controls="dash-more" onClick={() => setMoreOpen(!showMore)}>
+              <span>More</span>
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m3 5 4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
-          ))}
-        </nav>
+            <nav id="dash-more" className="dash-nav" aria-label="More pages" hidden={!showMore}>{MORE.filter(menuOk).map(navItem)}</nav>
+          </>
+        ) : (
+          <>
+            {ADMIN.some(menuOk) && <h2 className="dash-heading dash-heading--admin">Administration</h2>}
+            <nav className="dash-nav dash-nav--admin">{ADMIN.filter(menuOk).map(navItem)}</nav>
+          </>
+        )}
+        {own ? (
+          <div className="dash-demo">
+            <b>Your workspace</b>
+            <span>Real data. Changes are saved to your account.</span>
+            <button onClick={() => setViewMode('sample')}>Show sample demo</button>
+          </div>
+        ) : (
         <div className="dash-demo">
           <b>Public demo</b>
           <span>Sample data only. Changes reset when you reload.</span>
@@ -401,19 +449,20 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
           )}
           <button onClick={() => { demo.reset(); meetings.reset(); extras.reset(); pins.reset(); pulse.reset(); notify('Demo data reset') }}>Reset demo</button>
         </div>
+        )}
       </aside>
       <ChatBot />
       <button className="dash-scrim" aria-label="Close menu" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} />
 
       {isMobile && (
         <>
-          <MobileHeader variant={!sub.page && mEmpty ? 'empty' : 'work'} onMenu={() => setDrawer((v) => !v)} onSearch={() => setMFind((v) => !v)} onBell={() => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} />
+          <MobileHeader variant={!sub.page && mEmpty ? 'empty' : 'work'} onMenu={() => setDrawer((v) => !v)} onSearch={() => setMFind((v) => !v)} onBell={own ? undefined : () => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} />
           {mFind && (
             <div className="mx-find">
               <input autoFocus type="search" placeholder="Search clients, projects, tasks…" aria-label="Search clients, projects, tasks" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) runSearch(results[0]) }} />
               {query.trim().length >= 2 && (
                 <div className="mx-find__list">
-                  {results.map((r) => <button key={r.kind + r.path} onClick={() => runSearch(r)}><small>{r.kind}</small><b>{r.label}</b></button>)}
+                  {results.map((r) => <button key={r.kind + (r.key || r.path)} onClick={() => runSearch(r)}><small>{r.kind}</small><b>{r.label}</b></button>)}
                   {!results.length && <p>No matches for “{query}”.</p>}
                 </div>
               )}
@@ -433,7 +482,7 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
           </div>
         ) : sub.page ? (
           <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => go('projects/new')} />
-        ) : (
+        ) : own ? <p className="dp-muted" role="status">Opening your workspace…</p> : (
           <div className="dash-frame-wrap">
             <DashboardContent onNav={onHome} notify={notify} filters={demo.filters} adsOn={demo.modules.ads} />
           </div>
