@@ -350,7 +350,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
                   <span className="dash-results__kind">{r.kind}</span><b>{r.label}</b>{r.sub && <small>{r.sub}</small>}
                 </button>
               ))}
-              {!results.length && <p className="dash-pop__empty">No matches for “{query}”{own ? '' : ' in the demo data'}.</p>}
+              {!results.length && <p className="dash-pop__empty">{own && real.loading ? 'Loading your workspace…' : <>No matches for “{query}”{own ? '' : ' in the demo data'}.</>}</p>}
             </div>
           )}
         </div>
@@ -463,7 +463,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
               {query.trim().length >= 2 && (
                 <div className="mx-find__list">
                   {results.map((r) => <button key={r.kind + (r.key || r.path)} onClick={() => runSearch(r)}><small>{r.kind}</small><b>{r.label}</b></button>)}
-                  {!results.length && <p>No matches for “{query}”.</p>}
+                  {!results.length && <p>{own && real.loading ? 'Loading your workspace…' : `No matches for “${query}”.`}</p>}
                 </div>
               )}
             </div>
