@@ -69,6 +69,7 @@ export default function Welcome({ onStart, onSignIn }) {
               <button type="button" className="btn-hero" onClick={onStart}>Get Started</button>
               <button type="button" className="btn-hero btn-hero--ghost" onClick={onSignIn}>Sign In</button>
             </div>
+            <p className="welcome__client">Invited by your agency? <a href="#client-portal">I’m a client</a></p>
           </div>
         </section>
         <Hub />

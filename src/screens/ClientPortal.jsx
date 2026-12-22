@@ -278,7 +278,7 @@ export default function ClientPortal() {
 
       {session && (
         <>
-          <p className="rv-sub">Signed in as <b>{session.user.email}</b></p>
+          <p className="rv-sub">Signed in as <b>{session.user.email}</b>{(data?.isAgency || data?.agencyIds?.length > 0) && <> · <a className="dp-inline" href="#dashboard">Back to dashboard</a></>}</p>
           {err && <p className="rv-err" role="alert">{err}</p>}
           {!data && !err && <p className="rv-sub" role="status">Loading your portal…</p>}
           {data && !data.clients.length && !data.isAgency && (

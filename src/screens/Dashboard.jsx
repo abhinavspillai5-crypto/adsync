@@ -369,6 +369,11 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
               <span>{label}</span>
             </button>
           ))}
+          {/* The real portal is its own page with its own sign-in, not a dashboard page, so it is a link. */}
+          <a className="dash-nav__item" href="#client-portal" data-tip={collapsed ? 'Client portal' : undefined} data-tip-side="right">
+            <NavIcon name="nav-users" />
+            <span>Client portal</span>
+          </a>
         </nav>
         {ADMIN.some(menuOk) && <h2 className="dash-heading dash-heading--admin">Administration</h2>}
         <nav className="dash-nav dash-nav--admin">
