@@ -654,3 +654,9 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .dash-nav[hidden] { display: none; }
 @media (min-width: 760px) { .dash--min .dash-more { margin: 14px auto 0; } .dash--min .dash-more span { display: none; } }
 @media (prefers-reduced-motion: reduce) { .dash-more svg { transition: none; } }
+
+/* Today: rows that need an answer */
+.td-need .td-main { cursor: default; }
+.td-kind { font-style: normal; font-size: 12px; font-weight: 600; color: #5b45c9; }
+.td-acts { display: flex; gap: 8px; flex: none; }
+@media (max-width: 759px) { .td-need { flex-wrap: wrap; } .td-need .td-main { flex-basis: 100%; } }
