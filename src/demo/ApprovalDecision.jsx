@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { friendly, portal } from '../lib/supabase.js'
+import { useEffect, useState } from 'react'
+import { friendly, portal, reviewLink } from '../lib/supabase.js'
 
 // Real approvals (supabase/approvals.sql). The database decides who may decide: only a client member, only while
 // the item is in Client review and undecided, and never with must-change pins open. These parts only show it.
@@ -38,7 +38,8 @@ export function DecisionTrail({ events }) {
 }
 
 // The client's Approve / Request changes box. Sits at the top of the card so it is easy to reach on a phone.
-export function DecideBox({ approval: a, openMust, onDone }) {
+export function DecideBox({ approval: a, openMust, onDone, decide, fine }) {
+  // decide: a review link passes its own; a signed-in client decides as themselves.
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
@@ -46,7 +47,7 @@ export function DecideBox({ approval: a, openMust, onDone }) {
     setErr('')
     if (decision === 'Changes requested' && !note.trim() && !openMust) { setErr('Say what needs to change, so your agency knows what to fix.'); return }
     setBusy(decision)
-    try { await portal.decideApproval(a.id, decision, note.trim()); setNote(''); await onDone() } catch (e) { setErr(friendly(e).text) } finally { setBusy('') }
+    try { await (decide ? decide(decision, note.trim()) : portal.decideApproval(a.id, decision, note.trim())); setNote(''); await onDone() } catch (e) { setErr(friendly(e).text) } finally { setBusy('') }
   }
   const id = `ad-n-${a.id}`
   return (
@@ -60,7 +61,7 @@ export function DecideBox({ approval: a, openMust, onDone }) {
         <button type="button" className="dp-pill dp-pill--light" disabled={Boolean(busy)} onClick={() => go('Changes requested')}>{busy === 'Changes requested' ? 'Saving…' : 'Request changes'}</button>
       </div>
       {err && <p className="rv-err" role="alert">{err}</p>}
-      <small className="ad-fine">Your name, the time and this version are saved with your decision.</small>
+      <small className="ad-fine">{fine || 'Your name, the time and this version are saved with your decision.'}</small>
     </div>
   )
 }
@@ -85,5 +86,58 @@ export function ReopenBox({ approval: a, onDone }) {
       {err && <p className="md-err" role="alert">{err}</p>}
       <small className="ad-fine">The client’s earlier decision stays in the history. Leave the name as it is to reopen the same version.</small>
     </form>
+  )
+}
+
+// Agency side: a link the client can open on their phone without an account (supabase/review_links.sql).
+// The key is shown once, right after it is made: only its fingerprint is stored, so it can't be shown again.
+export function ShareLinkBox({ approval: a }) {
+  const [links, setLinks] = useState([])
+  const [made, setMade] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [busy, setBusy] = useState('')
+  const [err, setErr] = useState('')
+  const load = () => portal.loadReviewLinks(a.id).then(setLinks)
+  useEffect(() => { load() }, [a.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const copy = async (url) => { try { await navigator.clipboard.writeText(url); setCopied(true) } catch { setCopied(false) } }
+  const make = async () => {
+    setBusy('make'); setErr(''); setCopied(false)
+    try { const url = reviewLink.url(await portal.createReviewLink(a.id)); setMade(url); await copy(url); await load() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
+  }
+  const off = async (l) => {
+    if (!window.confirm('Turn this link off? Anyone who has it will no longer be able to open this item.')) return
+    setBusy(l.id); setErr('')
+    try { await portal.revokeReviewLink(l.id); setMade(''); await load() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
+  }
+  const msg = made ? `Please review ${a.title} (${a.version}): ${made}` : ''
+  return (
+    <div className="sl">
+      <div className="sl-row">
+        <button type="button" className="dp-pill dp-pill--light" disabled={busy === 'make'} onClick={make}>{busy === 'make' ? 'Making link…' : 'Get review link'}</button>
+        <small>The client opens it on their phone, no login. It works for 7 days.</small>
+      </div>
+      {made && (
+        <div className="sl-made" role="status">
+          <label className="sr-only" htmlFor={`sl-${a.id}`}>Review link</label>
+          <input id={`sl-${a.id}`} readOnly value={made} onFocus={(e) => e.target.select()} />
+          <div className="sl-acts">
+            <button type="button" className="dp-pill" onClick={() => copy(made)}>{copied ? 'Copied' : 'Copy link'}</button>
+            <a className="dp-pill dp-pill--light" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+          </div>
+          <small>Send it now. For safety, ADSYNC keeps only a fingerprint of the link and can’t show it again. If you lose it, make a new one.</small>
+        </div>
+      )}
+      {links.length > 0 && (
+        <ul className="sl-list" aria-label="Working review links">
+          {links.map((l) => (
+            <li key={l.id}>
+              <span>Link made {when(l.created_at)} · works until {when(l.expires_at)} · {l.opens ? `opened ${l.opens} ${l.opens === 1 ? 'time' : 'times'}, last ${when(l.last_opened_at)}` : 'not opened yet'}</span>
+              <button type="button" className="dp-link" disabled={busy === l.id} onClick={() => off(l)}>Turn off</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {err && <p className="rv-err" role="alert">{err}</p>}
+    </div>
   )
 }

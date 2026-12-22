@@ -54,7 +54,8 @@ function Preview({ file, pins, draft, canPin, onSpot, hot, setHot }) {
   )
 }
 
-export default function RealProof({ approval, pins, role, onChanged, files = [], onFiles }) {
+export default function RealProof({ approval, pins, role, onChanged, files = [], onFiles, addPin }) {
+  // addPin: a review link passes its own (no account); everyone else adds pins as themselves.
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState('')
   const [text, setText] = useState('')
@@ -78,7 +79,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
     if (!kind) return setErr('Say whether this is a must-change or just your taste.')
     if (text.trim().length < 2) return setErr('Write a short comment.')
     setBusy('new'); setErr('')
-    try { await portal.addPin(approval.id, kind, text.trim().slice(0, 300), spot); setKind(''); setText(''); setSpot(null); setOpen(false); await onChanged() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
+    try { await (addPin || portal.addPin)(approval.id, kind, text.trim().slice(0, 300), spot); setKind(''); setText(''); setSpot(null); setOpen(false); await onChanged() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
   }
   const flip = async (p) => {
     setBusy(p.id); setErr('')

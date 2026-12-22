@@ -331,6 +331,21 @@ export const portal = {
     if (!data?.length) throw new Error('This file belongs to a decided version, so it stays in the record.')
     await sb.storage.from('approval-files').remove([row.path])
   },
+  // Review links (supabase/review_links.sql): approve without an account. The key is shown once; only its hash is kept.
+  async createReviewLink(approvalId, days = 7) {
+    const { data, error } = await (await client()).rpc('portal_review_link_create', { p_approval: approvalId, p_days: days })
+    if (error) throw error
+    return data
+  },
+  async loadReviewLinks(approvalId) {
+    const r = await (await client()).from('portal_review_links').select('id, created_at, expires_at, revoked_at, last_opened_at, opens')
+      .eq('approval_id', approvalId).is('revoked_at', null).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false })
+    return !r.error && Array.isArray(r.data) ? r.data : []
+  },
+  async revokeReviewLink(id) {
+    const { error } = await (await client()).rpc('portal_review_link_revoke', { p_id: id })
+    if (error) throw error
+  },
   async fileUrl(path) {
     const { data, error } = await (await client()).storage.from('approval-files').createSignedUrl(path, 3600)
     if (error) throw error
@@ -401,6 +416,24 @@ export const portal = {
     }
     rememberReturn('client-portal')
     return { session: data.session, needsConfirm: !data.session }
+  },
+}
+
+// A client reviews one item through the agency's review link (#approve/<key>), without an account.
+export const reviewLink = {
+  url: (token) => `${window.location.origin}${window.location.pathname}#approve/${token}`,
+  async view(token) {
+    const { data, error } = await (await client()).rpc('portal_link_view', { p_token: token })
+    if (error) throw error
+    return data
+  },
+  async pin(token, name, kind, body, spot) {
+    const { error } = await (await client()).rpc('portal_link_pin', { p_token: token, p_name: name, p_kind: kind, p_body: body, p_file_id: spot?.fileId || null, p_x: spot?.x ?? null, p_y: spot?.y ?? null })
+    if (error) throw error
+  },
+  async decide(token, name, decision, note) {
+    const { error } = await (await client()).rpc('portal_link_decide', { p_token: token, p_name: name, p_decision: decision, p_note: note || '' })
+    if (error) throw error
   },
 }
 

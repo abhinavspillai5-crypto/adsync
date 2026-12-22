@@ -30,7 +30,7 @@ import { HealthCard, HealthDial } from './HealthParts.jsx'
 import { Thread, Timeline } from './ApprovalParts.jsx'
 import ProofRoom from './ProofRoom.jsx'
 import RealProof from './RealProof.jsx'
-import { DecisionLine, DecisionTrail, ReopenBox } from './ApprovalDecision.jsx'
+import { DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from './ApprovalDecision.jsx'
 import { tally, usePins } from './pins.js'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -1126,8 +1126,9 @@ function RealApprovals({ real, go }) {
             <div className="dp-actions">
               {a.decision
                 ? <ReopenBox approval={a} onDone={reload} />
-                : <p className="dp-muted ad-wait">{a.stage === 'Client review' ? `Waiting on ${name(a.client_id)} to decide in their portal.` : 'Send this to client review so they can decide.'}</p>}
+                : <p className="dp-muted ad-wait">{a.stage === 'Client review' ? `Waiting on ${name(a.client_id)} to decide, in their portal or through a review link.` : 'Send this to client review so they can decide.'}</p>}
             </div>
+            {!a.decision && a.stage === 'Client review' && <ShareLinkBox approval={a} />}
           </div>
         ))}
         {!list.length && <Empty>{tab === 'Waiting' ? 'All caught up. Nothing waiting for approval.' : 'No decisions yet.'}</Empty>}

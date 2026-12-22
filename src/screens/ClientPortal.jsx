@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import BrandArt, { lookOf } from '../components/BrandArt.jsx'
 import { Badge } from '../demo/Pages.jsx'
 import RealProof from '../demo/RealProof.jsx'
-import { DecideBox, DecisionLine, DecisionTrail, ReopenBox } from '../demo/ApprovalDecision.jsx'
+import { DecideBox, DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from '../demo/ApprovalDecision.jsx'
 import { autoLook } from '../components/BrandArt.jsx'
 import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
 import { inr, num } from '../demo/data.js'
@@ -276,6 +276,7 @@ export default function ClientPortal() {
                       {mine && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
                       <DecisionLine approval={x} />
                       {!isTeam && x.decision === 'Changes requested' && <p className="ad-next">Your agency is making the changes. The new version will appear here for you to review.</p>}
+                      {isTeam && !x.decision && x.stage === 'Client review' && <ShareLinkBox approval={x} />}
                       {isTeam && x.decision && <div className="dp-actions"><ReopenBox approval={x} onDone={async () => { await Promise.all([load(), loadEvs(), loadFiles()]) }} /></div>}
                       <DecisionTrail events={evs.filter((e) => e.approval_id === x.id)} />
                     </div>

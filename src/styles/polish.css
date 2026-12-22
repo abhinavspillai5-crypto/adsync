@@ -605,3 +605,24 @@ video.pf-media { background: #000; }
 /* Text buttons on the standalone portal/review pages: no default button box. */
 .rv button.dp-inline, .rv button.dp-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: #5b3fd1; cursor: pointer; }
 .rv button.dp-inline:focus-visible, .rv button.dp-link:focus-visible { outline: 2px solid #6c55e0; outline-offset: 2px; border-radius: 4px; }
+
+/* Review link (#approve/<key>): one item, no account. The client's own colour sits on the top bar. */
+.al { max-width: 760px; }
+.al .rv-top { box-shadow: inset 0 0 0 1.5px #e6defb, inset 0 4px 0 var(--al-brand, #1240e0); }
+.al-card { gap: 16px; }
+.al-kicker { font: 700 13px var(--font) !important; color: #5b5873; }
+.al-note { padding: 12px 14px; border-radius: 14px; background: #f6f3ff; }
+.al-name { display: flex; flex-direction: column; gap: 6px; font: 600 14px var(--font); }
+.al-name small { font-weight: 500; color: #5b5873; }
+.al-name input { font: 500 16px var(--font); padding: 12px 14px; border-radius: 14px; border: 1.5px solid #d9d0fa; background: #fff; color: inherit; }
+.al-name input:focus-visible { outline: 3px solid #b9a8ff; outline-offset: 1px; }
+/* Agency: share a review link */
+.sl { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: #f6f3ff; margin-top: 4px; }
+.sl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.sl small { color: #5b5873; font: 500 13px/1.4 var(--font); }
+.sl-made { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px #e6defb; }
+.sl-made input { font: 500 13px var(--font); padding: 10px 12px; border-radius: 12px; border: 1.5px solid #d9d0fa; width: 100%; color: inherit; background: #fbfaff; }
+.sl-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.sl-acts a { text-decoration: none; }
+.sl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sl-list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font: 500 13px/1.4 var(--font); color: #3b3852; }
