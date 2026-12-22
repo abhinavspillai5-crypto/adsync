@@ -639,6 +639,8 @@ a.dash-nav__item { text-decoration: none; }
 
 /* Invite dialog */
 .inv-who { display: flex; gap: 8px; }
-.inv-who .chip[aria-pressed="true"] { background: #14141f; color: #fff; border-color: #14141f; }
+.dialog .inv-who .inv-opt { min-height: 44px; padding: 0 20px; border-radius: 22px; border: 1.5px solid #d9d5ee; background: #fff; color: #14141f; font: 600 15px var(--font); cursor: pointer; }
+.dialog .inv-who .inv-opt[aria-pressed="true"] { background: #14141f; color: #fff; border-color: #14141f; }
+.dialog .inv-who .inv-opt:focus-visible { outline: 3px solid #8f8bf6; outline-offset: 2px; }
 .inv-msg { width: 100%; box-sizing: border-box; resize: vertical; border: 1.5px solid #e3e0f2; border-radius: 14px; padding: 12px 14px; font: 500 14.5px/1.5 var(--font); color: #14141f; background: #faf9ff; }
 a.btn { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }

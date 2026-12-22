@@ -81,7 +81,7 @@ export default function InviteDialog({ onClose, onSent }) {
           <>
             <div className="inv-who" role="group" aria-label="Who are you inviting?">
               {[['team', 'Teammate'], ['client', 'Client']].map(([k, label]) => (
-                <button key={k} type="button" className="chip chip--pill" aria-pressed={who === k} onClick={() => { setWho(k); setErr('') }}>{label}</button>
+                <button key={k} type="button" className="inv-opt" aria-pressed={who === k} onClick={() => { setWho(k); setErr('') }}>{label}</button>
               ))}
             </div>
             <p>{who === 'team' ? 'Works on designs for all your clients. Can’t approve, see invoices or invite others.' : 'Sees only the client you choose here, never your other clients.'}</p>
