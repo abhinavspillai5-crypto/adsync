@@ -3,6 +3,7 @@ import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
 import { EmptyHome, MobileHeader, MobileNav, WorkingHome, tabIndex, todayEvents, useIsMobile, useMobileScale } from './dashboard/MobileHome.jsx'
 import ChatBot from '../components/ChatBot.jsx'
+import InviteDialog from './InviteDialog.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
 import { AD_PAGES, AD_SERVICES, ROLES, ROLE_KEYS, canPage as canPageRole, firstPage, roleFromJob } from '../demo/roles.js'
@@ -453,31 +454,8 @@ function DashboardShell({ name = 'Abhi', entering = false, onEntered, onNav, ser
           </div>
         </>
       )}
-      {panel === 'invite' && <Invite onClose={() => setPanel(null)} notify={notify} onSent={() => setInvited(true)} />}
+      {panel === 'invite' && <InviteDialog onClose={() => setPanel(null)} onSent={() => setInvited(true)} />}
       {addingClient && <AddClient onClose={() => setAddingClient(false)} onAdd={addClient} />}
-    </div>
-  )
-}
-
-function Invite({ onClose, notify, onSent }) {
-  const [email, setEmail] = useState('')
-  const send = (e) => {
-    e.preventDefault()
-    onSent?.()
-    onClose()
-    notify('Demo: no invitation was sent. Real invites are turned off in the public demo')
-  }
-  return (
-    <div className="scrim" onClick={onClose}>
-      <form className="dialog dp-dialog" role="dialog" aria-modal="true" aria-labelledby="inv-title" onClick={(e) => e.stopPropagation()} onSubmit={send}>
-        <h2 id="inv-title">Invite a teammate</h2>
-        <p>In the public demo nothing is emailed: this only shows the flow.</p>
-        <label className="dp-field"><span>Work email</span><input autoFocus type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@agency.com" /></label>
-        <div className="dialog__actions">
-          <button type="button" className="btn btn--back btn--small" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn--pill">Send invite</button>
-        </div>
-      </form>
     </div>
   )
 }
