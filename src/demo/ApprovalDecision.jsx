@@ -53,7 +53,7 @@ export function DecideBox({ approval: a, openMust, onDone, decide, fine }) {
   return (
     <div className="ad-box">
       <p className="ad-ask">Your decision on <b>{a.version}</b></p>
-      {openMust > 0 && <p className="pr-warn" role="note">{openMust} must-change {openMust === 1 ? 'note is' : 'notes are'} still open. You can approve once your agency has fixed {openMust === 1 ? 'it' : 'them'}.</p>}
+      {openMust > 0 && <p className="pr-warn" role="note"><b>Not sent yet.</b> {openMust} must-change {openMust === 1 ? 'note is' : 'notes are'} saved. Press <b>Request changes</b> to send your answer. You can approve once your agency has fixed {openMust === 1 ? 'it' : 'them'}.</p>}
       <label htmlFor={id} className="sr-only">Note for your agency</label>
       <textarea id={id} rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={openMust ? 'Overall note for your agency (optional)' : 'Overall note for your agency (needed if you request changes)'} />
       <div className="ad-acts">

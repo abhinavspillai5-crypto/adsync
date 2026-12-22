@@ -1916,6 +1916,8 @@ function RealToday({ real, go }) {
   const [steps, setSteps] = useState([])
   const [mts, setMts] = useState(null) // null until loaded, so we never say “all caught up” too early
   const [extras, setExtras] = useState(null)
+  const [pins, setPins] = useState(null)
+  const [events, setEvents] = useState([])
   const [account, setAccount] = useState(null)
   const [picked, setPicked] = useState(() => { try { return localStorage.getItem('adsync.me') || '' } catch { return '' } })
   const [openId, setOpenId] = useState(null)
@@ -1925,6 +1927,7 @@ function RealToday({ real, go }) {
   const load = () => Promise.all([
     portal.loadSteps().then(setSteps),
     portal.loadExtras().then(setExtras),
+    Promise.all([portal.loadApprovalEvents(), portal.loadPins()]).then(([e, p]) => { setEvents(e); setPins(p) }), // together: old rounds’ notes must not flash up
     portal.loadMeetings().then(setMts).catch((e) => { setMts((v) => v || []); setErr(`Meetings didn’t load. ${friendly(e).text}`) }),
   ])
   useEffect(() => { load(); getSession().then((s) => setAccount(s?.user || null)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1958,17 +1961,24 @@ function RealToday({ real, go }) {
   const upcoming = (mts || []).filter((m) => ids.has(m.client_id) && m.status === 'Confirmed' && m.meet_on >= today).sort((a, b) => `${a.meet_on}${a.meet_at}`.localeCompare(`${b.meet_on}${b.meet_at}`)).slice(0, 3)
   const lateOf = (t) => (t.due_on && t.due_on < today ? Math.round((Date.parse(today) - Date.parse(t.due_on)) / 86400000) : 0)
   const late = mine.filter((t) => lateOf(t) > 0).length
-  const loaded = mts && extras
+  const loaded = mts && extras && pins
   const cname = (id) => rows.clients.find((c) => c.id === id)?.name || 'Client'
   // Things only the agency can move forward, across every client.
   const asked = (mts || []).filter((m) => ids.has(m.client_id) && m.status === 'Requested' && m.requested_by === 'client' && m.meet_on >= today)
   const changes = rows.approvals.filter((a) => a.decision === 'Changes requested')
   const toPlan = (extras || []).filter((x) => ids.has(x.client_id) && x.status === 'Approved' && !x.task_id)
   // The client’s turn: shown so the owner knows whom to remind, never counted as the owner’s work.
-  const withClient = rows.approvals.filter((a) => a.stage === 'Client review' && !a.decision)
+  // A client can leave notes and close the page without pressing Request changes. Open notes from this round mean they replied.
+  const notesOn = (a) => {
+    const round = events.filter((e) => e.approval_id === a.id && e.action === 'Reopened').reduce((m, e) => Math.max(m, Date.parse(e.created_at)), 0)
+    return (pins || []).filter((p) => p.approval_id === a.id && p.role === 'Client' && p.status === 'Open' && Date.parse(p.created_at) > round)
+  }
+  const undecided = rows.approvals.filter((a) => a.stage === 'Client review' && !a.decision)
+  const noted = undecided.map((a) => ({ a, notes: notesOn(a) })).filter((x) => x.notes.length)
+  const withClient = undecided.filter((a) => !noted.some((x) => x.a.id === a.id))
   const quoted = (extras || []).filter((x) => ids.has(x.client_id) && x.status === 'Quoted')
   const ago = (d) => { const n = d ? Math.round((Date.parse(today) - Date.parse(new Date(d).toLocaleDateString('en-CA'))) / 86400000) : 0; return n > 0 ? `${n} day${n === 1 ? '' : 's'}` : 'since today' }
-  const needs = asked.length + changes.length + toPlan.length + reviews.length
+  const needs = asked.length + changes.length + noted.length + toPlan.length + reviews.length
   const count = mine.length + needs
   const act = async (id, run, done) => { setBusy(id); setErr(''); setNote(''); try { await run(); await Promise.all([reload(), load()]); setNote(done) } catch (e) { setErr(friendly(e).text) } finally { setBusy('') } }
   const answer = (m, status) => act(m.id, () => portal.change('portal_meetings', m.id, { status }), `Meeting ${status.toLowerCase()}. Tell ${cname(m.client_id)}: ADSYNC doesn’t email them.`)
@@ -2025,6 +2035,7 @@ function RealToday({ real, go }) {
                 <button type="button" className="dp-pill dp-pill--light" disabled={busy === m.id} onClick={() => answer(m, 'Declined')}>Decline</button>
               </>))}
               {changes.map((a) => row(a.id, 'Changes requested', `${a.title} · ${a.version}`, `${cname(a.client_id)}${a.decision_note ? ` · “${a.decision_note}”` : ''}`, <button type="button" className="dp-pill" onClick={() => toApprovals('Decided')}>Open design</button>))}
+              {noted.map(({ a, notes }) => row(a.id, `Client left ${notes.length === 1 ? 'a note' : `${notes.length} notes`}`, `${a.title} · ${a.version}`, `${cname(a.client_id)} · “${notes[notes.length - 1].body}” · no decision sent yet`, <button type="button" className="dp-pill" onClick={() => toApprovals('Waiting')}>Open design</button>))}
               {toPlan.map((x) => row(x.id, 'Extra work approved', `${x.title} · ${money(x.amount)}`, `${cname(x.client_id)} said yes. Plan it so it gets done.`, <button type="button" className="dp-pill" disabled={busy === x.id} onClick={() => plan(x)}>Add as a task</button>))}
               {reviews.map((a) => row(a.id, 'Check before client', `${a.title} · ${a.version}`, cname(a.client_id), <button type="button" className="dp-pill" onClick={() => toApprovals('Waiting')}>Open design</button>))}
             </Card>
