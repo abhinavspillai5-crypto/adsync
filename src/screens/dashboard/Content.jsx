@@ -5,10 +5,12 @@
 import TaskStack from './TaskStack.jsx'
 import BrandArt from '../../components/BrandArt.jsx'
 import SchedulePop from './SchedulePop.jsx'
-import { useRef, useState } from 'react'
-import { CAMPAIGNS, PROJECTS, HOME_CAMPAIGNS } from '../../demo/data.js'
+import { useEffect, useRef, useState } from 'react'
+import { CAMPAIGNS, PROJECTS, HOME_CAMPAIGNS, TEAM } from '../../demo/data.js'
 import Poster, { CAMPAIGN_POSTER, COVER_PHOTO } from '../../components/Poster.jsx'
 import { useDemo } from '../../demo/store.jsx'
+import { initials } from '../../components/PersonFace.jsx'
+import { isSupabaseConfigured, myCard } from '../../lib/supabase.js'
 
 const D = (f) => `./assets/dash/${f}`
 
@@ -128,34 +130,47 @@ const labelOf = (el) => {
 
 
 const STATUS_TONE = { Live: '#158961', 'In review': '#db7301', 'At risk': '#d12b3f', Scheduled: '#4a63c9' }
-function HomeCampaignCard({ c }) {
+// Everyone working on the campaign: its project's lead first, then the team. The signed-in person's own photo
+// stands in for the sample owner, so they see themselves on the campaigns the owner works on.
+const crewOf = (c) => {
+  const p = PROJECTS.find((x) => x.id === c.project)
+  return [...new Set([p?.lead, ...(p?.team || [])])].map((id) => TEAM.find((t) => t.id === id)).filter(Boolean)
+}
+const CREW_MAX = 4
+// The sample portraits are three pictures used more than once. Two people on one card never share a face: the second gets initials.
+const PORTRAIT = { 'team-member-1': 1, 'team-member-5': 1, 'avatar-a': 1, 'team-member-2': 2, 'team-member-4': 2, 'team-member-6': 2, 'team-member-3': 3, 'team-member-7': 3 }
+const facesOf = (crew, myPhoto) => {
+  const used = new Set()
+  return crew.map((x) => {
+    if (x.id === 'abhi' && myPhoto) return { ...x, src: myPhoto }
+    const n = PORTRAIT[x.avatar]
+    if (used.has(n)) return x
+    used.add(n)
+    return { ...x, src: D(`${x.avatar}.png`) }
+  })
+}
+function HomeCampaignCard({ c, myPhoto }) {
   const post = CAMPAIGN_POSTER[c.id] || {}
-  const tone = STATUS_TONE[c.status] || '#6a7597'
+  const crew = crewOf(c)
+  const more = crew.slice(CREW_MAX)
   return (
-    <div className="dz-card" style={{ position: "relative", flexShrink: 0, height: 228.045, width: 211.359 }}>
-      <div style={{ position: "absolute", height: 228.045, left: 0, top: 0, width: 211.359 }}>
-        <div style={{ position: "absolute", top: "-0.49%", right: "-0.53%", bottom: "-0.49%", left: "-0.53%" }}>
-          <img alt="" style={{ display: "block", maxWidth: "none", width: "100%", height: "100%" }} src={D("vector-5.svg")} />
+    <div className="dz-card hc" style={{ position: "relative", flexShrink: 0, height: 228.045, width: 211.359 }}>
+      <img className="hc-shape" alt="" src={D("vector-5.svg")} />
+      <img className="hc-dots" alt="" src={D("dots-three-outline.svg")} />
+      <div className="hc-body">
+        <div className="hc-pic">{COVER_PHOTO[c.id] ? <img className="cover-img no-dark" src={COVER_PHOTO[c.id].src} style={{ objectPosition: COVER_PHOTO[c.id].pos }} alt={`${c.name} on ${c.channel}`} /> : <Poster {...post} thumb label={`${c.name} on ${c.channel}`} />}</div>
+        <p className="hc-name" title={c.name}>{c.name}</p>
+        <p className="hc-meta">{c.channel} · {c.start} – {c.end}</p>
+        <p className="hc-status" style={{ '--tone': STATUS_TONE[c.status] || '#6a7597' }}><span>{c.status}</span><b>{c.progress}%</b></p>
+        <div className="hc-bar"><i style={{ width: `${Math.max(c.progress, 2)}%` }} /></div>
+        <p className="hc-next" title={`Next: ${c.next} · ${c.nextDue}`}>{c.next}</p>
+        <div className="hc-crew" role="group" aria-label={`Working on this: ${crew.map((x) => x.name).join(', ')}`}>
+          {facesOf(crew.slice(0, CREW_MAX), myPhoto).map((x) => (x.src
+            ? <img key={x.id} src={x.src} alt="" title={`${x.name} · ${x.role}`} />
+            : <span key={x.id} title={`${x.name} · ${x.role}`}>{initials(x.name)}</span>))}
+          {more.length > 0 && <b title={more.map((x) => x.name).join(', ')}>+{more.length}</b>}
         </div>
       </div>
-      <div style={{ position: "absolute", left: 173.54, width: 26.698, height: 26.698, top: 196.9 }} data-name="DotsThreeOutline">
-        <img alt="" style={{ position: "absolute", display: "block", top: 0, right: 0, bottom: 0, left: 0, maxWidth: "none", width: "100%", height: "100%" }} src={D("dots-three-outline.svg")} />
-      </div>
-      <div style={{ position: "absolute", overflow: "hidden", height: 100.117, left: 11.13, borderRadius: 16.686, top: 8.9, width: 189.111 }}>{COVER_PHOTO[c.id] ? <img className="cover-img no-dark" src={COVER_PHOTO[c.id].src} style={{ objectPosition: COVER_PHOTO[c.id].pos }} alt={`${c.name} on ${c.channel}`} /> : <Poster {...post} thumb label={`${c.name} on ${c.channel}`} />}</div>
-      <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 700, lineHeight: "normal", left: 11.13, fontSize: 13.349, color: "#000", top: 114.58, width: 189, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</p>
-      <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 300, lineHeight: "normal", left: 11.13, fontSize: 11.124, color: "#000", top: 131.27, whiteSpace: "nowrap" }}>{c.channel}</p>
-      <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 500, lineHeight: "normal", left: 178, fontSize: 11, color: "#000", top: 147.95, whiteSpace: "nowrap" }}>{c.progress}%</p>
-      <p style={{ position: "absolute", margin: 0, display: "flex", alignItems: "center", gap: 5, fontFamily: "var(--font)", fontWeight: 600, lineHeight: "normal", left: 13.35, fontSize: 10, color: tone, top: 147.95, whiteSpace: "nowrap" }}>
-        {c.status.toLowerCase()}<i style={{ width: 5.562, height: 5.562, borderRadius: "50%", background: tone, display: "block" }} />
-      </p>
-      <div style={{ position: "absolute", backgroundColor: "#eceae5", height: 5.562, left: 11.13, borderRadius: 10.125, top: 161.3, width: 189.111 }} data-name="Progress track bg">
-        <div style={{ position: "absolute", height: 5.562, left: 0, borderRadius: 10.125, top: 0, width: `${Math.max(c.progress, 2)}%`, backgroundImage: "linear-gradient(190.65748771173764deg, rgb(110, 153, 255) -13%, rgb(250, 164, 255) 55%, rgb(255, 119, 0) 144%)" }} data-name="Progress fill" />
-      </div>
-      <p style={{ wordBreak: "break-word", position: "absolute", margin: 0, fontFamily: "var(--font)", fontWeight: 500, lineHeight: "12px", left: 11.13, fontSize: 10, color: "#000", top: 172.43, width: 189 }}>
-        <span className="dz-cmeta">{c.start} – {c.end}</span><span className="dz-cmeta">Next: {c.next} · {c.nextDue}</span>
-      </p>
-      <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 11.13, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
-      <div style={{ position: "absolute", backgroundColor: "#f70", borderWidth: 1.112, borderStyle: "solid", borderColor: "#fff", left: 22.25, borderRadius: 16.686, width: 22.248, height: 22.248, top: 196.9 }} />
     </div>
   )
 }
@@ -170,6 +185,8 @@ export default function DashboardContent({ onNav, notify, filters = {}, adsOn = 
   const liveCampaigns = CAMPAIGNS.filter((c) => c.status === 'Live').length
   const pending = approvals.filter((a) => !a.decision)
   const clientPending = pending.filter((a) => a.stage === 'Client review').length
+  const [myPhoto, setMyPhoto] = useState('')
+  useEffect(() => { if (isSupabaseConfigured) myCard().then((m) => setMyPhoto(m.photo)).catch(() => {}) }, []) // empty for guests
   const [ev, setEv] = useState(null) // { id, el, pinned }
   const leave = useRef(0)
   const show = (el, pinned) => { clearTimeout(leave.current); setEv((cur) => ({ id: el.dataset.ev, el, pinned: pinned || (cur?.id === el.dataset.ev && cur.pinned) })) }
@@ -630,7 +647,7 @@ export default function DashboardContent({ onNav, notify, filters = {}, adsOn = 
         </div>
       </div>
       <div className="dz dz--campaigns" style={{ position: "absolute", display: "flex", gap: 25, left: 35, top: 425.76 }}>
-        {HOME_CAMPAIGNS.map((id) => <HomeCampaignCard key={id} c={CAMPAIGNS.find((x) => x.id === id)} />)}
+        {HOME_CAMPAIGNS.map((id) => <HomeCampaignCard key={id} myPhoto={myPhoto} c={CAMPAIGNS.find((x) => x.id === id)} />)}
       </div>
       </>}
       <div className="dz dz--h-tasks" style={{ position: "absolute", display: "flex", gap: 8, alignItems: "center", left: "calc(50% - 184px)", overflow: "hidden", top: 675 - up, width: 679, transform: "translateX(-50%)" }} data-name="Section / Tasks">
