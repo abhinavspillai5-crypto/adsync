@@ -22,7 +22,7 @@ const MARK = { google: <GoogleMark />, apple: <AppleMark /> }
 // never marks anyone as signed in unless the provider actually returned a profile.
 // cloud: Supabase handles the sign-in instead. The browser goes to Google / Apple and comes back
 // signed in (or with an error); App picks the session up on return.
-export default function SocialSignIn({ account, onProfile, onUnlink, cloud, signin }) {
+export default function SocialSignIn({ account, onProfile, onUnlink, cloud, signin, providers = ['google', 'apple'], returnTo = 'account' }) {
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState(null) // { tone: 'info' | 'error', text }
   const [conflict, setConflict] = useState(null) // a provider profile whose email differs from the typed one
@@ -36,7 +36,7 @@ export default function SocialSignIn({ account, onProfile, onUnlink, cloud, sign
     setBusy(id); setMsg(null); setConflict(null)
     if (cloud) {
       try {
-        await signInWithProvider(id, 'account') // navigates away on success; keep the busy state
+        await signInWithProvider(id, returnTo) // navigates away on success; keep the busy state
         return
       } catch (e) {
         if (!alive.current) return
@@ -75,8 +75,8 @@ export default function SocialSignIn({ account, onProfile, onUnlink, cloud, sign
 
   return (
     <div className="social">
-      <div className="social__row">
-        {['google', 'apple'].map((id) => (
+      <div className={`social__row${providers.length === 1 ? ' social__row--one' : ''}`}>
+        {providers.map((id) => (
           <button
             key={id} type="button"
             className={`social-btn social-btn--${id}${busy === id ? ' is-busy' : ''}`}

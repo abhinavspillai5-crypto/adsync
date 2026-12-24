@@ -216,7 +216,7 @@ export default function App() {
     const oauthError = url.searchParams.get('error_description') || url.searchParams.get('error')
     getSession().then((s) => {
       const returning = takeReturn()
-      if (AUTH_RETURN) window.history.replaceState(null, '', `${url.pathname}${window.location.hash}`)
+      if (AUTH_RETURN) window.history.replaceState(null, '', `${url.pathname}${window.location.hash || (PUBLIC.includes(returning) ? `#${returning}` : '')}`)
       if (oauthError) toast(`Sign-in didn’t complete: ${oauthError}`)
       // A portal sign-in must not be pulled into the agency onboarding flow
       if (s && (PUBLIC.includes(returning) || PUBLIC.includes(routeRef.current))) setSession(s)

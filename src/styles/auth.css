@@ -44,3 +44,6 @@
 .pw-toggle:active { transform: translateY(-50%) scale(.92); }
 .pw-toggle:focus-visible { box-shadow: var(--focus); }
 .pw-toggle svg { width: 20px; height: 20px; }
+
+/* One provider only (client portal) */
+.social__row--one { grid-template-columns: minmax(0, 1fr); }

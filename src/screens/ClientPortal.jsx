@@ -5,6 +5,7 @@ import RealProof from '../demo/RealProof.jsx'
 import { DecideBox, DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from '../demo/ApprovalDecision.jsx'
 import { autoLook } from '../components/BrandArt.jsx'
 import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
+import SocialSignIn from '../components/SocialSignIn.jsx'
 import { inr, num } from '../demo/data.js'
 import { friendly, getSession, isSupabaseConfigured, onAuthChange, passwordReset, portal, signIn, signOut } from '../lib/supabase.js'
 
@@ -38,6 +39,7 @@ function SignIn({ onDone }) {
     <section className="rv-card cp-signin" aria-labelledby="cp-t">
       <h1 id="cp-t">{mode === 'signin' ? 'Sign in to your portal' : 'Create your portal account'}</h1>
       <p>Use the email you were invited with. Clients see only their own work; agency teammates see the clients they work on.</p>
+      <SocialSignIn cloud signin={mode === 'signin'} providers={['google']} returnTo="client-portal" />
       <form onSubmit={submit} className="cp-form">
         {mode === 'signup' && <label className="rv-field">Your name<input required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Shown on your approvals and comments" /></label>}
         <label className="rv-field">Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
