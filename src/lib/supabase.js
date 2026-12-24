@@ -145,14 +145,14 @@ export async function loadProfile() {
   const { error } = await sb.rpc('portal_claim') // picks up invites sent to this email
   if (error) throw error
   const [me, ws, teams, mine] = await Promise.all([
-    sb.from('profiles').select('full_name, role').eq('id', uid).maybeSingle(),
+    sb.from('profiles').select('full_name, role, photo').eq('id', uid).maybeSingle(),
     sb.from('workspaces').select('name').eq('owner_id', uid).maybeSingle(),
     sb.from('workspace_members').select('workspace_id, role').eq('user_id', uid),
     sb.from('portal_members').select('client_id, portal_clients(name)').eq('user_id', uid),
   ])
   for (const r of [me, ws, teams, mine]) if (r.error) throw r.error
   return {
-    name: me.data?.full_name || accountFromUser(session.user).name, title: me.data?.role || '',
+    name: me.data?.full_name || accountFromUser(session.user).name, title: me.data?.role || '', photo: me.data?.photo || '',
     workspace: ws.data?.name || '', teams: teams.data,
     clients: mine.data.map((m) => ({ id: m.client_id, name: m.portal_clients?.name || 'Client' })),
   }
@@ -167,12 +167,21 @@ export async function saveProfile({ name, title }) {
   if (error) throw error
   return { name: data.full_name, title: data.role }
 }
-// The name to show for the signed-in person. The profile wins: Google puts its own name back at every sign-in.
-export async function myName() {
+// photo: a small JPEG data URL made by src/lib/photo.js, or '' to remove it (supabase/profile_photo.sql).
+export async function savePhoto(photo) {
+  const sb = await client()
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session) throw new Error('Sign in first.')
+  const { data, error } = await sb.from('profiles').upsert({ id: session.user.id, photo, updated_at: new Date().toISOString() }).select('photo').single()
+  if (error) throw error
+  return data.photo
+}
+// The name and photo to show for the signed-in person. The profile wins: Google puts its own name back at every sign-in.
+export async function myCard() {
   const s = await getSession()
-  if (!s) return ''
-  const { data } = await (await client()).from('profiles').select('full_name').eq('id', s.user.id).maybeSingle()
-  return (data?.full_name || accountFromUser(s.user).name).trim()
+  if (!s) return { name: '', photo: '' }
+  const { data } = await (await client()).from('profiles').select('full_name, photo').eq('id', s.user.id).maybeSingle()
+  return { name: (data?.full_name || accountFromUser(s.user).name).trim(), photo: data?.photo || '' }
 }
 
 // Forgot password (src/screens/ResetPassword.jsx).

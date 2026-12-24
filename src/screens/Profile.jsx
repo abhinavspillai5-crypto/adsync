@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { friendly, getSession, isSupabaseConfigured, loadProfile, onAuthChange, saveProfile, signOut } from '../lib/supabase.js'
+import { useEffect, useRef, useState } from 'react'
+import { friendly, getSession, isSupabaseConfigured, loadProfile, onAuthChange, savePhoto, saveProfile, signOut } from '../lib/supabase.js'
+import { toProfilePhoto } from '../lib/photo.js'
 import { JOB_ROLES } from '../data.js'
 
 // Your profile: #profile. One page for everyone who can sign in: agency owners, their teammates and clients.
@@ -9,6 +10,9 @@ export const initials = (name, email = '') => {
   const w = (name.trim() || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean)
   return ((w[0]?.[0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() || '?'
 }
+
+// The photo, or the initials when there is none. Blank until the name has loaded.
+export const Face = ({ name, email, photo }) => (photo ? <img src={photo} alt="" /> : name || email ? initials(name, email) : '')
 
 function accessRows(p) {
   return [
@@ -26,6 +30,7 @@ export default function Profile({ onSaved, onSignedOut }) {
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
   const [saved, setSaved] = useState(false)
+  const picker = useRef(null)
 
   useEffect(() => {
     document.title = 'ADSYNC · Your profile'
@@ -47,6 +52,19 @@ export default function Profile({ onSaved, onSignedOut }) {
       onSaved?.({ name: x.name, role: x.title })
     } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
   }
+  const putPhoto = async (make) => {
+    setBusy('photo'); setErr('')
+    try {
+      const photo = await savePhoto(await make())
+      setP((v) => ({ ...v, photo }))
+    } catch (x) { setErr(x?.name === 'PhotoError' ? x.message : friendly(x).text) } finally { setBusy('') }
+  }
+  const pickPhoto = (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // so the same picture can be chosen again
+    if (file) putPhoto(() => toProfilePhoto(file))
+  }
+  const removePhoto = async () => { await putPhoto(async () => ''); picker.current?.focus() }
   const out = async () => {
     setBusy('out'); setErr('')
     if (await signOut()) return onSignedOut(Boolean(p?.workspace) || !(p?.teams.length || p?.clients.length))
@@ -78,8 +96,16 @@ export default function Profile({ onSaved, onSignedOut }) {
       {session && (
         <section className="rv-card pf-card" aria-label="Your profile">
           <div className="pf-head">
-            <span className="pf-face" aria-hidden="true">{initials(p?.name || '', email)}</span>
-            <div><h1>{p ? p.name || 'Add your name' : 'Your profile'}</h1><p className="rv-sub">{email}</p></div>
+            <span className="pf-face" aria-hidden="true">{p && <Face name={p.name} email={email} photo={p.photo} />}</span>
+            <div><h1>{p ? p.name || 'Add your name' : 'Your profile'}</h1><p className="rv-sub">{email}</p>
+              {p && (
+                <div className="pf-photo">
+                  <label className="dp-pill dp-pill--light">{busy === 'photo' ? 'Saving…' : p.photo ? 'Change photo' : 'Add photo'}
+                    <input ref={picker} type="file" accept="image/*" disabled={Boolean(busy)} onChange={pickPhoto} /></label>
+                  {p.photo && <button type="button" className="dp-inline" disabled={Boolean(busy)} onClick={removePhoto}>Remove photo</button>}
+                </div>
+              )}
+            </div>
           </div>
           {!p && !err && <p className="rv-sub" role="status">Loading your profile…</p>}
           {!p && err && <button type="button" className="dp-pill dp-pill--light" onClick={load}>Try again</button>}

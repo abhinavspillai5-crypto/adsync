@@ -10,7 +10,7 @@ import AssetPreview from './AssetPreview.jsx'
 import MyData, { SECTIONS as REAL_SECTIONS, KEY as REAL_KEY, Form as AddForm } from './MyData.jsx'
 import { useRealData } from './realData.js'
 import { SampleNewTask, RealNewTask } from './NewTask.jsx'
-import { friendly, getSession, myName, portal } from '../lib/supabase.js'
+import { friendly, getSession, myCard, portal } from '../lib/supabase.js'
 import { isValidElement, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
@@ -1932,7 +1932,7 @@ function RealToday({ real, go }) {
     Promise.all([portal.loadApprovalEvents(), portal.loadPins()]).then(([e, p]) => { setEvents(e); setPins(p) }), // together: old rounds’ notes must not flash up
     portal.loadMeetings().then(setMts).catch((e) => { setMts((v) => v || []); setErr(`Meetings didn’t load. ${friendly(e).text}`) }),
   ])
-  useEffect(() => { load(); getSession().then((s) => setAccount(s?.user || null)); myName().then(setFullName).catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); getSession().then((s) => setAccount(s?.user || null)); myCard().then((c) => setFullName(c.name)).catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const today = isoToday()
   const peopleOf = (t) => {
     const ss = steps.filter((x) => x.task_id === t.id).sort((a, b) => a.position - b.position)

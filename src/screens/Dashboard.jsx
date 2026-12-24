@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
-import { initials } from './Profile.jsx'
+import { Face } from './Profile.jsx'
 import { EmptyHome, MobileHeader, MobileNav, WorkingHome, tabIndex, todayEvents, useIsMobile, useMobileScale } from './dashboard/MobileHome.jsx'
 import ChatBot from '../components/ChatBot.jsx'
-import { myName } from '../lib/supabase.js'
+import { myCard } from '../lib/supabase.js'
 import InviteDialog from './InviteDialog.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
@@ -101,8 +101,8 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   const own = isReal || (real.loading && signedIn)
   const [moreOpen, setMoreOpen] = useState(false)
   // Greet a signed-in owner by their account name, never by the demo's.
-  const [accountName, setAccountName] = useState('')
-  useEffect(() => { if (own) myName().then(setAccountName).catch(() => {}) }, [own])
+  const [{ name: accountName, photo }, setCard] = useState({ name: '', photo: '' })
+  useEffect(() => { if (own) myCard().then(setCard).catch(() => {}) }, [own])
   const name = own ? accountName.split(/\s+/)[0] : draftName
   useEffect(() => { if (isReal) demo.setRole('owner') }, [isReal]) // eslint-disable-line react-hooks/exhaustive-deps
   const canPage = (r, page) => canPageRole(r, page) && (demo.modules.ads || !AD_PAGES.includes(page || 'dashboard'))
@@ -391,7 +391,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
           <span className="dash-invite__icon"><img src={D('users-round-white.svg')} alt="" width="20" height="20" /></span>
           Invite
         </button>
-        {own && <a className="dash-me" href="#profile" aria-label="Your profile" data-tip="Your profile">{accountName ? initials(accountName) : ''}</a>}
+        {own && <a className="dash-me" href="#profile" aria-label="Your profile" data-tip="Your profile"><Face name={accountName} photo={photo} /></a>}
       </div>
 
       <aside className="dash-side" aria-label="Main navigation">
@@ -458,7 +458,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
 
       {isMobile && (
         <>
-          <MobileHeader variant={!sub.page && mEmpty ? 'empty' : 'work'} me={own ? (accountName ? initials(accountName) : ' ') : ''} onMenu={() => setDrawer((v) => !v)} onSearch={() => setMFind((v) => !v)} onBell={own ? undefined : () => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} />
+          <MobileHeader variant={!sub.page && mEmpty ? 'empty' : 'work'} me={own ? <Face name={accountName} photo={photo} /> : null} onMenu={() => setDrawer((v) => !v)} onSearch={() => setMFind((v) => !v)} onBell={own ? undefined : () => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} />
           {mFind && (
             <div className="mx-find">
               <input autoFocus type="search" placeholder="Search clients, projects, tasks…" aria-label="Search clients, projects, tasks" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) runSearch(results[0]) }} />

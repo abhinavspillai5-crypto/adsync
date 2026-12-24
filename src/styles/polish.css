@@ -681,3 +681,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .pf-card .rv-field select { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1.5px solid #e6defb; border-radius: 14px; background: #fff; color: inherit; font: 500 15px var(--font); }
 .pf-card .rv-field select:focus-visible { outline: 2px solid #7359e5; outline-offset: 2px; }
 .rv-top a.dp-pill, .pf-card a.dp-pill { text-decoration: none; }
+.dash-me img, .pf-face img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.pf-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.pf-photo label { position: relative; cursor: pointer; }
+.pf-photo input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.pf-photo label:focus-within { outline: 2px solid #7359e5; outline-offset: 2px; }
