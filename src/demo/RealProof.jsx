@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import PersonFace from '../components/PersonFace.jsx'
 import { friendly, portal } from '../lib/supabase.js'
 
 // Proof room on a real approval: the file being approved (supabase/approval_files.sql) and feedback pins, each a
@@ -153,6 +154,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
           {list.map((p) => (
             <li key={p.id} className={`pr-item${p.status === 'Resolved' ? ' is-done' : ''}${hot === p.id ? ' is-hot' : ''}`} onMouseEnter={() => setHot(p.id)} onMouseLeave={() => setHot('')}>
               <span className={`pr-num pr-num--${p.kind}`}>{p.n}</span>
+              <PersonFace id={p.author_id} name={p.author_name || p.role} />
               <span className="pr-body"><b>{KINDS[p.kind]}</b> <em>{p.author_name || p.role}{p.role === 'Team' ? ' · Team' : ''}{p.x != null ? ' · on the picture' : ''}</em><span>{p.body}</span></span>
               {p.status === 'Resolved' && <span className="pr-chip pr-chip--done">{p.kind === 'taste' ? 'Noted' : 'Fixed'}</span>}
               {role === 'Team' && <button type="button" className="dp-link" disabled={busy === p.id} onClick={() => flip(p)}>{p.status === 'Resolved' ? 'Reopen' : p.kind === 'taste' ? 'Mark noted' : 'Mark fixed'}</button>}

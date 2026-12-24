@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PersonFace from '../components/PersonFace.jsx'
 import { friendly, portal, reviewLink } from '../lib/supabase.js'
 
 // Real approvals (supabase/approvals.sql). The database decides who may decide: only a client member, only while
@@ -6,12 +7,13 @@ import { friendly, portal, reviewLink } from '../lib/supabase.js'
 const when = (t) => (t ? new Date(t).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '')
 
 // "Approved by Priya on 12 Mar 2026, 4:10 pm · v2" plus the client's note.
-export function DecisionLine({ approval: a }) {
+export function DecisionLine({ approval: a, events = [] }) {
   if (!a.decision) return null
+  const last = events.filter((e) => e.approval_id === a.id && e.action === a.decision).at(-1)
   const ok = a.decision === 'Approved'
   return (
     <div className={`ad-done ${ok ? 'ad-done--ok' : 'ad-done--warn'}`} role="note">
-      <b>{ok ? 'Approved' : 'Changes requested'}{a.decided_by_name ? ` by ${a.decided_by_name}` : ''}</b>
+      <b>{a.decided_by_name && <PersonFace id={last?.actor_id} name={a.decided_by_name} />}{ok ? 'Approved' : 'Changes requested'}{a.decided_by_name ? ` by ${a.decided_by_name}` : ''}</b>
       <small>{[a.decided_at && when(a.decided_at), a.version].filter(Boolean).join(' · ')}</small>
       {a.decision_note && <p>“{a.decision_note}”</p>}
     </div>
@@ -27,7 +29,7 @@ export function DecisionTrail({ events }) {
       <ol>
         {events.map((e) => (
           <li key={e.id}>
-            <b>{e.actor_name || e.role}</b> {e.action === 'Approved' ? 'approved' : e.action === 'Reopened' ? 'reopened for review' : 'requested changes on'} <b>{e.version}</b>
+            <PersonFace id={e.actor_id} name={e.actor_name || e.role} /> <b>{e.actor_name || e.role}</b> {e.action === 'Approved' ? 'approved' : e.action === 'Reopened' ? 'reopened for review' : 'requested changes on'} <b>{e.version}</b>
             <small>{when(e.created_at)} · {e.role === 'Team' ? 'Agency' : 'Client'}</small>
             {e.note && <p>“{e.note}”</p>}
           </li>

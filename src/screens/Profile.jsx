@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { friendly, getSession, isSupabaseConfigured, loadProfile, onAuthChange, savePhoto, saveProfile, signOut } from '../lib/supabase.js'
+import { forgetFaces, initials } from '../components/PersonFace.jsx'
 import { toProfilePhoto } from '../lib/photo.js'
 import { JOB_ROLES } from '../data.js'
 
 // Your profile: #profile. One page for everyone who can sign in: agency owners, their teammates and clients.
 // Name and job title are the person's own row in public.profiles. What they can do in ADSYNC is read from the
 // database (who owns the workspace, who was invited) and can't be changed here.
-export const initials = (name, email = '') => {
-  const w = (name.trim() || email.split('@')[0]).split(/[\s._-]+/).filter(Boolean)
-  return ((w[0]?.[0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() || '?'
-}
-
 // The photo, or the initials when there is none. Blank until the name has loaded.
 export const Face = ({ name, email, photo }) => (photo ? <img src={photo} alt="" /> : name || email ? initials(name, email) : '')
 
@@ -56,6 +52,7 @@ export default function Profile({ onSaved, onSignedOut }) {
     setBusy('photo'); setErr('')
     try {
       const photo = await savePhoto(await make())
+      forgetFaces()
       setP((v) => ({ ...v, photo }))
     } catch (x) { setErr(x?.name === 'PhotoError' ? x.message : friendly(x).text) } finally { setBusy('') }
   }
@@ -131,7 +128,7 @@ export default function Profile({ onSaved, onSignedOut }) {
                     </select>
                   </label>
                 )}
-                <p className="rv-sub">This name appears on your feedback and decisions.</p>
+                <p className="rv-sub">Your name and photo appear on your feedback and decisions. Only people working on the same client see the photo.</p>
                 <button type="submit" className="dp-pill" disabled={!dirty || Boolean(busy)}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
               </form>
               {saved && !dirty && <p role="status">Saved.</p>}

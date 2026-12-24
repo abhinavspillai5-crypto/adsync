@@ -311,7 +311,7 @@ export default function ClientPortal() {
                       <Badge>{x.decision || (mine ? 'Waiting for you' : isTeam && x.stage === 'Client review' ? 'Waiting on client' : x.stage)}</Badge>
                       <RealProof approval={x} pins={pinRows} role={isTeam ? 'Team' : 'Client'} onChanged={loadPins} files={files} onFiles={isTeam ? loadFiles : undefined} />
                       {mine && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
-                      <DecisionLine approval={x} />
+                      <DecisionLine approval={x} events={evs} />
                       {!isTeam && x.decision === 'Changes requested' && <p className="ad-next">Your agency is making the changes. The new version will appear here for you to review.</p>}
                       {isTeam && !x.decision && x.stage === 'Client review' && <ShareLinkBox approval={x} />}
                       {isTeam && x.decision && <div className="dp-actions"><ReopenBox approval={x} onDone={async () => { await Promise.all([load(), loadEvs(), loadFiles()]) }} /></div>}

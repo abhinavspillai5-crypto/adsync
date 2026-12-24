@@ -376,6 +376,12 @@ export const portal = {
     return Array.isArray(data) ? data : []
   },
   // Proof room pins on approvals (supabase/proof_pins.sql). The database sets who wrote a pin and who may close it.
+  // Photos of people on my clients, by id (supabase/profile_faces.sql).
+  async faces(ids) {
+    const { data, error } = await (await client()).rpc('portal_faces', { p_ids: ids })
+    if (error) throw error
+    return data || []
+  },
   async loadPins() {
     const r = await (await client()).from('portal_pins').select('*').order('created_at')
     return !r.error && Array.isArray(r.data) ? r.data : []

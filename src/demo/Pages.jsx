@@ -1162,7 +1162,7 @@ function RealApprovals({ real, go }) {
             {a.note && <p>{a.note}</p>}
             {!a.decision && pinRows.some((p) => p.approval_id === a.id && p.kind === 'must' && p.status === 'Open') && <p className="pr-warn" role="note"><b>Must-change feedback is still open.</b> Mark each fixed once you have changed it.</p>}
             <RealProof approval={a} pins={pinRows} role="Team" onChanged={loadPins} files={files} onFiles={loadFiles} />
-            <DecisionLine approval={a} />
+            <DecisionLine approval={a} events={evs} />
             <DecisionTrail events={evs.filter((e) => e.approval_id === a.id)} />
             <div className="dp-actions">
               {a.decision
