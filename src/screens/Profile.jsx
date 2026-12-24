@@ -13,7 +13,7 @@ export const Face = ({ name, email, photo }) => (photo ? <img src={photo} alt=""
 function accessRows(p) {
   return [
     ...(p.workspace ? [{ key: 'owner', role: 'Owner', where: p.workspace, can: 'You see every client, invite people, and look after quotes and invoices.' }] : []),
-    ...p.teams.map((t) => ({ key: t.workspace_id, role: t.role || 'Teammate', where: 'Agency team', can: 'You see the agency’s clients, upload designs and reply to feedback. Your agency sets this role.' })),
+    ...p.teams.map((t) => ({ key: t.workspace_id, role: t.role || 'Teammate', where: t.name, can: 'You see the agency’s clients, upload designs and reply to feedback. Your agency sets this role.' })),
     ...p.clients.map((c) => ({ key: c.id, role: 'Client', where: c.name, can: 'You see only your own work, and you approve it or ask for changes.' })),
   ]
 }
@@ -79,7 +79,7 @@ export default function Profile({ onSaved, onSignedOut }) {
       <header className="rv-top">
         <span className="rv-brand">ADSYNC</span>
         <span className="po-who">Your profile</span>
-        {p ? <a className="dp-pill dp-pill--light" href={p.workspace ? '#dashboard/today' : '#client-portal'}>{p.workspace ? 'Back to dashboard' : 'Back to portal'}</a> : <span />}
+        {p ? <a className="dp-pill dp-pill--light" href={p.workspace || p.teams.length ? '#dashboard/today' : '#client-portal'}>{p.workspace || p.teams.length ? 'Back to dashboard' : 'Back to portal'}</a> : <span />}
       </header>
 
       {session === undefined && <p className="rv-sub" role="status">Checking your sign-in…</p>}

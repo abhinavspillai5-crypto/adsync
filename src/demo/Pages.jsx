@@ -30,6 +30,7 @@ import { HealthCard, HealthDial } from './HealthParts.jsx'
 import { Thread, Timeline } from './ApprovalParts.jsx'
 import ProofRoom from './ProofRoom.jsx'
 import RealProof from './RealProof.jsx'
+import TeamTaskDetail from './TeamTaskDetail.jsx'
 import { DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from './ApprovalDecision.jsx'
 import { tally, usePins } from './pins.js'
 import SendDialog from './SendDialog.jsx'
@@ -932,7 +933,7 @@ function TimeForm({ task, onDone }) {
   )
 }
 function RealTasks({ real, go }) {
-  const { rows, replace, append, reload } = real
+  const { rows, replace, append, reload, team } = real
   const [openId, setOpenId] = useState(null)
   const [steps, setSteps] = useState([])
   const loadSteps = () => portal.loadSteps().then(setSteps)
@@ -945,9 +946,13 @@ function RealTasks({ real, go }) {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState('')
   const projectOf = (id) => rows.projects.find((p) => p.id === id)
-  const list = rows.tasks
+  const isMe = (n) => Boolean(team?.names.includes(normName(n)))
+  const onIt = (t) => { const ss = steps.filter((x) => x.task_id === t.id); return (ss.length ? ss.map((x) => x.person) : String(t.assignee || '').split(',')).some(isMe) }
+  const canMove = (t) => !team || (onIt(t) && !t.client_step) // the database checks this too
+  const [whose, setWhose] = useState('Mine')
+  const list = team && whose === 'Mine' ? rows.tasks.filter(onIt) : rows.tasks
   const today = new Date().toISOString().slice(0, 10)
-  const chain = list.map((r) => fromRow(r, today, rows.clients.find((c) => c.id === projectOf(r.project_id)?.client_id)?.name || 'The client'))
+  const chain = rows.tasks.map((r) => fromRow(r, today, rows.clients.find((c) => c.id === projectOf(r.project_id)?.client_id)?.name || 'The client'))
   const chainOf = (id) => chain.find((c) => c.id === id)
   const setStatus = async (t, status) => {
     if (!status || status === t.status || busy) return
@@ -955,19 +960,20 @@ function RealTasks({ real, go }) {
     if (t.relay && status === 'Done' && steps.some((x) => x.task_id === t.id && !x.done_at)) { setNote(`${t.title} closes when everyone has finished their step`); setErr('Open the task and mark each person’s step done. It closes by itself after the last one.'); return }
     if (b && status !== 'To do') { setNote(`${t.title} is waiting on ${b.title} (${firstName(b)})`); setErr(`Waiting on ${firstName(b)}: finish “${b.title}” first.`); return }
     setBusy(t.id); setErr('')
-    try { replace('tasks', await portal.change('portal_tasks', t.id, { status }))
+    try {
+      if (team) { await portal.teamTask(t.id, status); replace('tasks', { ...t, status }) } else replace('tasks', await portal.change('portal_tasks', t.id, { status }))
       const next = status === 'Done' ? unlockedBy(chain, chainOf(t.id)) : []
       setNote(next.length ? `${t.title} is done. ${next.map((n) => `${firstName(n)} is up: ${n.title}`).join('; ')}` : `${t.title} moved to ${status}`) } catch (e) { setErr(friendly(e).text) } finally { setBusy('') }
   }
   const move = (t, dir) => setStatus(t, COLS[Math.max(0, Math.min(COLS.length - 1, COLS.indexOf(t.status) + dir))])
   const drop = (col) => { const t = list.find((x) => x.id === drag); setDrag(null); setOver(null); if (t) setStatus(t, col) }
   return (
-    <Page title="Tasks" sub={`${list.filter((t) => t.status !== 'Done').length} open · ${list.filter((t) => t.status !== 'Done' && t.due_on && t.due_on < today).length} overdue · your real data`}
-      actions={<button className="dp-pill dp-pill--light" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New task +'}</button>}>
+    <Page title="Tasks" sub={`${list.filter((t) => t.status !== 'Done').length} open · ${list.filter((t) => t.status !== 'Done' && t.due_on && t.due_on < today).length} overdue · ${team ? team.name : 'your real data'}`}
+      actions={team ? null : <button className="dp-pill dp-pill--light" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New task +'}</button>}>
       {adding && <RealNewTask projects={rows.projects} tasks={rows.tasks} onSaved={(r) => { append('tasks', r); setNote(`Task ${r.title} created`) }} onClose={() => setAdding(false)} />}
       {err && <p className="md-err" role="alert">{err}</p>}
-      <HoldUps tasks={chain} go={go} />
-      {openId && list.find((x) => x.id === openId) && (() => { const t = list.find((x) => x.id === openId); const pr = projectOf(t.project_id); return <RealTaskDetail task={t} project={pr} client={rows.clients.find((c) => c.id === pr?.client_id)} campaigns={rows.campaigns.filter((c) => c.client_id === pr?.client_id)} steps={steps} onChanged={refresh} onClose={() => setOpenId(null)} /> })()}
+      {team ? <Tabs label="Whose tasks" value={whose} options={['Mine', 'Everyone']} onChange={setWhose} /> : <HoldUps tasks={chain} go={go} />}
+      {openId && list.find((x) => x.id === openId) && (() => { const t = list.find((x) => x.id === openId); const pr = projectOf(t.project_id); if (team) return <TeamTaskDetail task={t} project={pr} client={rows.clients.find((c) => c.id === pr?.client_id)} steps={steps} isMe={isMe} mine={onIt(t)} blockedBy={blocker(chain, chainOf(t.id))} onChanged={refresh} onClose={() => setOpenId(null)} />; return <RealTaskDetail task={t} project={pr} client={rows.clients.find((c) => c.id === pr?.client_id)} campaigns={rows.campaigns.filter((c) => c.client_id === pr?.client_id)} steps={steps} onChanged={refresh} onClose={() => setOpenId(null)} /> })()}
       <div className="dp-board">
         {COLS.map((col) => (
           <div key={col} className={`dp-col${over === col && drag ? ' is-over' : ''}`} data-col={col}
@@ -976,7 +982,7 @@ function RealTasks({ real, go }) {
             onDrop={(e) => { e.preventDefault(); drop(col) }}>
             <h2>{col} <span>{list.filter((t) => t.status === col).length}</span></h2>
             {list.filter((t) => t.status === col).map((t) => (
-              <div key={t.id} className={`dp-task${blocker(chain, chainOf(t.id)) ? ' is-blocked' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable={!blocker(chain, chainOf(t.id))}
+              <div key={t.id} className={`dp-task${blocker(chain, chainOf(t.id)) ? ' is-blocked' : ''}${drag === t.id ? ' is-dragging' : ''}`} draggable={canMove(t) && !blocker(chain, chainOf(t.id))}
                 onDragStart={(e) => { setDrag(t.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.id) }}
                 onDragEnd={() => { setDrag(null); setOver(null) }}>
                 <button type="button" className="td-open dp-clamp" title="Open task details" onClick={() => setOpenId(t.id)}>{t.title}</button>
@@ -986,8 +992,8 @@ function RealTasks({ real, go }) {
                 <small className={t.status !== 'Done' && t.due_on && t.due_on < today ? 'is-red' : ''}>{t.due_on ? `Due ${t.due_on}` : 'No due date'}{t.assignee ? ` · ${t.assignee}` : ''}</small>
                 <span className="dp-task__foot">
                   <span className="dp-task__moves">
-                    <button disabled={busy === t.id || col === COLS[0]} onClick={() => move(t, -1)} aria-label={`Move ${t.title} back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`}>‹</button>
-                    <button disabled={busy === t.id || col === COLS[3]} onClick={() => move(t, 1)} aria-label={`Move ${t.title} on to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`}>›</button>
+                    <button disabled={!canMove(t) || busy === t.id || col === COLS[0]} onClick={() => move(t, -1)} aria-label={`Move ${t.title} back to ${COLS[Math.max(0, COLS.indexOf(col) - 1)]}`}>‹</button>
+                    <button disabled={!canMove(t) || busy === t.id || col === COLS[3]} onClick={() => move(t, 1)} aria-label={`Move ${t.title} on to ${COLS[Math.min(3, COLS.indexOf(col) + 1)]}`}>›</button>
                   </span>
                 </span>
               </div>
@@ -995,8 +1001,8 @@ function RealTasks({ real, go }) {
           </div>
         ))}
       </div>
-      {!list.length && <Empty>No tasks yet. Add a project, then tasks, in My data.</Empty>}
-      <p className="dp-muted dp-hint">Drag a card to another column, or use the ‹ › buttons. Changes save to your account. Add tasks in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      {!list.length && <Empty>{team ? 'No tasks here yet. Your agency adds them.' : 'No tasks yet. Add a project, then tasks, in My data.'}</Empty>}
+      {team ? <p className="dp-muted dp-hint">You can move your own tasks. Your agency adds and assigns them.</p> : <p className="dp-muted dp-hint">Drag a card to another column, or use the ‹ › buttons. Changes save to your account. Add tasks in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>}
       <span className="sr-only" role="status" aria-live="polite">{note}</span>
     </Page>
   )
@@ -1150,7 +1156,7 @@ function RealApprovals({ real, go }) {
     await Promise.all([loadEvs(), loadFiles()])
   }
   return (
-    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · your real data`} actions={add.button}>
+    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · ${real.team ? real.team.name : 'your real data'}`} actions={add.button}>
       {add.panel}
       <Tabs label="Approval state" value={tab} options={['Waiting', 'Decided']} onChange={setTab} />
       {msg && <p className="md-err" role="alert">{msg}</p>}
@@ -1174,7 +1180,7 @@ function RealApprovals({ real, go }) {
         ))}
         {!list.length && <Empty>{tab === 'Waiting' ? 'All caught up. Nothing waiting for approval.' : 'No decisions yet.'}</Empty>}
       </div>
-      <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>
+      {!real.team && <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>}
     </Page>
   )
 }
@@ -1913,7 +1919,7 @@ const CampaignDetail = ({ id, go, notify }) => <CampaignDetailPage id={id} go={g
 const normName = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ')
 const dayText = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 function RealToday({ real, go }) {
-  const { rows, reload } = real
+  const { rows, reload, team } = real // team: set when a teammate, not the owner, is looking
   const [steps, setSteps] = useState([])
   const [mts, setMts] = useState(null) // null until loaded, so we never say “all caught up” too early
   const [extras, setExtras] = useState(null)
@@ -1943,7 +1949,7 @@ function RealToday({ real, go }) {
   const mail = (account?.email || '').split('@')[0]
   const guess = names.find((n) => normName(n) === normName(full)) || names.find((n) => full && normName(n.split(' ')[0]) === normName(full.split(' ')[0])) || names.find((n) => mail && normName(n.replace(/\s+/g, '.')) === normName(mail)) || ''
   const me = picked || guess
-  const isMe = (n) => me && normName(n) === normName(me)
+  const isMe = (n) => (team ? team.names.includes(normName(n)) : me && normName(n) === normName(me))
   const choose = (v) => { setPicked(v); try { localStorage.setItem('adsync.me', v) } catch { /* ignore */ } }
   const clientName = (t) => rows.clients.find((c) => c.id === rows.projects.find((p) => p.id === t.project_id)?.client_id)?.name || 'The client'
   const chain = rows.tasks.map((r) => fromRow(r, today, clientName(r)))
@@ -1958,7 +1964,7 @@ function RealToday({ real, go }) {
   const blocked = (t) => blocker(chain, chain.find((c) => c.id === t.id))
   const mine = involved.filter((t) => { const { cur } = info(t); return !blocked(t) && (cur ? isMe(cur.person) : true) }).sort((a, b) => (a.due_on || '9999').localeCompare(b.due_on || '9999'))
   const others = involved.filter((t) => !mine.includes(t))
-  const reviews = rows.approvals.filter((a) => a.stage === 'Internal review' && !a.decision)
+  const reviews = team ? [] : rows.approvals.filter((a) => a.stage === 'Internal review' && !a.decision) // the owner checks these
   const ids = new Set(rows.clients.map((c) => c.id))
   const upcoming = (mts || []).filter((m) => ids.has(m.client_id) && m.status === 'Confirmed' && m.meet_on >= today).sort((a, b) => `${a.meet_on}${a.meet_at}`.localeCompare(`${b.meet_on}${b.meet_at}`)).slice(0, 3)
   const lateOf = (t) => (t.due_on && t.due_on < today ? Math.round((Date.parse(today) - Date.parse(t.due_on)) / 86400000) : 0)
@@ -2002,14 +2008,15 @@ function RealToday({ real, go }) {
   const finish = async (t) => {
     const { cur } = info(t); setBusy(t.id); setErr(''); setNote('')
     try {
-      if (cur) await portal.change('portal_task_steps', cur.id, { done_at: new Date().toISOString() })
+      if (team) await (cur ? portal.teamStep(cur.id, true) : portal.teamTask(t.id, 'Done'))
+      else if (cur) await portal.change('portal_task_steps', cur.id, { done_at: new Date().toISOString() })
       else await portal.change('portal_tasks', t.id, { status: 'Done' })
       await reload(); load(); setNote(`Done: ${t.title}`)
     } catch (e) { setErr(friendly(e).text) } finally { setBusy('') }
   }
   const t0 = openId && rows.tasks.find((x) => x.id === openId)
   const pr0 = t0 && rows.projects.find((p) => p.id === t0.project_id)
-  if (!rows.clients.length) {
+  if (!rows.clients.length && !team) {
     return (
       <Page title="Today" sub="Your real data">
         <Card title="Start with your first client">
@@ -2020,15 +2027,15 @@ function RealToday({ real, go }) {
     )
   }
   return (
-    <Page title="Today" sub="What needs you, and what clients still owe you · your real data"
-      actions={names.length > 0 && <label className="dp-field"><span>Show tasks for</span><select value={me || ''} onChange={(e) => choose(e.target.value)}><option value="">Choose your name…</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}>
+    <Page title="Today" sub={team ? `Your work at ${team.name}` : 'What needs you, and what clients still owe you · your real data'}
+      actions={!team && names.length > 0 && <label className="dp-field"><span>Show tasks for</span><select value={me || ''} onChange={(e) => choose(e.target.value)}><option value="">Choose your name…</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}>
       {err && <p className="md-err" role="alert">{err}</p>}
       {note && <p className="dp-note" role="status">{note}</p>}
       {!loaded ? <Card><p className="dp-muted" role="status">Loading your day…</p></Card> : (
         <>
           <div className="td-hero" role="status">
             <b>{count ? `${count} thing${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} you` : 'Nothing needs you right now'}</b>
-            <small>{late ? `${late} task${late === 1 ? ' is' : 's are'} past the date. Start there.` : withClient.length + quoted.length ? `${withClient.length + quoted.length} waiting on clients.` : count ? 'No task is late.' : 'New requests from clients will show up here.'}</small>
+            <small>{late ? `${late} task${late === 1 ? ' is' : 's are'} past the date. Start there.` : withClient.length + quoted.length ? `${withClient.length + quoted.length} waiting on clients.` : count ? 'No task is late.' : team ? 'New tasks and client changes will show up here.' : 'New requests from clients will show up here.'}</small>
           </div>
           {needs > 0 && (
             <Card title={`Needs you · ${needs}`}>
@@ -2042,7 +2049,7 @@ function RealToday({ real, go }) {
               {reviews.map((a) => row(a.id, 'Check before client', `${a.title} · ${a.version}`, cname(a.client_id), <button type="button" className="dp-pill" onClick={() => toApprovals('Waiting')}>Open design</button>))}
             </Card>
           )}
-          <Card title={me ? `Your tasks · ${mine.length}` : 'Your tasks'} link={{ label: 'All tasks', go: () => go('tasks') }}>
+          <Card title={me || team ? `Your tasks · ${mine.length}` : 'Your tasks'} link={{ label: 'All tasks', go: () => go('tasks') }}>
             {mine.map((t) => (
               <div key={t.id} className="td-item">
                 <button type="button" className="td-main" onClick={() => setOpenId(t.id)}>
@@ -2053,7 +2060,7 @@ function RealToday({ real, go }) {
                 <button type="button" className="dp-pill" disabled={busy === t.id} onClick={() => finish(t)}>{info(t).cur ? 'My part is done' : 'Mark done'}</button>
               </div>
             ))}
-            {!mine.length && <Empty>{me ? 'No tasks are waiting on you.' : names.length ? 'Choose your name at the top to see your tasks.' : 'Put your name on a task and it will show up here.'}</Empty>}
+            {!mine.length && <Empty>{team ? 'No tasks are waiting on you. When your agency gives you one, it shows up here.' : me ? 'No tasks are waiting on you.' : names.length ? 'Choose your name at the top to see your tasks.' : 'Put your name on a task and it will show up here.'}</Empty>}
           </Card>
           {withClient.length + quoted.length > 0 && (
             <Card title={`Waiting on clients · ${withClient.length + quoted.length}`}>
@@ -2074,7 +2081,8 @@ function RealToday({ real, go }) {
           )}
         </>
       )}
-      {t0 && <RealTaskDetail task={t0} project={pr0} client={rows.clients.find((c) => c.id === pr0?.client_id)} campaigns={rows.campaigns.filter((c) => c.client_id === pr0?.client_id)} steps={steps} onChanged={async () => { await reload(); load() }} onClose={() => setOpenId(null)} />}
+      {t0 && team && <TeamTaskDetail task={t0} project={pr0} client={rows.clients.find((c) => c.id === pr0?.client_id)} steps={steps} isMe={isMe} mine={peopleOf(t0).some(isMe)} blockedBy={blocked(t0)} onChanged={async () => { await reload(); load() }} onClose={() => setOpenId(null)} />}
+      {t0 && !team && <RealTaskDetail task={t0} project={pr0} client={rows.clients.find((c) => c.id === pr0?.client_id)} campaigns={rows.campaigns.filter((c) => c.client_id === pr0?.client_id)} steps={steps} onChanged={async () => { await reload(); load() }} onClose={() => setOpenId(null)} />}
     </Page>
   )
 }

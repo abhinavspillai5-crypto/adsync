@@ -21,7 +21,7 @@ import { useFitToScreen } from './fit.js'
 import Tooltip from './Tooltip.jsx'
 import Ambient from './components/Ambient.jsx'
 import { initialData, validateAccount, validateWorkspace } from './data.js'
-import { accountFromUser, friendly, isSupabaseConfigured as cloud, loadSaved, peekReturn, getSession, onAuthChange, saveOnboarding, signOut, takeReturn } from './lib/supabase.js'
+import { accountFromUser, friendly, isSupabaseConfigured as cloud, loadSaved, peekReturn, portal, getSession, onAuthChange, saveOnboarding, signOut, takeReturn } from './lib/supabase.js'
 import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_IRIS, HANDOFF_SWAP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
 // Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
@@ -202,6 +202,8 @@ export default function App() {
         const saved = await loadSaved()
         d = mergeSaved(d, saved)
         launched = Boolean(saved?.launched)
+        // Invited to an agency: open their work, not the set-up for an agency of their own.
+        if (!launched && dest === 'auto') launched = await portal.load().then(() => portal.myTeams()).then((t) => t.length > 0).catch(() => false)
       } catch (e) {
         toast(`Signed in, but your saved setup didn’t load: ${friendly(e).text}`)
       }
@@ -302,7 +304,7 @@ export default function App() {
     case 'pulse': screen = <PulseAnswer />; break
     case 'approve': screen = <ApproveLink />; break
     case 'portal': screen = <Portal />; break
-    case 'client-portal': screen = <ClientPortal />; break
+    case 'client-portal': screen = <ClientPortal returned={AUTH_RETURN} />; break
     case 'profile': screen = <Profile onSaved={(a) => setData((d) => ({ ...d, account: { ...d.account, ...a } }))} onSignedOut={signedOut} />; break
     case 'reset-password': screen = <ResetPassword onSignIn={(from) => { if (from === 'account') setAuthMode('signin'); go(from) }} />; break
     case 'about': screen = <About />; break

@@ -132,7 +132,7 @@ export async function signOut() {
     const { data } = await sb.auth.getSession()
     if (data.session) return false
   } catch { return false }
-  try { localStorage.removeItem('adsync.me') } catch { /* ignore */ } // Today's "this is me" belongs to the person who left
+  try { ['adsync.me', 'adsync.side'].forEach((k) => localStorage.removeItem(k)) } catch { /* ignore */ } // Today's "this is me" belongs to the person who left
   return true
 }
 
@@ -147,7 +147,7 @@ export async function loadProfile() {
   const [me, ws, teams, mine] = await Promise.all([
     sb.from('profiles').select('full_name, role, photo').eq('id', uid).maybeSingle(),
     sb.from('workspaces').select('name').eq('owner_id', uid).maybeSingle(),
-    sb.from('workspace_members').select('workspace_id, role').eq('user_id', uid),
+    sb.rpc('portal_my_teams'),
     sb.from('portal_members').select('client_id, portal_clients(name)').eq('user_id', uid),
   ])
   for (const r of [me, ws, teams, mine]) if (r.error) throw r.error
@@ -510,6 +510,25 @@ export const portal = {
   async addMany(table, rows) {
     if (!rows.length) return
     const { error } = await (await client()).from(table).insert(rows)
+    if (error) throw error
+  },
+  // Teammates (supabase/team_tasks.sql): the agencies I work for, the names tasks know me by, and moving my own part.
+  async myTeams() {
+    const { data, error } = await (await client()).rpc('portal_my_teams')
+    if (error) throw error
+    return data || []
+  },
+  async myNames() {
+    const { data, error } = await (await client()).rpc('portal_my_names')
+    if (error) throw error
+    return data || []
+  },
+  async teamTask(id, status) {
+    const { error } = await (await client()).rpc('portal_team_task_status', { p_task: id, p_status: status })
+    if (error) throw error
+  },
+  async teamStep(id, done) {
+    const { error } = await (await client()).rpc('portal_team_step_done', { p_step: id, p_done: done })
     if (error) throw error
   },
   // Task detail (supabase/task_detail.sql): steps for every task, and the notes of one task. Empty if that script hasn't run.

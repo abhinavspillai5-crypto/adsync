@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import BrandArt, { lookOf } from '../components/BrandArt.jsx'
 import { Badge } from '../demo/Pages.jsx'
 import RealProof from '../demo/RealProof.jsx'
@@ -16,8 +16,8 @@ import { friendly, getSession, isSupabaseConfigured, onAuthChange, passwordReset
 const dm = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '—')
 const dmy = (d) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—')
 
-function SignIn({ onDone }) {
-  const [mode, setMode] = useState('signin')
+function SignIn({ onDone, team }) {
+  const [mode, setMode] = useState(team ? 'signup' : 'signin')
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
   const [name, setName] = useState('')
@@ -37,8 +37,8 @@ function SignIn({ onDone }) {
   }
   return (
     <section className="rv-card cp-signin" aria-labelledby="cp-t">
-      <h1 id="cp-t">{mode === 'signin' ? 'Sign in to your portal' : 'Create your portal account'}</h1>
-      <p>Use the email you were invited with. Clients see only their own work; agency teammates see the clients they work on.</p>
+      <h1 id="cp-t">{team ? (mode === 'signin' ? 'Sign in to your team' : 'Join your team') : mode === 'signin' ? 'Sign in to your portal' : 'Create your portal account'}</h1>
+      <p>{team ? 'Use the email your agency invited. Your tasks open right after.' : 'Use the email you were invited with. Clients see only their own work; agency teammates see the clients they work on.'}</p>
       <SocialSignIn cloud signin={mode === 'signin'} providers={['google']} returnTo="client-portal" />
       <form onSubmit={submit} className="cp-form">
         {mode === 'signup' && <label className="rv-field">Your name<input required minLength={2} maxLength={120} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Shown on your approvals and comments" /></label>}
@@ -221,7 +221,8 @@ function AgencyTools({ clientId, clients, reload, onPick, workspaceId }) {
   )
 }
 
-export default function ClientPortal() {
+export default function ClientPortal({ returned }) {
+  const forTeam = window.location.hash.startsWith('#client-portal/team')
   const [session, setSession] = useState(undefined) // undefined = checking
   const [data, setData] = useState(null)
   const [err, setErr] = useState('')
@@ -233,6 +234,7 @@ export default function ClientPortal() {
   const [evs, setEvs] = useState([])
   const [files, setFiles] = useState([])
   const [pnames, setPnames] = useState({})
+  const fresh = useRef(false) // just signed in, so a teammate goes on to the dashboard, where their tasks are
   const [deciding, setDeciding] = useState('')
   const [reply, setReply] = useState({})
   const [sending, setSending] = useState('')
@@ -240,10 +242,16 @@ export default function ClientPortal() {
     if (!window.location.hash.startsWith('#client-portal')) window.location.hash = 'client-portal'
     document.title = 'Client portal · Adsync'
     if (!isSupabaseConfigured) { setSession(null); return undefined }
+    if (returned) fresh.current = true // back from Google
     getSession().then(setSession).catch(() => setSession(null))
     return onAuthChange((ev, s) => { setSession(s || null); if (ev === 'SIGNED_OUT') setData(null) })
   }, [])
-  const load = useCallback(() => portal.load().then((d) => { setData(d); setPick((p) => (d.clients.some((c) => c.id === p) ? p : d.clients[0]?.id || '')); setErr('') }).catch((e) => setErr(friendly(e).text)), [])
+  const load = useCallback(() => portal.load().then(async (d) => {
+    // On a team, with no agency or client portal of their own.
+    const mate = fresh.current && !d.isAgency && d.clients.every((x) => d.agencyIds.includes(x.id)) && (await portal.myTeams().catch(() => [])).length > 0
+    if (mate) { window.location.hash = 'dashboard/today'; return }
+    fresh.current = false
+    setData(d); setPick((p) => (d.clients.some((c) => c.id === p) ? p : d.clients[0]?.id || '')); setErr('') }).catch((e) => setErr(friendly(e).text)), [])
   const loadMts = useCallback(() => portal.loadMeetings().then(setMts).catch(() => setMts([])), [])
   const loadSteps = useCallback(() => portal.clientSteps().then(setSteps).catch(() => setSteps([])), [])
   const loadPins = useCallback(() => portal.loadPins().then(setPinRows).catch(() => setPinRows([])), [])
@@ -277,7 +285,7 @@ export default function ClientPortal() {
 
       {!isSupabaseConfigured && <section className="rv-card"><h1>Sign-in isn’t set up</h1><p>This site isn’t connected to its accounts service yet.</p></section>}
       {isSupabaseConfigured && session === undefined && <p className="rv-sub" role="status">Checking your sign-in…</p>}
-      {isSupabaseConfigured && session === null && <SignIn onDone={setSession} />}
+      {isSupabaseConfigured && session === null && <SignIn team={forTeam} onDone={(s) => { fresh.current = true; setSession(s) }} />}
 
       {session && (
         <>

@@ -10,16 +10,29 @@ const wantsSample = () => { try { return localStorage.getItem(VIEW_KEY) === 'sam
 export const viewMode = () => (wantsSample() ? 'sample' : 'real')
 export function setViewMode(mode) { try { localStorage.setItem(VIEW_KEY, mode === 'sample' ? 'sample' : 'real') } catch { /* ignore */ } window.location.reload() }
 
+// Which agency the dashboard shows: 'own' (my workspace) or 'team' (one I was invited to). Someone with both can switch;
+// until they choose, a workspace with no clients gives way to the team, so an invited designer lands on their work.
+const SIDE_KEY = 'adsync.side'
+export const lastSide = () => { try { return localStorage.getItem(SIDE_KEY) || '' } catch { return '' } }
+const saveSide = (v) => { try { localStorage.setItem(SIDE_KEY, v) } catch { /* ignore */ } }
+export function setSide(v) { saveSide(`${v}!`); window.location.hash = 'dashboard/today'; window.location.reload() } // "!" = chosen by the person
+
 export function useRealData() {
-  const [state, setState] = useState({ ready: !isSupabaseConfigured, rows: null, available: false })
+  const [state, setState] = useState({ ready: !isSupabaseConfigured, rows: null, available: false, team: null })
   const load = useCallback(async () => {
     if (!isSupabaseConfigured) return setState({ ready: true, rows: null, available: false })
     try {
       const s = await getSession()
       if (!s) return setState({ ready: true, rows: null, available: false })
       const d = await portal.load()
-      if (!d.isAgency) return setState({ ready: true, rows: null, available: false })
-      const clients = d.clients.filter((c) => c.owner_id === d.userId)
+      const teams = await portal.myTeams().catch(() => [])
+      if (!d.isAgency && !teams.length) return setState({ ready: true, rows: null, available: false })
+      const owned = d.clients.filter((c) => c.owner_id === d.userId)
+      const picked = lastSide()
+      const side = !d.isAgency ? 'team' : !teams.length ? 'own' : picked === 'own!' ? 'own' : picked === 'team!' ? 'team' : owned.length ? 'own' : 'team'
+      if (!picked.endsWith('!')) saveSide(side)
+      const inTeam = new Set(d.agencyIds)
+      const clients = side === 'own' ? owned : d.clients.filter((c) => c.owner_id !== d.userId && inTeam.has(c.id))
       const ids = new Set(clients.map((c) => c.id))
       const pt = await portal.loadProjects()
       const projects = pt.projects.filter((x) => ids.has(x.client_id))
@@ -27,6 +40,8 @@ export function useRealData() {
       setState({
         ready: true,
         available: true,
+        team: side === 'team' ? { name: teams.map((t) => t.name).join(', '), names: await portal.myNames() } : null,
+        both: d.isAgency && teams.length > 0,
         rows: wantsSample() ? null : {
           clients,
           campaigns: d.campaigns.filter((x) => ids.has(x.client_id)),
