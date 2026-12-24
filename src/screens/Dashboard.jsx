@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import NavIcon from '../components/NavIcon.jsx'
 import DashboardContent from './dashboard/Content.jsx'
+import { initials } from './Profile.jsx'
 import { EmptyHome, MobileHeader, MobileNav, WorkingHome, tabIndex, todayEvents, useIsMobile, useMobileScale } from './dashboard/MobileHome.jsx'
 import ChatBot from '../components/ChatBot.jsx'
-import { getSession } from '../lib/supabase.js'
+import { myName } from '../lib/supabase.js'
 import InviteDialog from './InviteDialog.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
@@ -101,8 +102,8 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   const [moreOpen, setMoreOpen] = useState(false)
   // Greet a signed-in owner by their account name, never by the demo's.
   const [accountName, setAccountName] = useState('')
-  useEffect(() => { if (own) getSession().then((x) => setAccountName(String(x?.user?.user_metadata?.full_name || '').trim().split(/\s+/)[0])).catch(() => {}) }, [own])
-  const name = own ? accountName : draftName
+  useEffect(() => { if (own) myName().then(setAccountName).catch(() => {}) }, [own])
+  const name = own ? accountName.split(/\s+/)[0] : draftName
   useEffect(() => { if (isReal) demo.setRole('owner') }, [isReal]) // eslint-disable-line react-hooks/exhaustive-deps
   const canPage = (r, page) => canPageRole(r, page) && (demo.modules.ads || !AD_PAGES.includes(page || 'dashboard'))
   const [sub, setSub] = useState(readSub)
@@ -189,7 +190,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   }, [])
 
   // Role-based view (demo): hide what the role can't open, and move off a page it can't see.
-  const role = demo.role
+  const role = own ? 'owner' : demo.role // also while rows load, so a job title never brings up a demo person
   const pageKey = sub.page || 'dashboard'
   const allowedHere = canPage(role, pageKey)
   const roleName = ROLES[role].person ? (TEAM.find((p) => p.id === ROLES[role].person)?.name.split(' ')[0] || name) : 'there'
@@ -390,6 +391,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
           <span className="dash-invite__icon"><img src={D('users-round-white.svg')} alt="" width="20" height="20" /></span>
           Invite
         </button>
+        {own && <a className="dash-me" href="#profile" aria-label="Your profile" data-tip="Your profile">{accountName ? initials(accountName) : ''}</a>}
       </div>
 
       <aside className="dash-side" aria-label="Main navigation">
@@ -456,7 +458,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
 
       {isMobile && (
         <>
-          <MobileHeader variant={!sub.page && mEmpty ? 'empty' : 'work'} onMenu={() => setDrawer((v) => !v)} onSearch={() => setMFind((v) => !v)} onBell={own ? undefined : () => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} />
+          <MobileHeader variant={!sub.page && mEmpty ? 'empty' : 'work'} me={own ? (accountName ? initials(accountName) : ' ') : ''} onMenu={() => setDrawer((v) => !v)} onSearch={() => setMFind((v) => !v)} onBell={own ? undefined : () => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} />
           {mFind && (
             <div className="mx-find">
               <input autoFocus type="search" placeholder="Search clients, projects, tasks…" aria-label="Search clients, projects, tasks" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) runSearch(results[0]) }} />

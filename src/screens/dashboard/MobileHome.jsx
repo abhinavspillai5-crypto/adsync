@@ -61,7 +61,7 @@ function Circle({ src, label, onClick, bg, dot }) {
     </button>
   )
 }
-export function MobileHeader({ variant, onMenu, onSearch, onBell, bellDot }) {
+export function MobileHeader({ variant, onMenu, onSearch, onBell, bellDot, me }) {
   const empty = variant === 'empty'
   const bg = empty ? '#e8e8e812' : '#ffffff8c'
   return (
@@ -81,6 +81,7 @@ export function MobileHeader({ variant, onMenu, onSearch, onBell, bellDot }) {
         <Circle src={M('search.svg')} label="Search" onClick={onSearch} bg={empty ? bg : '#ffffff8a'} />
         {onBell && <Circle src={M('bell.svg')} label="Notifications" onClick={onBell} bg={bg} dot={bellDot} />}
         {empty && <Circle src={M('filter.svg')} label="Open menu" onClick={onMenu} bg={bg} />}
+        {me && <a className="dash-me" href="#profile" aria-label="Your profile">{me}</a>}
       </span>
     </header>
   )

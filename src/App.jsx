@@ -15,6 +15,7 @@ import Portal from './screens/Portal.jsx'
 import ClientPortal from './screens/ClientPortal.jsx'
 import Dashboard from './screens/Dashboard.jsx'
 import ResetPassword from './screens/ResetPassword.jsx'
+import Profile from './screens/Profile.jsx'
 import About from './screens/About.jsx'
 import { useFitToScreen } from './fit.js'
 import Tooltip from './Tooltip.jsx'
@@ -30,7 +31,7 @@ const KEY = 'adsync-onboarding-draft'
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
 const DASH = 'dashboard'
 // Standalone pages for clients (no onboarding, no dashboard shell): #client-review/<id>, #portal/<client>
-const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse', 'about', 'approve', 'reset-password']
+const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse', 'about', 'approve', 'reset-password', 'profile']
 
 function readHash() {
   const h = window.location.hash.slice(1)
@@ -267,6 +268,13 @@ export default function App() {
     setConfirmReset(false)
     go('welcome')
   }
+  // Log out from the profile page: forget this person's draft, then show the right sign-in.
+  const signedOut = (agency) => {
+    setSession(null)
+    setData(initialData())
+    setAuthMode('signin')
+    go(agency ? 'account' : 'client-portal')
+  }
   const common = { data, set, onStartOver: startOver, toast }
 
   let screen
@@ -295,6 +303,7 @@ export default function App() {
     case 'approve': screen = <ApproveLink />; break
     case 'portal': screen = <Portal />; break
     case 'client-portal': screen = <ClientPortal />; break
+    case 'profile': screen = <Profile onSaved={(a) => setData((d) => ({ ...d, account: { ...d.account, ...a } }))} onSignedOut={signedOut} />; break
     case 'reset-password': screen = <ResetPassword onSignIn={(from) => { if (from === 'account') setAuthMode('signin'); go(from) }} />; break
     case 'about': screen = <About />; break
     case 'setup': screen = <Setup onStartOver={startOver} onDone={() => go('ready')} />; break

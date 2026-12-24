@@ -125,8 +125,54 @@ export async function signInWithProvider(provider, returnTo) {
 }
 
 export async function signOut() {
-  if (!isSupabaseConfigured) return
-  try { await (await client()).auth.signOut() } catch { /* already signed out locally */ }
+  if (!isSupabaseConfigured) return true
+  try {
+    const sb = await client()
+    await sb.auth.signOut({ scope: 'local' }).catch(() => {})
+    const { data } = await sb.auth.getSession()
+    if (data.session) return false
+  } catch { return false }
+  try { localStorage.removeItem('adsync.me') } catch { /* ignore */ } // Today's "this is me" belongs to the person who left
+  return true
+}
+
+// Your profile (src/screens/Profile.jsx): your own row, plus every role you hold.
+export async function loadProfile() {
+  const sb = await client()
+  const { data: { session } } = await sb.auth.getSession()
+  const uid = session?.user?.id
+  if (!uid) throw new Error('Sign in first.')
+  const { error } = await sb.rpc('portal_claim') // picks up invites sent to this email
+  if (error) throw error
+  const [me, ws, teams, mine] = await Promise.all([
+    sb.from('profiles').select('full_name, role').eq('id', uid).maybeSingle(),
+    sb.from('workspaces').select('name').eq('owner_id', uid).maybeSingle(),
+    sb.from('workspace_members').select('workspace_id, role').eq('user_id', uid),
+    sb.from('portal_members').select('client_id, portal_clients(name)').eq('user_id', uid),
+  ])
+  for (const r of [me, ws, teams, mine]) if (r.error) throw r.error
+  return {
+    name: me.data?.full_name || accountFromUser(session.user).name, title: me.data?.role || '',
+    workspace: ws.data?.name || '', teams: teams.data,
+    clients: mine.data.map((m) => ({ id: m.client_id, name: m.portal_clients?.name || 'Client' })),
+  }
+}
+export async function saveProfile({ name, title }) {
+  const sb = await client()
+  const { data: { session } } = await sb.auth.getSession()
+  if (!session) throw new Error('Sign in first.')
+  const { data, error } = await sb.from('profiles')
+    .upsert({ id: session.user.id, full_name: name.trim().slice(0, 120), role: title.slice(0, 60), updated_at: new Date().toISOString() })
+    .select('full_name, role').single()
+  if (error) throw error
+  return { name: data.full_name, title: data.role }
+}
+// The name to show for the signed-in person. The profile wins: Google puts its own name back at every sign-in.
+export async function myName() {
+  const s = await getSession()
+  if (!s) return ''
+  const { data } = await (await client()).from('profiles').select('full_name').eq('id', s.user.id).maybeSingle()
+  return (data?.full_name || accountFromUser(s.user).name).trim()
 }
 
 // Forgot password (src/screens/ResetPassword.jsx).

@@ -255,7 +255,7 @@ export default function ClientPortal() {
   useEffect(() => { if (session) portal.loadProjects().then((r) => setPnames(Object.fromEntries(r.projects.map((p) => [p.id, p.name])))).catch(() => {}) }, [session])
   const send = async (id) => { setSending(id); try { await portal.clientReply(id, reply[id] || ''); setReply((r) => ({ ...r, [id]: '' })); await loadSteps() } catch (e) { setErr(friendly(e).text) } finally { setSending('') } }
 
-  const out = async () => { await signOut(); setSession(null); setData(null) }
+  const out = async () => { if (await signOut()) { setSession(null); setData(null) } else setErr('You’re still signed in. Check your internet connection and try again.') }
   const c = data?.clients.find((x) => x.id === pick)
   const campaigns = data?.campaigns.filter((x) => x.client_id === pick) || []
   // Undecided items first, so the ones that need the client are at the top.
@@ -272,7 +272,7 @@ export default function ClientPortal() {
       <header className="rv-top">
         <span className="rv-brand">ADSYNC</span>
         <span className="po-who">{data?.agencyIds?.length && !data.clients.some((x) => !data.agencyIds.includes(x.id)) ? 'Agency view' : 'Client portal'}</span>
-        {session ? <button type="button" className="dp-pill dp-pill--light" onClick={out}>Sign out</button> : <span />}
+        {session ? <span className="pf-top"><a className="dp-pill dp-pill--light" href="#profile">My profile</a><button type="button" className="dp-pill dp-pill--light" onClick={out}>Log out</button></span> : <span />}
       </header>
 
       {!isSupabaseConfigured && <section className="rv-card"><h1>Sign-in isn’t set up</h1><p>This site isn’t connected to its accounts service yet.</p></section>}

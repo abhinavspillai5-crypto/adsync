@@ -10,7 +10,7 @@ import AssetPreview from './AssetPreview.jsx'
 import MyData, { SECTIONS as REAL_SECTIONS, KEY as REAL_KEY, Form as AddForm } from './MyData.jsx'
 import { useRealData } from './realData.js'
 import { SampleNewTask, RealNewTask } from './NewTask.jsx'
-import { friendly, getSession, portal } from '../lib/supabase.js'
+import { friendly, getSession, myName, portal } from '../lib/supabase.js'
 import { isValidElement, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ASSETS, CAMPAIGNS, CLIENTS, INVOICES as ALL_INVOICES, PROJECTS, PUBLISHING, REPORTS as ALL_REPORTS, REVENUE, SCHEDULE, STRATEGY, TEAM, TODAY, WORKLOAD,
@@ -1837,6 +1837,7 @@ function Settings() {
           <p className="dp-muted">Switch this off if your agency doesn’t run ad campaigns. For now it goes back to your sign-up choice when you reload.</p>
           <label className="st-switch"><input type="checkbox" role="switch" checked={modules.ads} onChange={(e) => setAds(e.target.checked)} /><span>{modules.ads ? 'On: Advertising is in the menu' : 'Off: Advertising is hidden'}</span></label>
         </Card>
+        <Card title="Your profile"><p className="dp-muted">Change your name or job title, or log out, on <a className="dp-inline" href="#profile">your profile</a>.</p></Card>
         <Card title="Your team"><p className="dp-muted">Press Invite at the top to add someone. See or remove teammates in the <a className="dp-inline" href="#client-portal">client portal</a>, under Agency tools.</p></Card>
       </Page>
     )
@@ -1918,6 +1919,7 @@ function RealToday({ real, go }) {
   const [extras, setExtras] = useState(null)
   const [pins, setPins] = useState(null)
   const [events, setEvents] = useState([])
+  const [fullName, setFullName] = useState('')
   const [account, setAccount] = useState(null)
   const [picked, setPicked] = useState(() => { try { return localStorage.getItem('adsync.me') || '' } catch { return '' } })
   const [openId, setOpenId] = useState(null)
@@ -1930,14 +1932,14 @@ function RealToday({ real, go }) {
     Promise.all([portal.loadApprovalEvents(), portal.loadPins()]).then(([e, p]) => { setEvents(e); setPins(p) }), // together: old rounds’ notes must not flash up
     portal.loadMeetings().then(setMts).catch((e) => { setMts((v) => v || []); setErr(`Meetings didn’t load. ${friendly(e).text}`) }),
   ])
-  useEffect(() => { load(); getSession().then((s) => setAccount(s?.user || null)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); getSession().then((s) => setAccount(s?.user || null)); myName().then(setFullName).catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const today = isoToday()
   const peopleOf = (t) => {
     const ss = steps.filter((x) => x.task_id === t.id).sort((a, b) => a.position - b.position)
     return ss.length ? ss.map((x) => x.person) : String(t.assignee || '').split(',').map((x) => x.trim()).filter(Boolean)
   }
   const names = [...new Set([...steps.map((x) => x.person), ...rows.tasks.flatMap((t) => String(t.assignee || '').split(',').map((x) => x.trim()))].filter(Boolean))].sort()
-  const full = account?.user_metadata?.full_name || account?.user_metadata?.name || ''
+  const full = fullName
   const mail = (account?.email || '').split('@')[0]
   const guess = names.find((n) => normName(n) === normName(full)) || names.find((n) => full && normName(n.split(' ')[0]) === normName(full.split(' ')[0])) || names.find((n) => mail && normName(n.replace(/\s+/g, '.')) === normName(mail)) || ''
   const me = picked || guess
