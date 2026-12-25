@@ -131,9 +131,6 @@ button:disabled, [aria-busy="true"] { cursor: progress; }
 .dp-grid:has(> .pg-kpi) { column-gap: 4px; row-gap: 14px; }
 
 /* Dashboard campaign cards: the schedule line is two tidy, single-line rows that never leave the card. */
-.dz-cmeta { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 13px; }
-.dz-cmeta:first-child { font-weight: 600; }
-.dz-cmeta:last-child { color: #4b5068; max-width: 128px; } /* stays clear of the "..." notch */
 
 /* Onboarding: clear heading / sub-heading hierarchy. */
 .intro { display: flex; flex-direction: column; align-items: center; gap: 14px; }
@@ -692,5 +689,28 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .ad-done .p-face { margin-right: 8px; } .ad-trail .p-face { margin-right: 4px; }
 
 /* A teammate's phone menu has three tabs */
-.dash .mx-nav__pill--3 { width: 295px; }
+.dash .mx-nav__pill.mx-nav__pill--3 { width: 295px; }
+.td-sec--open { padding: 12px 14px 14px; } .td-sec--open h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
 .td-brief { margin: 0; white-space: pre-line; font: 500 14px/1.5 var(--font); }
+/* Campaign cards on the dashboard home. The outline (vector-5.svg) has a notch bottom right from y 181, x 154,
+   so the last two rows stay left of it. */
+.hc-shape { position: absolute; left: -1.112px; top: -1.112px; width: 213.584px; height: 230.27px; max-width: none; }
+.hc-dots { position: absolute; left: 173.54px; top: 196.9px; width: 26.7px; height: 26.7px; }
+.hc-body { position: absolute; inset: 9px 11px 11px; display: flex; flex-direction: column; font-family: var(--font); color: #000; }
+.hc-body p { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc-pic { position: relative; flex: 1; min-height: 0; border-radius: 15px; overflow: hidden; }
+.hc-name { margin-top: 8px !important; font-size: 13.5px; line-height: 16px; font-weight: 700; }
+.hc-meta { font-size: 10.5px; line-height: 14px; font-weight: 500; color: #4b5068; }
+.hc-status { margin-top: 6px !important; display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; line-height: 13px; font-weight: 600; }
+.hc-status span { display: flex; align-items: center; gap: 5px; color: var(--tone); }
+.hc-status span::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
+.hc-status b { font-weight: 600; }
+.hc-bar { flex: none; margin-top: 4px; height: 5px; border-radius: 5px; background: #eceae5; overflow: hidden; }
+.hc-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(190.66deg, #6e99ff -13%, #faa4ff 55%, #f70 144%); }
+.hc-next { margin-top: 6px !important; max-width: 143px; font-size: 10.5px; line-height: 14px; font-weight: 500; }
+.hc-crew { flex: none; margin-top: 5px; height: 24px; display: flex; align-items: center; }
+.hc-crew img, .hc-crew span, .hc-crew b { box-sizing: border-box; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #fff; background: #ececf2; object-fit: cover; }
+.hc-crew > * + * { margin-left: -6px; }
+.hc-crew span, .hc-crew b { display: grid; place-items: center; font-size: 9px; font-weight: 700; }
+.hc-crew span { background: #e4dcff; color: #4a35a8; }
+.hc-crew b { background: #202020; color: #fff; }

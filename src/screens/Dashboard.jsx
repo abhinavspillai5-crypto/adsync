@@ -418,7 +418,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
             <span>Client portal</span>
           </a>}
         </nav>
-        {own ? (
+        {mate ? null : own ? (
           <>
             <button type="button" className="dash-more" aria-label="More pages" aria-expanded={showMore} aria-controls="dash-more" onClick={() => setMoreOpen(!showMore)}>
               <span>More</span>

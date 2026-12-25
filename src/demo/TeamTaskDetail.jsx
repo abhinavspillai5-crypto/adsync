@@ -49,7 +49,7 @@ export default function TeamTaskDetail({ task, project, client, steps, isMe, min
           {myTurn && <div className="nw-acts"><button type="button" className="dp-pill" disabled={busy} onClick={finish}>{cur ? 'My part is done' : 'Mark done'}</button></div>}
           {!myTurn && task.status !== 'Done' && assigned && <p>You can finish your part when it’s your turn.</p>}
         </section>
-        <section className="td-sec" aria-label="Notes">
+        <section className="td-sec td-sec--open" aria-label="Notes">
           <h3>Notes · {notes.length}</h3>
           <ul className="td-notes">
             {notes.map((n) => <li key={n.id}><b>{n.author_name || 'Team'}</b> {n.body}</li>)}

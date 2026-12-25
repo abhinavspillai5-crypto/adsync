@@ -948,7 +948,7 @@ function RealTasks({ real, go }) {
   const projectOf = (id) => rows.projects.find((p) => p.id === id)
   const isMe = (n) => Boolean(team?.names.includes(normName(n)))
   const onIt = (t) => { const ss = steps.filter((x) => x.task_id === t.id); return (ss.length ? ss.map((x) => x.person) : String(t.assignee || '').split(',')).some(isMe) }
-  const canMove = (t) => !team || (onIt(t) && !t.client_step) // the database checks this too
+  const canMove = (t) => !team || (onIt(t) && !t.client_step && !t.relay) // the database checks this too; a relay moves when each person finishes their step
   const [whose, setWhose] = useState('Mine')
   const list = team && whose === 'Mine' ? rows.tasks.filter(onIt) : rows.tasks
   const today = new Date().toISOString().slice(0, 10)
