@@ -267,6 +267,7 @@ export default function App() {
       await saveOnboarding(!saved ? d : {
         ...d,
         workspace: { ...d.workspace, website: d.workspace.website || saved.workspace?.website || '', size: d.workspace.size || saved.workspace?.size || '', services: d.workspace.services.length ? d.workspace.services : saved.workspace?.services || [] },
+        prefs: { ...d.prefs, ...(typeof saved.prefs?.ads === 'boolean' ? { ads: saved.prefs.ads } : {}) }, // set in Settings
         team: { invites: [...old, ...d.team.invites.filter((i) => !old.some((o) => o.email === i.email.trim().toLowerCase()))] },
       })
     }

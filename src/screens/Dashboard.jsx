@@ -97,6 +97,20 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   // Advertising pages are shown only if the agency runs advertising. Seeded once from the services picked in onboarding
   // (no services chosen, e.g. someone who skipped onboarding, keeps everything on); the owner can change it in Settings.
   useEffect(() => { if (services?.length) demo.seedAds(services.some((s) => AD_SERVICES.includes(s))) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // A real agency's saved choice wins (Settings, src/demo/Pages.jsx); with none saved, the services decide, else it is on.
+  // Settings sends the saved row here, so the menu and the agency name follow at once.
+  const [agency, setAgency] = useState('')
+  useEffect(() => {
+    const show = (w) => {
+      if (!w) return
+      setAgency(w.name || '')
+      demo.seedAds(w.preferences?.ads ?? (!w.services?.length || w.services.some((s) => AD_SERVICES.includes(s))))
+    }
+    show(real.workspace)
+    const on = (e) => show(e.detail)
+    window.addEventListener('adsync:workspace', on)
+    return () => window.removeEventListener('adsync:workspace', on)
+  }, [real.workspace]) // eslint-disable-line react-hooks/exhaustive-deps
   // A signed-in agency with real data is the owner of that data, whatever job role they picked.
   const isReal = !!real.rows
   // While rows load, a signed-in person gets the short menu straight away, so the demo menu never flashes by.
@@ -437,7 +451,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
         )}
         {own ? (
           <div className="dash-demo">
-            <b>{mate ? real.team?.name || 'Your agency' : 'Your workspace'}</b>
+            <b>{mate ? real.team?.name || 'Your agency' : agency || 'Your workspace'}</b>
             <span>{mate ? 'You’re on this team. Changes are saved for everyone.' : 'Real data. Changes are saved to your account.'}</span>
             {real.both && <button onClick={() => setSide(mate ? 'own' : 'team')}>{mate ? 'Go to my own workspace' : 'Go to the agency I work for'}</button>}
             <button onClick={() => setViewMode('sample')}>Show sample demo</button>

@@ -1844,6 +1844,47 @@ function SampleInvoices({ go, notify }) {
 }
 
 // ---------- Settings (administration stays locked) ----------
+// Both parts save to the workspace row, then tell the menu (src/screens/Dashboard.jsx).
+function WorkspaceSettings({ workspace }) {
+  const { modules } = useDemo()
+  const [saved, setSaved] = useState(workspace.name || '')
+  const [name, setName] = useState(workspace.name || '')
+  const [busy, setBusy] = useState('')
+  const [msg, setMsg] = useState({}) // { where, ok?, err? }
+  const save = async (where, patch, ok) => {
+    setBusy(where); setMsg({})
+    try {
+      const w = await portal.saveWorkspace(workspace.id, patch)
+      setSaved(w.name)
+      if (where === 'name') setName(w.name)
+      window.dispatchEvent(new CustomEvent('adsync:workspace', { detail: w }))
+      setMsg({ where, ok })
+    } catch (e) { setMsg({ where, err: `Not saved. ${friendly(e).text}` }) } finally { setBusy('') }
+  }
+  const submit = (e) => {
+    e.preventDefault()
+    const n = name.trim().replace(/\s+/g, ' ')
+    if (n.length < 2) return setMsg({ where: 'name', err: 'Write your agency’s name.' })
+    save('name', { name: n }, 'Saved. Clients see this name on new and old review links.')
+  }
+  const note = (where) => msg.where === where && (msg.err ? <p className="md-err" role="alert">{msg.err}</p> : <p className="dp-muted" role="status">{msg.ok}</p>)
+  return (
+    <>
+      <Card title="Agency name">
+        <form className="st-name" onSubmit={submit} noValidate>
+          <input aria-label="Agency name" value={name} maxLength={120} autoComplete="organization" disabled={busy === 'name'} onChange={(e) => { setName(e.target.value); setMsg({}) }} />
+          <button type="submit" className="dp-pill" disabled={busy === 'name' || name.trim() === saved}>{busy === 'name' ? 'Saving…' : 'Save name'}</button>
+        </form>
+        {note('name')}
+      </Card>
+      <Card title="Advertising">
+        <p className="dp-muted">Switch this off if your agency doesn’t run ad campaigns. Nothing is deleted.</p>
+        <label className="st-switch"><input type="checkbox" role="switch" checked={modules.ads} disabled={busy === 'ads'} onChange={(e) => save('ads', { prefs: { ads: e.target.checked } }, 'Saved.')} /><span>{modules.ads ? 'On: Advertising is in the menu' : 'Off: Advertising is hidden'}</span></label>
+        {note('ads')}
+      </Card>
+    </>
+  )
+}
 function Settings() {
   const { modules, setAds, can } = useDemo()
   const real = useRealData()
@@ -1851,10 +1892,7 @@ function Settings() {
   if (real.rows) {
     return (
       <Page title="Settings" sub="Your workspace">
-        <Card title="Advertising">
-          <p className="dp-muted">Switch this off if your agency doesn’t run ad campaigns. For now it goes back to your sign-up choice when you reload.</p>
-          <label className="st-switch"><input type="checkbox" role="switch" checked={modules.ads} onChange={(e) => setAds(e.target.checked)} /><span>{modules.ads ? 'On: Advertising is in the menu' : 'Off: Advertising is hidden'}</span></label>
-        </Card>
+        {real.workspace && <WorkspaceSettings workspace={real.workspace} />}
         <Card title="Your profile"><p className="dp-muted">Change your name or job title, or log out, on <a className="dp-inline" href="#profile">your profile</a>.</p></Card>
         <Card title="Your team"><p className="dp-muted">Press Invite at the top to add someone. See or remove teammates in the <a className="dp-inline" href="#client-portal">client portal</a>, under Agency tools.</p></Card>
       </Page>

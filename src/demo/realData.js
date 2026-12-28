@@ -52,6 +52,7 @@ export function useRealData() {
         available: true,
         team: side === 'team' ? { name: teams.map((t) => t.name).join(', '), names } : null,
         both: d.isAgency && teams.length > 0,
+        workspace: side === 'own' ? d.workspace : null,
         rows: wantsSample() ? null : {
           clients,
           campaigns: d.campaigns.filter((x) => ids.has(x.client_id)),

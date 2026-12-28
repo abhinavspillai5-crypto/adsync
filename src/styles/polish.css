@@ -727,3 +727,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .sd-url { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1.5px solid #d9d0fa; border-radius: 12px; font: 500 14px var(--font); background: #fbfaff; color: inherit; }
 /* The agency step asks one thing, so it sits in the middle of its panel */
 .panel:has(.one-q) { display: grid; align-content: center; }
+/* Settings: agency name */
+.st-name { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
+.st-name input { flex: 1 1 220px; max-width: 420px; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 14px; border: 1.5px solid #e3e0f2; padding: 0 14px; font: 500 15px var(--font); background: #fff; color: inherit; }
+.st-name input:focus { outline: none; border-color: #8f8bf6; box-shadow: 0 0 0 3px rgba(143, 139, 246, .18); }

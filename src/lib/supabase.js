@@ -290,7 +290,7 @@ export const portal = {
       sb.from('portal_campaigns').select('*').order('created_at'),
       sb.from('portal_approvals').select('*').order('created_at'),
       sb.from('portal_invoices').select('*').order('issued_on', { ascending: false }),
-      sb.from('workspaces').select('id').maybeSingle(),
+      sb.from('workspaces').select('id, name, services, preferences').maybeSingle(),
       sb.auth.getUser(),
       sb.rpc('portal_agency_client_ids'), // clients I work on for an agency: my own, plus my team's (supabase/team.sql)
     ])
@@ -301,9 +301,24 @@ export const portal = {
       userId: uid,
       isAgency: Boolean(ws.data),
       workspaceId: ws.data?.id || null,
+      workspace: ws.data || null,
       agencyIds,
       clients: clients.data, campaigns: campaigns.data, approvals: approvals.data, invoices: invoices.data,
     }
+  },
+  // Settings: the owner's agency name and choices. Row-level security lets only the owner change their workspace.
+  async saveWorkspace(id, { name, prefs }) {
+    const sb = await client()
+    const patch = { updated_at: new Date().toISOString() }
+    if (name) patch.name = name
+    if (prefs) { // read first, so other saved choices stay
+      const { data, error } = await sb.from('workspaces').select('preferences').eq('id', id).single()
+      if (error) throw error
+      patch.preferences = { ...data.preferences, ...prefs }
+    }
+    const { data, error } = await sb.from('workspaces').update(patch).eq('id', id).select('id, name, services, preferences').single()
+    if (error) throw error
+    return data
   },
   // The agency's own team (supabase/team.sql). Only the workspace owner can invite or remove people.
   async team() {
