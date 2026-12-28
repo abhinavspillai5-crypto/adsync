@@ -240,5 +240,21 @@ begin
    where m.workspace_id = ws and u.id = m.user_id and lower(u.email) = lower(btrim(p_email));
   delete from public.workspace_invites i where i.workspace_id = ws and lower(i.email) = lower(btrim(p_email));
 end $$;
+-- Owner changes a teammate's role: on the invite, and on the membership once they have joined. Returns the saved role.
+create or replace function public.portal_team_role(p_email text, p_role text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare ws uuid; v text := btrim(regexp_replace(coalesce(p_role, ''), '\s+', ' ', 'g'));
+begin
+  select w.id into ws from public.workspaces w where w.owner_id = (select auth.uid());
+  if ws is null then raise exception 'Only the workspace owner can change roles'; end if;
+  if char_length(v) not between 2 and 60 then raise exception 'Write a role of 2 to 60 letters'; end if;
+  update public.workspace_invites i set role = v where i.workspace_id = ws and lower(i.email) = lower(btrim(p_email));
+  if not found then raise exception 'This person is no longer on your team'; end if;
+  update public.workspace_members m set role = v from auth.users u
+   where m.workspace_id = ws and u.id = m.user_id and lower(u.email) = lower(btrim(p_email));
+  return v;
+end $$;
+revoke execute on function public.portal_team_role(text, text) from public, anon;
+grant execute on function public.portal_team_role(text, text) to authenticated;
 revoke execute on function public.portal_team_list(), public.portal_team_remove(text) from public, anon;
 grant execute on function public.portal_team_list(), public.portal_team_remove(text) to authenticated;

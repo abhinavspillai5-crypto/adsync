@@ -781,3 +781,16 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .team-list .remove { grid-column: 3; grid-row: 1; } .team-list .select-wrap { grid-column: 1 / -1; width: auto; }
   .team-send { gap: 8px; } .team-send .btn-soft { flex: 1 1 100%; justify-content: center; }
 }
+/* The owner's team list (Settings, and the portal's agency tools) */
+.tl ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.tl li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; min-height: 44px; padding: 10px 0; border-top: 1px solid #ece8f6; }
+.tl-who { flex: 1 1 220px; min-width: 0; display: grid; gap: 2px; } .tl-who b { font: 600 15px/1.35 var(--font); overflow-wrap: anywhere; }
+.tl-who small { font: 500 13px var(--font); color: #6a6a7c; }
+.tl-role { flex: 0 1 180px; font: 600 15px/1.35 var(--font); overflow-wrap: anywhere; }
+.tl-acts { display: flex; gap: 20px; font: 600 14px var(--font); } .tl .tl-acts .tl-remove { color: #c0262d; }
+.tl form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tl select, .tl form input { height: 40px; box-sizing: border-box; padding: 0 12px; border: 1.5px solid #d6cdf5; border-radius: 14px; background: #fff; color: inherit; font: 500 15px var(--font); }
+.tl form input { width: 190px; }
+.tl select:focus-visible, .tl form input:focus-visible { outline: 2px solid #7359e5; outline-offset: 1px; }
+.tl p { margin: 8px 0 0; font: 500 14px/1.45 var(--font); } .tl-note { color: #6a6a7c; } .tl .tl-err { color: #c0262d; font-weight: 600; } .tl .tl-ok { color: #147a55; font-weight: 600; } .tl .tl-ok:empty { display: none; }
+@media (max-width: 760px) { .tl-who { flex-basis: 100%; } .tl-role { flex: 1 1 auto; } .tl select, .tl form input { flex: 1 1 100%; width: 100%; font-size: 16px; } }

@@ -320,7 +320,7 @@ export const portal = {
     if (error) throw error
     return data
   },
-  // The agency's own team (supabase/team.sql). Only the workspace owner can invite or remove people.
+  // The agency's own team (supabase/team.sql). Only the workspace owner can invite people, change roles or remove people.
   async team() {
     const { data, error } = await (await client()).rpc('portal_team_list')
     if (error) throw error
@@ -329,6 +329,12 @@ export const portal = {
   async inviteTeammate(workspaceId, email, role, access = 'Member') {
     const { error } = await (await client()).from('workspace_invites').insert({ workspace_id: workspaceId, email: email.trim().toLowerCase(), role: role.trim().slice(0, 60) || 'Designer', access })
     if (error) throw error
+  },
+  // Changes the invite and, if they have joined, their membership. Returns the role as saved.
+  async changeRole(email, role) {
+    const { data, error } = await (await client()).rpc('portal_team_role', { p_email: email, p_role: role })
+    if (error) throw error
+    return data
   },
   async removeTeammate(email) {
     const { error } = await (await client()).rpc('portal_team_remove', { p_email: email })

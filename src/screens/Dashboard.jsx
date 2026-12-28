@@ -140,6 +140,11 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   const [mClients, setMClients] = useState([])
   const [explored, setExplored] = useState(false)
   const [invited, setInvited] = useState(false)
+  useEffect(() => { // Settings → Your team → Invite someone
+    const on = () => setPanel('invite')
+    window.addEventListener('adsync:invite', on)
+    return () => window.removeEventListener('adsync:invite', on)
+  }, [])
   const [addingClient, setAddingClient] = useState(false)
   const [mFind, setMFind] = useState(false)
   const lastTab = useRef(0)

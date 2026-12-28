@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { teamChanged } from '../components/TeamList.jsx'
 import { friendly, getSession, isSupabaseConfigured, portal } from '../lib/supabase.js'
 
 // The dashboard's Invite button, for real: a teammate joins the agency (workspace_invites) or a client's contact joins
@@ -53,6 +54,7 @@ export default function InviteDialog({ onClose, onSent }) {
         ? `I’ve added you to our team on ADSYNC. Open ${teamUrl()} and create your account with this email: ${to}`
         : `Your ${c.name} portal is ready. Open ${portalUrl()} and choose “Create an account”. Use this email: ${to}` })
       setCopied(false); setEmail(''); onSent?.()
+      if (who === 'team') teamChanged()
     } catch (x) {
       setErr(x?.code === '23505' ? `${to} is already invited${who === 'team' ? ' to your team' : ` to ${c.name}`}.` : friendly(x).text)
     } finally { setBusy(false) }

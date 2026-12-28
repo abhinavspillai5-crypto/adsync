@@ -31,6 +31,7 @@ import { Thread, Timeline } from './ApprovalParts.jsx'
 import ProofRoom from './ProofRoom.jsx'
 import RealProof from './RealProof.jsx'
 import { addSamples, removeSamples } from './samples.js'
+import TeamList from '../components/TeamList.jsx'
 import SendDesign from './SendDesign.jsx'
 import TeamTaskDetail from './TeamTaskDetail.jsx'
 import { DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from './ApprovalDecision.jsx'
@@ -1895,10 +1896,10 @@ function Settings({ go }) {
     return (
       <Page title="Settings" sub="Your workspace">
         {real.workspace && <WorkspaceSettings workspace={real.workspace} />}
+        {real.workspace && !real.team && <Card title="Your team"><p className="dp-muted">A role is someone’s title; it doesn’t change what they can do.</p><TeamList /><div className="dp-actions"><button type="button" className="dp-pill dp-pill--light" onClick={() => window.dispatchEvent(new Event('adsync:invite'))}>Invite someone</button></div></Card>}
         <Card title="Team check-in"><p className="dp-muted">Ask your team one short question a week. <button type="button" className="dp-inline" onClick={() => go('pulse')}>Open Pulse</button></p></Card>
         <Card title="Edit or delete your data"><p className="dp-muted">Clients, projects, invoices and everything else you saved. <button type="button" className="dp-inline" onClick={() => go('my-data')}>Open My data</button></p></Card>
         <Card title="Your profile"><p className="dp-muted">Change your name or photo, or log out, on <a className="dp-inline" href="#profile">your profile</a>.</p></Card>
-        <Card title="Your team"><p className="dp-muted">Press Invite at the top to add someone. See or remove teammates in the <a className="dp-inline" href="#client-portal">client portal</a>, under Agency tools.</p></Card>
       </Page>
     )
   }

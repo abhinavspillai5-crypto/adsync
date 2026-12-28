@@ -7,6 +7,7 @@ import { autoLook } from '../components/BrandArt.jsx'
 import { MeetingForm, MeetingList } from '../demo/MeetingParts.jsx'
 import SocialSignIn from '../components/SocialSignIn.jsx'
 import { inr, num } from '../demo/data.js'
+import TeamList, { teamChanged } from '../components/TeamList.jsx'
 import { friendly, getSession, isSupabaseConfigured, onAuthChange, passwordReset, portal, signIn, signOut } from '../lib/supabase.js'
 
 // The real client portal: #client-portal. Sign in with Supabase; each client sees only the rows that
@@ -88,30 +89,17 @@ function NewReview({ clientId, onDone }) {
 
 // Owner only: invite designers and managers. They sign in on this page with that email and can work on every client.
 function TeamTools({ workspaceId }) {
-  const [list, setList] = useState([])
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('Designer')
   const [msg, setMsg] = useState('')
-  const refresh = useCallback(() => portal.team().then(setList).catch((e) => setMsg(friendly(e).text)), [])
-  useEffect(() => { refresh() }, [refresh])
   const add = async (e) => {
     e.preventDefault(); setMsg('')
-    try { await portal.inviteTeammate(workspaceId, email, role); setEmail(''); setMsg('Teammate invited.'); refresh() } catch (x) { setMsg(friendly(x).text) }
-  }
-  const remove = async (m) => {
-    if (!window.confirm(`Remove ${m.email}? They lose access to all your clients.`)) return
-    try { await portal.removeTeammate(m.email); setMsg('Removed.'); refresh() } catch (x) { setMsg(friendly(x).text) }
+    try { await portal.inviteTeammate(workspaceId, email, role); setEmail(''); setMsg('Teammate invited.'); teamChanged() } catch (x) { setMsg(friendly(x).text) }
   }
   return (
     <>
       <h3 className="cp-h3">Your team</h3>
-      {list.map((m) => (
-        <div key={m.email} className="po-row">
-          <span className="po-main"><b>{m.email}</b><small>{m.role || 'Teammate'} · {m.joined ? 'Signed in' : 'Waiting for them to sign in'}</small></span>
-          <button type="button" className="dp-inline" onClick={() => remove(m)}>Remove</button>
-        </div>
-      ))}
-      {!list.length && <p className="rv-sub">No teammates yet.</p>}
+      <TeamList />
       <form className="cp-row" onSubmit={add}>
         <label className="rv-field">Teammate’s email<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="designer@youragency.com" /></label>
         <label className="rv-field cp-short">Role<input value={role} maxLength={60} onChange={(e) => setRole(e.target.value)} /></label>

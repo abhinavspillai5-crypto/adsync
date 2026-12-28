@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import OnboardingCard from '../components/OnboardingCard.jsx'
 import { BackButton, Field, asset } from '../components/ui.jsx'
-import { EMAIL_RE, initials, validRoleName } from '../data.js'
+import { EMAIL_RE, TEAM_ROLES as ROLES, initials, validRoleName } from '../data.js'
 import { friendly } from '../lib/supabase.js'
 
 // Step 3, the last one: the owner lists teammates and gives each one a role, or skips. Saving here creates the workspace.
 // The role is a label the owner sets; every teammate has the same rights (supabase/team.sql). ADSYNC doesn't email
 // invitations, so after saving the owner gets one message to send to everyone.
-const ROLES = ['Designer', 'Copywriter', 'Video Editor', 'Social Media Manager', 'Project Manager', 'Account Manager']
 const OTHER = 'Other…'
 const MOST = 50 // the database takes no more in one save
 
