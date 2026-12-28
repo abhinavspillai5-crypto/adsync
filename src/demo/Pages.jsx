@@ -1897,7 +1897,7 @@ function Settings({ go }) {
         {real.workspace && <WorkspaceSettings workspace={real.workspace} />}
         <Card title="Team check-in"><p className="dp-muted">Ask your team one short question a week. <button type="button" className="dp-inline" onClick={() => go('pulse')}>Open Pulse</button></p></Card>
         <Card title="Edit or delete your data"><p className="dp-muted">Clients, projects, invoices and everything else you saved. <button type="button" className="dp-inline" onClick={() => go('my-data')}>Open My data</button></p></Card>
-        <Card title="Your profile"><p className="dp-muted">Change your name or job title, or log out, on <a className="dp-inline" href="#profile">your profile</a>.</p></Card>
+        <Card title="Your profile"><p className="dp-muted">Change your name or photo, or log out, on <a className="dp-inline" href="#profile">your profile</a>.</p></Card>
         <Card title="Your team"><p className="dp-muted">Press Invite at the top to add someone. See or remove teammates in the <a className="dp-inline" href="#client-portal">client portal</a>, under Agency tools.</p></Card>
       </Page>
     )
