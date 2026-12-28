@@ -863,3 +863,9 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .md-status, .hm-pick select, .dp-search, .dash .dp-row.hl-row { min-height: 44px; }
   .dp-link::after, .dp-inline::after { inset: -15px -8px; }
 }
+
+/* The one main action sits with the day's summary. */
+.td-hero { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+.td-hero > span { display: grid; gap: 4px; }
+.hm-send { min-height: 48px; padding-inline: 26px !important; font-size: 15px; }
+@media (max-width: 759px) { .td-hero { grid-template-columns: minmax(0, 1fr); row-gap: 14px; } .hm-send { justify-content: center; } }

@@ -105,10 +105,12 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   // A real agency's saved choice wins (Settings, src/demo/Pages.jsx); with none saved, the services decide, else it is on.
   // Settings sends the saved row here, so the menu and the agency name follow at once.
   const [agency, setAgency] = useState('')
+  const [tools, setTools] = useState(false) // Settings → More tools: off keeps the menu to the four daily pages and Settings
   useEffect(() => {
     const show = (w) => {
       if (!w) return
       setAgency(w.name || '')
+      setTools(w.preferences?.more === true)
       demo.seedAds(w.preferences?.ads ?? (!w.services?.length || w.services.some((s) => AD_SERVICES.includes(s))))
     }
     show(real.workspace)
@@ -431,20 +433,20 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
         <p className="dash-crumb">
           Adsync &gt; {sub.page === 'content-calendar'
             ? <>{active} &gt; <span key={sub.id || 'month'} className="dash-crumb__view">{CAL_VIEW[sub.id] || 'Month'}</span></>
-            : <span>{sub.page === 'send' ? 'Send for approval' : sub.page ? active : 'Dashboard'}</span>}
+            : <span>{sub.page === 'send' ? 'Send a design' : own && sub.page === 'today' ? 'Dashboard' : sub.page ? active : 'Dashboard'}</span>}
         </p>
         <p className="dash-hello">Welcome Back,<br />{role === 'owner' ? name : roleName}</p>
         <img className="dash-divider" src={D('divider.svg')} alt="" />
         <h2 className="dash-heading">Menu</h2>
         <nav className="dash-nav">
-          {(mate ? TEAM_MENU.map(ownItem) : own ? DAILY.map(ownItem) : MENU).filter(menuOk).map(navItem)}
+          {(mate ? TEAM_MENU.map(ownItem) : own ? (tools ? DAILY : [...DAILY, ...pickItems(['Settings'])]).map(ownItem) : MENU).filter(menuOk).map(navItem)}
           {/* The real portal is its own page with its own sign-in, not a dashboard page, so it is a link. */}
           {!own && <a className="dash-nav__item" href="#client-portal" data-tip={collapsed ? 'Client portal' : undefined} data-tip-side="right">
             <NavIcon name="nav-users" />
             <span>Client portal</span>
           </a>}
         </nav>
-        {mate ? null : own ? (
+        {mate || (own && !tools) ? null : own ? (
           <>
             <button type="button" className="dash-more" aria-label="More pages" aria-expanded={showMore} aria-controls="dash-more" onClick={() => setMoreOpen(!showMore)}>
               <span>More</span>

@@ -196,6 +196,7 @@ function RealStatus({ real, table, keyName, row, options, field = 'status', labe
 }
 const shortName = (n) => (n.length <= 18 ? n : n.slice(0, 19).replace(/\s+\S*$/, '').slice(0, 18)) // whole words
 function RealClients({ rows, go, real }) {
+  const tools = real.workspace?.preferences?.more === true
   const add = useAdd('Clients', real, 'New client +')
   const [q, setQ] = useState('')
   const list = rows.clients.filter((c) => `${c.name} ${c.industry || ''}`.toLowerCase().includes(q.toLowerCase()))
@@ -220,7 +221,7 @@ function RealClients({ rows, go, real }) {
     <Page title="Clients" sub={`${rows.clients.length} ${rows.clients.length === 1 ? "client" : "clients"}`}
       actions={<>{add.button}<input className="dp-search" type="search" placeholder="Filter clients…" aria-label="Filter clients" value={q} onChange={(e) => setQ(e.target.value)} /></>}>
       {add.panel}
-      {watch.length > 0 && (
+      {tools && watch.length > 0 && (
         <Card title="Needs attention first">
           <div className="hl-watch">
             {watch.map((c) => (
@@ -251,16 +252,16 @@ function RealClients({ rows, go, real }) {
               <span><b>{c.name}</b><small>{c.industry || 'No industry set'}</small></span>
               {c.is_sample && <Badge>Sample</Badge>}
             </span>
-            <span className="dp-row"><span>Campaigns</span><b>{rows.campaigns.filter((x) => x.client_id === c.id).length}</b></span>
+            {tools && <span className="dp-row"><span>Campaigns</span><b>{rows.campaigns.filter((x) => x.client_id === c.id).length}</b></span>}
             <span className="dp-row"><span>Awaiting approval</span><b>{rows.approvals.filter((x) => x.client_id === c.id && !x.decision).length}</b></span>
-            <span className="dp-row"><span>Unpaid invoices</span><b>{inr(owed(c.id))}</b></span>
+            {tools && <span className="dp-row"><span>Unpaid invoices</span><b>{inr(owed(c.id))}</b></span>}
             <button type="button" className="dp-row hl-row" aria-expanded={lookFor === c.id} onClick={() => { setLookFor(lookFor === c.id ? '' : c.id); setLookErr('') }}><span>Brand look</span><span className="dp-link">{lookOf(c) ? 'Edit colours' : 'Set colours'}</span></button>
-            <button type="button" className="dp-row hl-row" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}><span>Health</span><span className="hl-mini"><HealthDial score={hs[c.id].score} size={34} /><Badge>{hs[c.id].band.key}</Badge></span></button>
+            {tools && <button type="button" className="dp-row hl-row" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? '' : c.id)}><span>Health</span><span className="hl-mini"><HealthDial score={hs[c.id].score} size={34} /><Badge>{hs[c.id].band.key}</Badge></span></button>}
           </div>
         ))}
         {!list.length && <Empty>{rows.clients.length ? `No clients match “${q}”.` : 'No clients yet. Press “New client +” to add your first one.'}</Empty>}
       </div>
-      <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>. Invite the client, and your designers, from the <a className="dp-inline" href="#client-portal">client portal</a>.</p>
+      <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.{tools && <> Invite the client to their <a className="dp-inline" href="#client-portal">client portal</a>.</>}</p>
     </Page>
   )
 }
@@ -1162,7 +1163,7 @@ function RealApprovals({ real, go }) {
     await Promise.all([loadEvs(), loadFiles()])
   }
   return (
-    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · ${real.team ? real.team.name : 'what clients are deciding on'}`} actions={<button type="button" className="dp-pill" onClick={() => go('send')}>Send for approval +</button>}>
+    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · ${real.team ? real.team.name : 'what clients are deciding on'}`} actions={<button type="button" className="dp-pill" onClick={() => go('send')}>Send a design +</button>}>
       <Tabs label="Approval state" value={tab} options={['Waiting', 'Decided']} onChange={setTab} />
       {msg && <p className="md-err" role="alert">{msg}</p>}
       <div className="dp-grid dp-grid--2">
@@ -1178,7 +1179,7 @@ function RealApprovals({ real, go }) {
             <div className="dp-actions">
               {a.decision
                 ? <ReopenBox approval={a} onDone={reload} />
-                : <p className="dp-muted ad-wait">{a.stage === 'Client review' ? `Waiting on ${name(a.client_id)} to decide, in their portal or through a review link.` : 'Send this to client review so they can decide.'}</p>}
+                : <p className="dp-muted ad-wait">{a.stage === 'Client review' ? `Waiting on ${name(a.client_id)} to decide.${real.workspace?.preferences?.more ? ' They can use their portal or a review link.' : ' Send them the review link.'}` : 'Send this to client review so they can decide.'}</p>}
             </div>
             {!a.decision && a.stage === 'Client review' && <ShareLinkBox approval={a} />}
           </div>
@@ -1193,9 +1194,9 @@ function RealApprovals({ real, go }) {
 function SendPage({ go }) {
   const real = useRealData()
   const [n, setN] = useState(0) // a fresh form for "Send another design"
-  if (real.loading) return <PendingPage title="Send for approval" />
+  if (real.loading) return <PendingPage title="Send a design" />
   return (
-    <Page title="Send for approval" sub="Choose the client, add the design, send the link.">
+    <Page title="Send a design" sub="Choose the client, add the design, send the link.">
       {real.rows
         ? <SendDesign key={n} clients={real.rows.clients} canAddClient={!real.team} onDone={() => go('approvals')} onAnother={async () => { await real.reload(); setN(n + 1) }} />
         : <Card><p className="dp-muted">This is the sample demo, so nothing can be sent from here. Create a free account to send a real design.</p><div className="dp-actions"><a className="dp-pill" href="./#welcome">Create an account</a></div></Card>}
@@ -1855,6 +1856,7 @@ function SampleInvoices({ go, notify }) {
 function WorkspaceSettings({ workspace }) {
   const { modules } = useDemo()
   const [saved, setSaved] = useState(workspace.name || '')
+  const [tools, setTools] = useState(workspace.preferences?.more === true)
   const [name, setName] = useState(workspace.name || '')
   const [busy, setBusy] = useState('')
   const [msg, setMsg] = useState({}) // { where, ok?, err? }
@@ -1863,6 +1865,7 @@ function WorkspaceSettings({ workspace }) {
     try {
       const w = await portal.saveWorkspace(workspace.id, patch)
       setSaved(w.name)
+      setTools(w.preferences?.more === true)
       if (where === 'name') setName(w.name)
       window.dispatchEvent(new CustomEvent('adsync:workspace', { detail: w }))
       setMsg({ where, ok })
@@ -1884,11 +1887,17 @@ function WorkspaceSettings({ workspace }) {
         </form>
         {note('name')}
       </Card>
-      <Card title="Advertising">
+      <Card title="More tools">
+        <p className="dp-muted">Projects, meetings, invoices, extra work, reports, strategy, advertising, the client portal and the team check-in. Switch them on when you need them. Nothing is deleted.</p>
+        <label className="st-switch"><input type="checkbox" role="switch" checked={tools} disabled={busy === 'more'} onChange={(e) => save('more', { prefs: { more: e.target.checked } }, 'Saved.')} /><span>{tools ? 'On: more tools are in the menu' : 'Off: the menu stays simple'}</span></label>
+        {note('more')}
+      </Card>
+      {tools && <Card title="Advertising">
         <p className="dp-muted">Switch this off if your agency doesn’t run ad campaigns. Nothing is deleted.</p>
         <label className="st-switch"><input type="checkbox" role="switch" checked={modules.ads} disabled={busy === 'ads'} onChange={(e) => save('ads', { prefs: { ads: e.target.checked } }, 'Saved.')} /><span>{modules.ads ? 'On: Advertising is in the menu' : 'Off: Advertising is hidden'}</span></label>
         {note('ads')}
-      </Card>
+      </Card>}
+      {tools && <Card title="Team check-in"><p className="dp-muted">Ask your team one short question a week. <a className="dp-inline" href="#dashboard/pulse">Open Pulse</a></p></Card>}
     </>
   )
 }
@@ -1901,7 +1910,6 @@ function Settings({ go }) {
       <Page title="Settings" sub="Your workspace">
         {real.workspace && <WorkspaceSettings workspace={real.workspace} />}
         {real.workspace && !real.team && <Card title="Your team"><p className="dp-muted">A role is someone’s title; it doesn’t change what they can do.</p><TeamList /><div className="dp-actions"><button type="button" className="dp-pill dp-pill--light" onClick={() => window.dispatchEvent(new Event('adsync:invite'))}>Invite someone</button></div></Card>}
-        <Card title="Team check-in"><p className="dp-muted">Ask your team one short question a week. <button type="button" className="dp-inline" onClick={() => go('pulse')}>Open Pulse</button></p></Card>
         <Card title="Edit or delete your data"><p className="dp-muted">Clients, projects, invoices and everything else you saved. <button type="button" className="dp-inline" onClick={() => go('my-data')}>Open My data</button></p></Card>
         <Card title="Your profile"><p className="dp-muted">Change your name or photo, or log out, on <a className="dp-inline" href="#profile">your profile</a>.</p></Card>
       </Page>
@@ -1980,6 +1988,7 @@ const dayText = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-IN', { week
 const clock = (t) => { const [h, m] = t.split(':'); return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}` } // '16:00' is 4:00 pm
 function RealToday({ real, go }) {
   const { rows, reload, team } = real // team: set when a teammate, not the owner, is looking
+  const tools = real.workspace?.preferences?.more === true // Settings → More tools
   const [steps, setSteps] = useState([])
   const [mts, setMts] = useState(null) // null until loaded, so we never say “all caught up” too early
   const [extras, setExtras] = useState(null)
@@ -2109,14 +2118,14 @@ function RealToday({ real, go }) {
         {err && <p className="md-err" role="alert">{err}</p>}
         <Card title="Send your first design">
           <p className="dp-muted">Write the client’s name, add the design, and you get a link to send on WhatsApp. The client approves it on their phone, and the answer shows up here.</p>
-          <div className="dp-actions"><button type="button" className="dp-pill sd-main" onClick={() => go('send')}>Send a design for approval</button><button type="button" className="dp-pill dp-pill--light" disabled={busy === 'samples'} onClick={() => samples(addSamples)}>{busy === 'samples' ? 'Adding…' : 'Add samples to try'}</button></div>
+          <div className="dp-actions"><button type="button" className="dp-pill sd-main" onClick={() => go('send')}>Send a design</button><button type="button" className="dp-pill dp-pill--light" disabled={busy === 'samples'} onClick={() => samples(addSamples)}>{busy === 'samples' ? 'Adding…' : 'Add samples to try'}</button></div>
         </Card>
       </Page>
     )
   }
   return (
     <Page title="Dashboard" sub={team ? `${dateLine} · ${team.name}` : dateLine}
-      actions={<button type="button" className="dp-pill" onClick={() => go('send')}>Send for approval +</button>}>
+    >
       {err && <p className="md-err" role="alert">{err}</p>}
       {note && <p className="dp-note" role="status">{note}</p>}
       {!loaded ? <Card><p className="dp-muted" role="status">Loading your day…</p></Card> : (
@@ -2130,9 +2139,10 @@ function RealToday({ real, go }) {
               </span>
             </div>
           )}
-          <div className="td-hero" role="status">
-            <b>{count ? `${count} thing${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} you` : 'Nothing needs you right now'}</b>
-            <small>{late ? `${late} task${late === 1 ? ' is' : 's are'} past the date. Start there.` : !team && withClient.length + quoted.length ? `${withClient.length + quoted.length} waiting on clients.` : count ? 'No task is late.' : team ? 'New tasks and client changes will show up here.' : 'New requests from clients will show up here.'}</small>
+          <div className="td-hero">
+            <span role="status"><b>{count ? `${count} thing${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} you` : 'Nothing needs you right now'}</b>
+            <small>{late ? `${late} task${late === 1 ? ' is' : 's are'} past the date. Start there.` : !team && withClient.length + quoted.length ? `${withClient.length + quoted.length} waiting on clients.` : count ? 'No task is late.' : team ? 'New tasks and client changes will show up here.' : 'New requests from clients will show up here.'}</small></span>
+            <button type="button" className="dp-pill hm-send" onClick={() => go('send')}>Send a design +</button>
           </div>
           <div className="hm">
             <div className="hm-col">
@@ -2178,7 +2188,7 @@ function RealToday({ real, go }) {
               )}
             </div>
             <div className="hm-col">
-              <Card title="Today’s schedule" link={team ? null : { label: 'Meetings', go: () => go('meetings') }} className="hm-day">
+              <Card title="Today’s schedule" link={team || !tools ? null : { label: 'Meetings', go: () => go('meetings') }} className="hm-day">
                 {todays.map((x) => slot(x, x.at ? clock(x.at) : 'Today'))}
                 {!todays.length && <Empty>Nothing planned for today.</Empty>}
                 {next.length > 0 && <h3 className="hm-next">Coming up</h3>}
