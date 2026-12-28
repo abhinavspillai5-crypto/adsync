@@ -113,8 +113,6 @@
 
 /* KPI cards on the demo pages are the dashboard's fixed-size Figma card (252×197): the grid packs
    as many as fit and centres the row instead of stretching them */
-.dp-grid:has(> .pg-kpi) { grid-template-columns: repeat(auto-fill, 252.6px); justify-content: space-between; gap: 14px 16px; }
-@media (max-width: 759px) { .dp-grid:has(> .pg-kpi) { justify-content: center; } }
 
 /* ---------- Sidebar icons (components/NavIcon.jsx): outline when idle, solid when selected ---------- */
 .ni { overflow: visible; color: inherit; --ni-w: 1.6; }

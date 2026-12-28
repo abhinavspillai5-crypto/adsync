@@ -27,7 +27,8 @@ export function useIsMobile() {
 export function useMobileScale(active) {
   useLayoutEffect(() => {
     if (!active) return undefined
-    const set = () => document.documentElement.style.setProperty('--mz', String(Math.min(window.innerWidth / CANVAS_W, 1.4)))
+    // clientWidth, not innerWidth: a phone's innerWidth grows with anything too wide, and the page would then stay that wide
+    const set = () => document.documentElement.style.setProperty('--mz', String(Math.min(document.documentElement.clientWidth / CANVAS_W, 1.4)))
     set()
     window.addEventListener('resize', set)
     window.visualViewport?.addEventListener('resize', set)
@@ -90,8 +91,8 @@ export function MobileHeader({ brand: [org, line] = ['Adsync', 'Creative Agency'
 /* ---------- bottom navigation: one glass pill that glides to the open tab ---------- */
 export const TABS = [['', 'Home', 'nav-house.svg'], ['clients', 'Clients', 'nav-clients.svg'], ['projects', 'Projects', 'nav-projects.svg'], ['tasks', 'Task', 'nav-task.svg']]
 // A teammate's three pages (src/screens/Dashboard.jsx, TEAM_PAGES)
-const OWN_TABS = [['today', 'Today', 'nav-house.svg'], ['clients', 'Clients', 'nav-clients.svg'], ['tasks', 'Tasks', 'nav-task.svg'], ['approvals', 'Approvals', 'nav-projects.svg']]
-const TEAM_TABS = [['today', 'Today', 'nav-house.svg'], ['tasks', 'Tasks', 'nav-task.svg'], ['approvals', 'Approvals', 'nav-projects.svg']]
+const OWN_TABS = [['today', 'Dashboard', 'nav-house.svg'], ['clients', 'Clients', 'nav-clients.svg'], ['tasks', 'Tasks', 'nav-task.svg'], ['approvals', 'Approvals', 'nav-projects.svg']]
+const TEAM_TABS = [['today', 'Dashboard', 'nav-house.svg'], ['tasks', 'Tasks', 'nav-task.svg'], ['approvals', 'Approvals', 'nav-projects.svg']]
 export const tabIndex = (page) => TABS.findIndex(([s]) => s === page)
 export function MobileNav({ page, go, tabs: set }) {
   const tabs = { team: TEAM_TABS, own: OWN_TABS }[set] || TABS

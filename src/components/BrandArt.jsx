@@ -75,6 +75,7 @@ export default function BrandArt({ brand = 'monsoon', className = '', name, look
   const custom = cleanLook(look) || cleanLook(demoLook)
   const b = custom ? { ...custom, ink: darken(custom.b), name: custom.name } : (BRANDS[brand] || BRANDS.monsoon)
   const label = name || b.name || ''
+  const w = label.length > 14 ? Math.max(100, 50 + label.length * 4.9) : 100 // the white pill grows with a long name
   const id = `ba-${String(brand).replace(/[^a-zA-Z0-9_-]/g, '')}${custom ? `-${custom.a.slice(1)}${custom.b.slice(1)}` : ''}`
   return (
     <svg className={`brand-art ${className}`} viewBox="0 0 200 110" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${label} brand artwork`} style={{ display: 'block', width: '100%', height: '100%' }}>
@@ -82,9 +83,9 @@ export default function BrandArt({ brand = 'monsoon', className = '', name, look
       <rect width="200" height="110" fill={`url(#${id})`} />
       <Pattern kind={b.pattern} />
       <g transform="translate(100 55)">
-        <rect x="-50" y="-19" width="100" height="38" rx="19" fill="#fff" fillOpacity=".93" />
-        <g transform="translate(-31 0)"><Mark kind={b.mark} ink={b.ink} /></g>
-        <text x="-14" y="5" fontFamily="Urbanist, system-ui, sans-serif" fontWeight="800" fontSize={label.length > 14 ? 8.5 : label.length > 10 ? 10.5 : 13.5} fill={b.ink} letterSpacing="-.2">{label}</text>
+        <rect x={-w / 2} y="-19" width={w} height="38" rx="19" fill="#fff" fillOpacity=".93" />
+        <g transform={`translate(${19 - w / 2} 0)`}><Mark kind={b.mark} ink={b.ink} /></g>
+        <text x={36 - w / 2} y="5" fontFamily="Urbanist, system-ui, sans-serif" fontWeight="800" fontSize={label.length > 14 ? 8.5 : label.length > 10 ? 10.5 : 13.5} fill={b.ink} letterSpacing="-.2">{label}</text>
       </g>
     </svg>
   )

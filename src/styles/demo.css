@@ -6,7 +6,7 @@
   min-height: 600px; padding: 26px 26px 32px;
   border: 4px solid transparent; border-radius: 24px;
   background: linear-gradient(#f7f7f7, #f7f7f7) padding-box, var(--dash-frame-line) border-box;
-  display: flex; flex-direction: column; gap: 16px;
+  display: flex; flex-direction: column; gap: var(--grid-gap);
   animation: dp-in .4s cubic-bezier(.22, 1, .36, 1) backwards;
 }
 @keyframes dp-in { from { opacity: 0; translate: 0 10px; } }
@@ -16,23 +16,23 @@
 .dp-back:hover { text-decoration: underline; text-underline-offset: 3px; }
 .dp-head {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-  padding: 24px 28px; border: 2px solid #fff; border-radius: 18px; box-shadow: 0 0 4.7px rgba(0, 0, 0, .15);
+  padding: 24px 28px; border: 2px solid #fff; border-radius: var(--card-r); box-shadow: 0 0 4.7px rgba(0, 0, 0, .15);
   background: var(--hero-glow) center / 110% 260% no-repeat, rgba(255, 255, 255, .07);
 }
 .dp-head h1 { font-weight: 700; font-size: 33.6px; line-height: 35px; color: #14141f; outline: none; }
 .dp-head p { margin-top: 6px !important; font-weight: 500; font-size: 14.9px; line-height: 22px; color: #4b4b5c; }
 .dp-head__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-.dp-grid { display: grid; gap: 16px; }
+.dp-grid { display: grid; gap: var(--grid-gap); }
 .dp-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dp-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dp-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .dp-grid--2-1 { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 
 .dp-card {
-  display: flex; flex-direction: column; gap: 10px; min-width: 0;
-  padding: 18px 20px !important; border-radius: 22px; text-align: left;
-  background: #fff !important; border: 1px solid #fff !important; box-shadow: 0 6px 20px rgba(115, 89, 229, .06);
+  display: flex; flex-direction: column; gap: var(--card-gap); min-width: 0;
+  padding: var(--card-pad) !important; border-radius: var(--card-r); text-align: left;
+  background: #fff !important; border: 1.5px solid var(--card-line) !important; box-shadow: 0 8px 22px rgba(115, 89, 229, .06);
 }
 .dp-card__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .dp-card__head h2 { font-weight: 700; font-size: 18px; color: #17191f; }
@@ -98,7 +98,7 @@
 .dp-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, rgb(255, 119, 0) -60%, rgb(250, 164, 255) 45%, rgb(110, 153, 255) 120%); transition: width .5s cubic-bezier(.22, 1, .36, 1); }
 .dp-bar--red i { background: #e5484d; }
 
-.dp-stat { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 20px; background: #fff; box-shadow: 0 6px 20px rgba(115, 89, 229, .06); min-width: 0; }
+.dp-stat { display: flex; flex-direction: column; gap: 4px; padding: var(--card-pad); border-radius: var(--card-r); background: #fff; box-shadow: 0 6px 20px rgba(115, 89, 229, .06); min-width: 0; }
 .dp-stat span { font-weight: 600; font-size: 14px; color: #17191f; }
 .dp-stat strong { font-weight: 700; font-size: 32px; line-height: 1.15; color: #000; }
 .dp-stat small { font-weight: 600; font-size: 12px; color: #6a7597; }
@@ -108,7 +108,7 @@
 
 .dp-kv { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: #4b4b5c; padding: 2px 0 !important; width: 100%; text-align: left; }
 .dp-kv b { font-weight: 600; color: #000; text-align: right; }
-.dp-kv--bar span { width: 44%; flex: none; }
+.dp-kv--bar span { width: 34%; flex: none; }
 .dp-kv--bar b { width: 44px; flex: none; font-size: 16px; }
 .dp-muted { font-size: 13px; color: #6a7597; }
 .dp-big { font-weight: 600; font-size: 18px; color: #14141f; }
@@ -224,12 +224,11 @@
   .dp-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 759px) {
-  .dp { padding: 14px; border-width: 3px; gap: 12px; }
+  .dp { padding: 14px; border-width: 3px; }
   .dp-head { padding: 18px 16px; }
   .dp-head h1 { font-size: 26px; line-height: 30px; }
   .dp-head p { font-size: 14px; }
   .dp-grid--2, .dp-grid--3, .dp-grid--2-1 { grid-template-columns: minmax(0, 1fr); }
-  .dp-grid--4 { gap: 10px; }
   .dp-stat strong { font-size: 24px; }
   .dp-board { grid-template-columns: minmax(0, 1fr); }
   .dp-line { flex-wrap: wrap; gap: 8px 12px; }

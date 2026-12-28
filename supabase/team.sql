@@ -258,3 +258,8 @@ revoke execute on function public.portal_team_role(text, text) from public, anon
 grant execute on function public.portal_team_role(text, text) to authenticated;
 revoke execute on function public.portal_team_list(), public.portal_team_remove(text) from public, anon;
 grant execute on function public.portal_team_list(), public.portal_team_remove(text) to authenticated;
+
+-- A teammate sees the agency's confirmed meetings, for the schedule on their dashboard. Requests stay with the owner.
+drop policy if exists "meetings: team read confirmed" on public.portal_meetings;
+create policy "meetings: team read confirmed" on public.portal_meetings for select to authenticated
+  using (status = 'Confirmed' and client_id in (select public.portal_team_client_ids()));

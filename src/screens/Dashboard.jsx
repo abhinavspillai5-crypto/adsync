@@ -61,6 +61,8 @@ const OWN_PAGES = [...DAILY, ...MORE].map(([l]) => l.toLowerCase()).concat('send
 // Someone invited to an agency sees only the pages they can work on.
 const TEAM_MENU = pickItems(['Today', 'Tasks', 'Approvals'])
 const TEAM_PAGES = ['today', 'tasks', 'approvals', 'send']
+// Inside someone's own app the page at #dashboard/today is their dashboard. (The demo has both pages.)
+const ownItem = ([label, icon]) => (label === 'Today' ? ['Today', 'nav-layout-dashboard', 'Dashboard'] : [label, icon])
 const slug = (label) => (label === 'Dashboard' ? '' : label.toLowerCase().replace(/\s+/g, '-'))
 
 const CAL_VIEW = { month: 'Month', week: 'Week', day: 'Day' }
@@ -187,7 +189,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
-  // The home page is built for the demo, so an agency's own workspace opens on Today.
+  // The home page is built for the demo, so an agency's own workspace opens on its dashboard (#dashboard/today).
   const mate = isReal ? Boolean(real.team) : own && lastSide().startsWith('team') // a teammate, also while rows load
   const toToday = isReal && !(mate ? TEAM_PAGES : OWN_PAGES).includes(sub.page)
   const toList = isReal && !toToday && Boolean(sub.id) // detail pages are demo pages; the lists open rows in place
@@ -244,16 +246,16 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   const brand = org ? [org, 'on Adsync'] : ['Adsync', own ? 'Your workspace' : 'Creative Agency']
   const active = MENU.concat(ADMIN).find(([label]) => slug(label) === sub.page)?.[0] || 'Dashboard'
 
-  const navItem = ([label, icon]) => (
+  const navItem = ([label, icon, shown = label]) => (
     <button
       key={label}
       className={`dash-nav__item${active === label ? ' is-active dash-nav__item--main' : ''}`}
       aria-current={active === label ? 'page' : undefined}
-      data-tip={collapsed ? label : undefined} data-tip-side="right"
+      data-tip={collapsed ? shown : undefined} data-tip-side="right"
       onClick={() => go(slug(label))}
     >
       <NavIcon name={icon} />
-      <span>{label}</span>
+      <span>{shown}</span>
     </button>
   )
 
@@ -435,7 +437,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
         <img className="dash-divider" src={D('divider.svg')} alt="" />
         <h2 className="dash-heading">Menu</h2>
         <nav className="dash-nav">
-          {(mate ? TEAM_MENU : own ? DAILY : MENU).filter(menuOk).map(navItem)}
+          {(mate ? TEAM_MENU.map(ownItem) : own ? DAILY.map(ownItem) : MENU).filter(menuOk).map(navItem)}
           {/* The real portal is its own page with its own sign-in, not a dashboard page, so it is a link. */}
           {!own && <a className="dash-nav__item" href="#client-portal" data-tip={collapsed ? 'Client portal' : undefined} data-tip-side="right">
             <NavIcon name="nav-users" />

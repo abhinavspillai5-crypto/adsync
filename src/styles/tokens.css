@@ -1,5 +1,12 @@
 /* ADSYNC design tokens, taken from the Figma variables (adsync/*) and the onboarding frames */
 :root {
+  /* Cards: every card in the app uses these (phone values at the end of polish.css) */
+  --card-r: 20px;      /* corners of a card */
+  --card-pad: 24px;    /* space inside a card */
+  --card-gap: 14px;    /* space between things in a card */
+  --grid-gap: 20px;    /* space between cards */
+  --inner-r: 14px;     /* corners of a box inside a card */
+  --card-line: #e6defb;
   /* Ink & text */
   --adsync-ink: #14173a;
   --adsync-mute: #5b5f7a;

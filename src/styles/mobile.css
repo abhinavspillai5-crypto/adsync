@@ -3,7 +3,7 @@
 .mx-head, .mx-nav, .mx-home { display: none; }
 
 @media (max-width: 759px) {
-  .dash { background: #fff; padding-bottom: 0; }
+  .dash { background: #fff; padding-bottom: 0; align-content: start; }
   .dash-brand, .dash-topbar, .dash-frame-wrap { display: none !important; }
   .dash-main { padding: 0; }
   .dash--mobile-page .dash-main { padding: 0 14px 132px; }
