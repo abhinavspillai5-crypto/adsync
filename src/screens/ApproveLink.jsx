@@ -54,7 +54,7 @@ export default function ApproveLink() {
             </label>
           )}
           <DecisionLine approval={a} />
-          <RealProof approval={a} pins={a.pins} role="Client" files={a.files} onChanged={load}
+          <RealProof approval={a} pins={a.pins} role="Client" files={a.files} onChanged={load} fileUrl={(path) => reviewLink.fileUrl(token, path)}
             addPin={(_, kind, body, spot) => reviewLink.pin(token, who(), kind, body, spot)} />
           {open && <DecideBox approval={a} openMust={openMust} onDone={load} decide={(d, note) => reviewLink.decide(token, who(), d, note)}
             fine="Your name, the time and this version are saved with your decision, marked as sent through a review link." />}

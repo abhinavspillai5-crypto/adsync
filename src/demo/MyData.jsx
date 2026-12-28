@@ -221,7 +221,7 @@ export default function MyData() {
 
   const gate = {
     off: ['Real data isn’t switched on for this site', 'Accounts aren’t connected here, so nothing can be saved. The rest of the dashboard keeps showing sample data.'],
-    signedout: ['Sign in to enter real data', 'This page saves to your own account, so it needs a real sign-in. In the public demo nothing here is editable and nothing is saved.'],
+    signedout: ['Sign in to see your data', 'This page saves to your own account, so it needs a real sign-in. In the sample demo nothing here is editable and nothing is saved.'],
     noworkspace: ['Finish setting up your workspace first', 'You’re signed in, but this account has no agency workspace yet. Complete the onboarding steps, then come back.'],
     error: ['Couldn’t load your data', msg],
   }[phase]
@@ -251,7 +251,7 @@ export default function MyData() {
           <div className="dp-grid dp-grid--2-1">
             <Card title={`${tab} (${rows.length})`}>
               {rows.length === 0 && <Empty>{tab === 'Clients' ? 'No clients yet. Add your first one.' : (sec.needsProject ? myProjects.length : mine.length) ? `No ${tab.toLowerCase()} yet.` : sec.needsProject ? 'Add a project first.' : 'Add a client first.'}</Empty>}
-              {tab === 'Clients' && rows.map((c) => <Row key={c.id} name={c.name} line={c.industry || 'No industry set'} extra={<>{c.is_sample ? <Badge>Draft</Badge> : null}<button type="button" className="dp-link" onClick={() => setLookFor(lookFor === c.id ? null : c.id)} aria-label={`Brand look for ${c.name}`}>Brand look</button></>} onDelete={() => del(c.id)} />)}
+              {tab === 'Clients' && rows.map((c) => <Row key={c.id} name={c.name} line={c.industry || 'No industry set'} extra={<>{c.is_sample ? <Badge>Sample</Badge> : null}<button type="button" className="dp-link" onClick={() => setLookFor(lookFor === c.id ? null : c.id)} aria-label={`Brand look for ${c.name}`}>Brand look</button></>} onDelete={() => del(c.id)} />)}
               {tab === 'Campaigns' && rows.map((c) => <Row key={c.id} name={c.name} line={`${name(c.client_id)} · ${c.channel || 'No channel'} · ${inr(c.spend)} spent`} extra={<Badge>{c.status}</Badge>} onDelete={() => del(c.id)} />)}
               {tab === 'Invoices' && rows.map((i) => (
                 <Row key={i.id} name={i.number} line={`${name(i.client_id)} · ${inr(i.amount_inr)}${i.due_on ? ` · due ${i.due_on}` : ''}`} onDelete={() => del(i.id)}

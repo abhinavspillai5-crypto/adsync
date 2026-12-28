@@ -13,7 +13,7 @@ const isImg = (f) => f?.mime?.startsWith('image/')
 
 // Signed links last an hour; keep them for 50 minutes so re-renders don't ask again.
 const urls = new Map()
-function useFileUrl(path) {
+function useFileUrl(path, open = portal.fileUrl) {
   const [url, setUrl] = useState(() => urls.get(path)?.url || '')
   const [err, setErr] = useState('')
   useEffect(() => {
@@ -22,14 +22,14 @@ function useFileUrl(path) {
     if (hit && hit.until > Date.now()) { setUrl(hit.url); return undefined }
     let live = true
     setUrl(''); setErr('')
-    portal.fileUrl(path).then((u) => { urls.set(path, { url: u, until: Date.now() + 50 * 60000 }); if (live) setUrl(u) }).catch((e) => live && setErr(friendly(e).text))
+    open(path).then((u) => { urls.set(path, { url: u, until: Date.now() + 50 * 60000 }); if (live) setUrl(u) }).catch((e) => live && setErr(friendly(e).text))
     return () => { live = false }
   }, [path])
   return [url, err]
 }
 
-function Preview({ file, pins, draft, canPin, onSpot, hot, setHot }) {
-  const [url, err] = useFileUrl(file.path)
+function Preview({ fileUrl, file, pins, draft, canPin, onSpot, hot, setHot }) {
+  const [url, err] = useFileUrl(file.path, fileUrl)
   const ref = useRef(null)
   if (err) return <p className="rv-err" role="alert">{err}</p>
   if (!url) return <div className="pf-wait" role="status">Loading {file.name}…</div>
@@ -55,7 +55,8 @@ function Preview({ file, pins, draft, canPin, onSpot, hot, setHot }) {
   )
 }
 
-export default function RealProof({ approval, pins, role, onChanged, files = [], onFiles, addPin }) {
+export default function RealProof({ approval, pins, role, onChanged, files = [], onFiles, addPin, fileUrl }) {
+  // fileUrl: a review link opens its own files with its key.
   // addPin: a review link passes its own (no account); everyone else adds pins as themselves.
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState('')
@@ -110,7 +111,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
               {current.map((f) => <button key={f.id} type="button" role="tab" aria-selected={f.id === shown.id} className="chip chip--pill" onClick={() => setPick(f.id)}>{f.name}</button>)}
             </div>
           )}
-          <Preview file={shown} pins={list.filter((p) => p.file_id === shown.id && p.x != null)} draft={spot} hot={hot} setHot={setHot}
+          <Preview fileUrl={fileUrl} file={shown} pins={list.filter((p) => p.file_id === shown.id && p.x != null)} draft={spot} hot={hot} setHot={setHot}
             canPin={!closed && isImg(shown)} onSpot={(s) => { setSpot(s); setOpen(true); setErr('') }} />
           <small className="pf-meta">{shown.name} · {size(shown.size_bytes)} · {approval.version}{!closed && isImg(shown) ? ' · Click the picture to pin feedback on a spot' : ''}</small>
         </div>

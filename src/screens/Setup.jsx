@@ -5,16 +5,20 @@ import { motionAllowed } from '../motion.js'
 
 // Shown after the last question, before the dashboard: a short loading
 // screen with the logo. It is a visual hand-off only; the workspace was already saved by Launch.
-const STEPS = ['Workspace saved', 'Opening your dashboard']
+const STEPS = ['Workspace saved', 'Adding samples to try', 'Opening your workspace']
 
-export default function Setup({ onStartOver, onDone }) {
+const LONGEST = 12000 // never hold someone here if the samples are slow; they show up on the next load
+export default function Setup({ onStartOver, onDone, wait }) {
   const calm = !motionAllowed()
   const total = calm ? 700 : 1500
   const [n, setN] = useState(0) // steps finished
   useEffect(() => {
-    const t = STEPS.map((_, i) => setTimeout(() => setN(i + 1), (total / STEPS.length) * (i + 1) - 250))
-    const done = setTimeout(onDone, total)
-    return () => { t.forEach(clearTimeout); clearTimeout(done) }
+    let live = true
+    const pause = (ms) => new Promise((r) => { setTimeout(r, ms) })
+    setN(1)
+    Promise.all([pause(total), Promise.race([Promise.resolve(wait).catch(() => {}), pause(LONGEST)])])
+      .then(() => { if (live) setN(2); return pause(200) }).then(() => { if (live) onDone() })
+    return () => { live = false }
   }, [])
   const pct = Math.round((n / STEPS.length) * 100)
   return (

@@ -736,3 +736,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .dash-brand__text { min-width: 0; }
 .dash-brand__text strong { max-width: 178px; line-height: 24px; margin: -3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash .mx-brand b { max-width: 134px; line-height: 24px; margin-top: -3px; overflow: hidden; text-overflow: ellipsis; }
+/* One app: opening message, no-workspace card, and the samples note on Today */
+.gate { min-height: 100vh; margin: 0; display: grid; place-items: center; font: 500 16px var(--font); color: #5b5873; }
+.gate-h { margin: 0; font: 700 22px/1.25 var(--font); }
+.td-try { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 16px 20px; border: 1.5px dashed #cfc6f3; border-radius: 20px; background: #fbfaff; }
+.td-try > span:first-child { display: grid; gap: 4px; flex: 1 1 260px; }
+.td-try b { font: 700 16px/1.3 var(--font); }
+.td-try small { font: 500 14px/1.4 var(--font); color: #5b5873; }

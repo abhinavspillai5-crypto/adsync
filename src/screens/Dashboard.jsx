@@ -4,12 +4,13 @@ import DashboardContent from './dashboard/Content.jsx'
 import { Face } from './Profile.jsx'
 import { EmptyHome, MobileHeader, MobileNav, WorkingHome, tabIndex, todayEvents, useIsMobile, useMobileScale } from './dashboard/MobileHome.jsx'
 import ChatBot from '../components/ChatBot.jsx'
-import { myCard } from '../lib/supabase.js'
+import { isSupabaseConfigured, myCard } from '../lib/supabase.js'
 import InviteDialog from './InviteDialog.jsx'
 import NotifyPanel, { attention } from './NotifyPanel.jsx'
 import DemoPage, { Restricted, hasPage } from '../demo/Pages.jsx'
 import { AD_PAGES, AD_SERVICES, ROLES, ROLE_KEYS, canPage as canPageRole, firstPage, roleFromJob } from '../demo/roles.js'
-import { useRealData, viewMode, setViewMode, lastSide, setSide } from '../demo/realData.js'
+import { useRealData, lastSide, setSide } from '../demo/realData.js'
+import { DEMO } from '../demo/mode.js'
 import { DemoProvider, useDemo } from '../demo/store.jsx'
 import { meetings } from '../demo/meetings.js'
 import { extras } from '../demo/extras.js'
@@ -51,10 +52,12 @@ const ADMIN = [
 ]
 // A signed-in agency gets a four-item menu, built for a creative team of 3 to 10. Everything else is under More.
 // Pages that still show only sample data (Content Calendar, Publishing, Assets, Team, Analytics and the desktop home)
-// are left out until they are real. The public demo keeps the full menu.
+// are left out until they are real. Demo mode (src/demo/mode.js) keeps the full menu.
 const pickItems = (labels) => labels.map((l) => MENU.concat(ADMIN).find(([x]) => x === l))
 const DAILY = pickItems(['Today', 'Clients', 'Tasks', 'Approvals'])
-const MORE = pickItems(['Projects', 'Meetings', 'Extras', 'Invoices', 'Reports', 'Strategy', 'Advertising', 'Pulse', 'My data', 'Settings'])
+const MORE = pickItems(['Projects', 'Meetings', 'Invoices', 'Extras', 'Reports', 'Strategy', 'Advertising', 'Settings'])
+// Every page an owner can open. Pulse and My data are opened from Settings. Other addresses are demo pages.
+const OWN_PAGES = [...DAILY, ...MORE].map(([l]) => l.toLowerCase()).concat('send', 'pulse', 'my-data')
 // Someone invited to an agency sees only the pages they can work on.
 const TEAM_MENU = pickItems(['Today', 'Tasks', 'Approvals'])
 const TEAM_PAGES = ['today', 'tasks', 'approvals', 'send']
@@ -113,9 +116,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   }, [real.workspace]) // eslint-disable-line react-hooks/exhaustive-deps
   // A signed-in agency with real data is the owner of that data, whatever job role they picked.
   const isReal = !!real.rows
-  // While rows load, a signed-in person gets the short menu straight away, so the demo menu never flashes by.
-  const [signedIn] = useState(() => { try { return viewMode() === 'real' && Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)) } catch { return false } })
-  const own = isReal || (real.loading && signedIn)
+  const own = !DEMO // the person's own app; also while rows load, so nothing from the demo flashes by
   const [moreOpen, setMoreOpen] = useState(false)
   // Greet a signed-in owner by their account name, never by the demo's.
   const [{ name: accountName, photo }, setCard] = useState({ name: '', photo: '' })
@@ -183,8 +184,9 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   }, [])
   // The home page is built for the demo, so an agency's own workspace opens on Today.
   const mate = isReal ? Boolean(real.team) : own && lastSide().startsWith('team') // a teammate, also while rows load
-  const toToday = isReal && (mate ? !TEAM_PAGES.includes(sub.page) : !sub.page)
-  useEffect(() => { if (toToday) window.location.replace('#dashboard/today') }, [toToday])
+  const toToday = isReal && !(mate ? TEAM_PAGES : OWN_PAGES).includes(sub.page)
+  const toList = isReal && !toToday && Boolean(sub.id) // detail pages are demo pages; the lists open rows in place
+  useEffect(() => { if (toToday) window.location.replace('#dashboard/today'); else if (toList) window.location.replace(`#dashboard/${sub.page}`) }, [toToday, toList, sub.page])
   const go = useCallback((path) => {
     setDrawer(false); setMenu(null); setPanel(null); setSearchOpen(false)
     const next = `#dashboard${path ? `/${path}` : ''}`
@@ -455,9 +457,8 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
         {own ? (
           <div className="dash-demo">
             <b>{mate ? real.team?.name || 'Your agency' : agency || 'Your workspace'}</b>
-            <span>{mate ? 'You’re on this team. Changes are saved for everyone.' : 'Real data. Changes are saved to your account.'}</span>
+            <span>{mate ? 'You’re on this team. Changes are saved for everyone.' : 'Everything you do here is saved.'}</span>
             {real.both && <button onClick={() => setSide(mate ? 'own' : 'team')}>{mate ? 'Go to my own workspace' : 'Go to the agency I work for'}</button>}
-            <button onClick={() => setViewMode('sample')}>Show sample demo</button>
           </div>
         ) : (
         <div className="dash-demo">
@@ -469,16 +470,13 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
             </select>
           </label>
           <small id="dash-role-note">Demo switch: it changes the view, it isn’t a login.</small>
-          {real.available && (
-            <button onClick={() => setViewMode(viewMode() === 'sample' ? 'real' : 'sample')}>
-              {viewMode() === 'sample' ? 'Show my real data' : 'Show sample demo'}
-            </button>
-          )}
+          {isSupabaseConfigured && <button onClick={() => window.location.assign(window.location.pathname)}>Open the real app</button>}
           <button onClick={() => { demo.reset(); meetings.reset(); extras.reset(); pins.reset(); pulse.reset(); notify('Demo data reset') }}>Reset demo</button>
         </div>
         )}
       </aside>
-      <ChatBot />
+      {/* The helper only knows the sample agency, so it stays in the demo. */}
+      {!own && <ChatBot />}
       <button className="dash-scrim" aria-label="Close menu" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} />
 
       {isMobile && (
@@ -499,9 +497,19 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
         </>
       )}
       <main className="dash-main" ref={mainRef}>
-        {!allowedHere ? (
+        {own && !isReal && (real.failed || !real.loading || !(mate ? TEAM_PAGES : OWN_PAGES).includes(sub.page) || sub.id) ? (
+          real.failed ? <p className="md-err" role="alert">Your workspace didn’t load. Check your connection. Trying again…</p>
+            : real.loading ? <p className="dp-muted" role="status">Opening your workspace…</p>
+              : (
+                <div className="dp-card sd">
+                  <h1 id="step-title" tabIndex={-1} className="gate-h">You don’t have a workspace yet</h1>
+                  <p className="dp-muted">Run an agency? Set yours up, it takes one step. Reviewing work from an agency? Open your client portal.</p>
+                  <div className="sl-acts"><a className="dp-pill" href="#workspace">Set up my agency</a><a className="dp-pill dp-pill--light" href="#client-portal">I’m a client</a></div>
+                </div>
+              )
+        ) : toToday || toList ? <p className="dp-muted" role="status">Opening…</p> : !allowedHere ? (
           <Restricted go={go} role={role} page={sub.page} hidden={canPageRole(role, pageKey) && AD_PAGES.includes(pageKey) && !demo.modules.ads} />
-        ) : mate && !TEAM_PAGES.includes(sub.page) ? <p className="dp-muted" role="status">Opening your work…</p> : own && !sub.page ? <p className="dp-muted" role="status">Opening your workspace…</p> : isMobile && !sub.page ? (
+        ) : isMobile && !sub.page ? (
           <div className="mx-home mx-page" key="home" data-dir={goDir}>
             {mEmpty
               ? <EmptyHome name={role === 'owner' ? name : roleName} counts={mCounts} steps={mSteps} onAddClient={addClientFlow} onAddProject={() => go('projects/new')} onExplore={() => setExplored(true)} />

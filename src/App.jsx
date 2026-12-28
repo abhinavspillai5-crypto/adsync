@@ -18,6 +18,8 @@ import ResetPassword from './screens/ResetPassword.jsx'
 import Profile from './screens/Profile.jsx'
 import About from './screens/About.jsx'
 import { useFitToScreen } from './fit.js'
+import { DEMO } from './demo/mode.js'
+import { addSamples } from './demo/samples.js'
 import Tooltip from './Tooltip.jsx'
 import Ambient from './components/Ambient.jsx'
 import { initialData, validateAccount } from './data.js'
@@ -38,6 +40,7 @@ const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse', 'about', 'a
 function readHash() {
   const h = window.location.hash.slice(1)
   const first = h.split('/')[0]
+  if (!DEMO && (first === 'portal' || first === 'client-review')) return 'client-portal' // demo previews of a client's view
   if (PUBLIC.includes(first)) return first
   if (h === DASH || h.startsWith(`${DASH}/`)) return DASH // #dashboard/clients/… are dashboard sub-pages
   return ORDER.includes(h) ? h : null
@@ -83,6 +86,9 @@ export default function App() {
   const toastTimer = useRef()
   const [session, setSession] = useState(null) // Supabase session; always null when cloud is off
   const [authMode, setAuthMode] = useState('signup') // Account step: create an account or sign in
+  const [checked, setChecked] = useState(!cloud) // we know whether someone is signed in
+  const wanted = useRef('') // the page someone asked for before we sent them to sign in
+  const sampling = useRef(null) // the samples being added while Setup shows
   const dataRef = useRef(data)
   dataRef.current = data
 
@@ -189,7 +195,8 @@ export default function App() {
   }, [])
   // Real accounts open straight on Today, so the menu and the page share one load. The demo keeps its home page.
   const openWork = useCallback(() => {
-    if (cloud) window.history.pushState(null, '', '#dashboard/today')
+    if (cloud) window.history.pushState(null, '', wanted.current || '#dashboard/today')
+    wanted.current = ''
     go(DASH)
   }, [go])
   // A real Supabase session: fill the account from it. With route 'auto', also load what this
@@ -236,7 +243,7 @@ export default function App() {
         if (AUTH_RETURN && !oauthError) toast('Email confirmed. Sign in to continue.')
         if (AUTH_RETURN && !oauthError) setAuthMode('signin')
       }
-    }).catch((e) => toast(friendly(e).text))
+    }).catch((e) => toast(friendly(e).text)).finally(() => setChecked(true))
     return onAuthChange((event, s) => {
       if (event === 'SIGNED_OUT') {
         setSession(null)
@@ -245,9 +252,17 @@ export default function App() {
     })
   }, [applySession, toast])
 
+  // The workspace needs an account: ask for it, then open the page that was asked for.
+  useEffect(() => {
+    if (DEMO || route !== DASH || session || !checked) return
+    wanted.current = window.location.hash
+    setAuthMode('signin')
+    go('account')
+  }, [route, session, checked, go])
+
   const onSignedIn = (s, opts = {}) => applySession(s, { route: opts.next ? 'next' : 'auto' })
   const signInEntry = () => {
-    if (!cloud) { go(DASH); return } // demo: Sign In opens the sample dashboard
+    if (DEMO) { go(DASH); return } // demo: Sign In opens the sample dashboard
     if (session) { applySession(session, { route: 'auto' }); return }
     setAuthMode('signin')
     go('account')
@@ -270,6 +285,8 @@ export default function App() {
         prefs: { ...d.prefs, ...(typeof saved.prefs?.ads === 'boolean' ? { ads: saved.prefs.ads } : {}) }, // set in Settings
         team: { invites: [...old, ...d.team.invites.filter((i) => !old.some((o) => o.email === i.email.trim().toLowerCase()))] },
       })
+      // A new workspace starts with samples. If they can't be added it opens empty, with a button to add them.
+      sampling.current = saved?.launched ? null : addSamples().catch(() => {})
     }
     go('setup')
   }
@@ -304,6 +321,7 @@ export default function App() {
     case 'team': screen = <StepTeam {...common} onBack={() => back('team')} onNext={() => next('team')} />; break
     case 'review': screen = <StepReview {...common} go={go} onBack={() => back('review')} onLaunch={launch} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
     case DASH:
+      if (!DEMO && !session) { screen = <p className="gate" role="status">Opening your workspace…</p>; break }
       screen = (
         <Dashboard
           name={data.account.name.trim().split(/\s+/)[0] || 'Abhi'}
@@ -323,7 +341,7 @@ export default function App() {
     case 'profile': screen = <Profile onSaved={(a) => setData((d) => ({ ...d, account: { ...d.account, ...a } }))} onSignedOut={signedOut} />; break
     case 'reset-password': screen = <ResetPassword onSignIn={(from) => { if (from === 'account') setAuthMode('signin'); go(from) }} />; break
     case 'about': screen = <About />; break
-    case 'setup': screen = <Setup onStartOver={startOver} onDone={openWork} />; break
+    case 'setup': screen = <Setup onStartOver={startOver} wait={sampling.current} onDone={() => { wanted.current = ''; openWork() }} />; break
     default: screen = <Ready {...common} cloud={cloud} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
   }
 

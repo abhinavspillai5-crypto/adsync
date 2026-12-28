@@ -465,6 +465,8 @@ export const portal = {
     if (!data?.length) throw new Error('This file belongs to a decided version, so it stays in the record.')
     await sb.storage.from('approval-files').remove([row.path])
   },
+  // Before a client is removed: take its pictures out of storage. Approved ones are kept by the storage rules.
+  async clearFiles(paths) { if (paths.length) await (await client()).storage.from('approval-files').remove(paths).catch(() => {}) },
   // Review links (supabase/review_links.sql): approve without an account. The key is shown once; only its hash is kept.
   async createReviewLink(approvalId, days = 7) {
     const { data, error } = await (await client()).rpc('portal_review_link_create', { p_approval: approvalId, p_days: days })
@@ -590,6 +592,16 @@ export const portal = {
 
 // A client reviews one item through the agency's review link (#approve/<key>), without an account.
 export const reviewLink = {
+  // A picture opens only with this link's key (supabase/review_links.sql, portal_link_file_open).
+  async fileUrl(token, path) {
+    const r = await fetch(`${URL_}/storage/v1/object/sign/approval-files/${path.split('/').map(encodeURIComponent).join('/')}`, {
+      method: 'POST', body: JSON.stringify({ expiresIn: 3600 }),
+      headers: { apikey: KEY_, Authorization: `Bearer ${KEY_}`, 'Content-Type': 'application/json', 'x-review-token': token },
+    })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok || !d.signedURL) throw new Error('This file can’t be opened. Reload the page, or ask your agency for a new link.')
+    return `${URL_}/storage/v1${d.signedURL}`
+  },
   url: (token) => `${window.location.origin}${window.location.pathname}#approve/${token}`,
   async view(token) {
     const { data, error } = await (await client()).rpc('portal_link_view', { p_token: token })

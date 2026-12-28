@@ -174,11 +174,14 @@ end $$;
 revoke execute on function public.portal_link_decide(text, text, text, text) from public;
 grant execute on function public.portal_link_decide(text, text, text, text) to anon, authenticated;
 
--- Storage: a visitor may get a signed link for a file of an item that has a working review link.
+-- Storage: a visitor may open a file only with the key of a working review link for that very item. The app sends the key
+-- in the x-review-token header; without it nothing opens. (It used to be enough that the item had some working link,
+-- which let anyone list and open those files.)
 create or replace function public.portal_link_file_open(p_path text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.portal_approval_files f join public.portal_review_links l on l.approval_id = f.approval_id
-                 where f.path = p_path and l.revoked_at is null and l.expires_at > now())
+                 where f.path = p_path and l.revoked_at is null and l.expires_at > now()
+                 and l.token_hash = public.portal_link_hash(nullif(nullif(current_setting('request.headers', true), '')::json ->> 'x-review-token', '')))
 $$;
 revoke execute on function public.portal_link_file_open(text) from public;
 grant execute on function public.portal_link_file_open(text) to anon, authenticated;

@@ -104,7 +104,7 @@ export default function About() {
           <h2 id="ab-data-h">How we treat your data</h2>
           <ul>
             <li><b>Your workspace is yours.</b> When you sign in, your workspace is saved to your own account, not shared with other agencies.</li>
-            <li><b>The demo is sample data.</b> The demo workspace and client portal preview use made-up clients, so you can explore without touching anything real.</li>
+            <li><b>Samples are yours to try.</b> A new workspace starts with one made-up client. It is marked Sample, and you can remove it with one button.</li>
             <li><b>No secrets in the browser.</b> The app only ships a public key. Anything sensitive stays on the server.</li>
           </ul>
         </section>

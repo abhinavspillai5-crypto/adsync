@@ -10,7 +10,7 @@ const today = () => new Date().toLocaleDateString('en-CA')
 const nameOf = (f) => f.name.replace(/\.[^.]+$/, '').replace(/[._-]+/g, ' ').trim().replace(/^./, (x) => x.toUpperCase()).slice(0, 160)
 
 export default function SendDesign({ clients, canAddClient, onDone, onAnother }) {
-  const [clientId, setClientId] = useState(clients[0]?.id || (canAddClient ? NEW : ''))
+  const [clientId, setClientId] = useState(clients.find((c) => !c.is_sample)?.id || (canAddClient ? NEW : clients[0]?.id || '')) // never a sample by default
   const [newName, setNewName] = useState('')
   const [file, setFile] = useState(null)
   const [title, setTitle] = useState('')
