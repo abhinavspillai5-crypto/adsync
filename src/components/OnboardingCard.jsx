@@ -2,7 +2,7 @@ import Backdrop from './Backdrop.jsx'
 import { Brand, StartOver, Waves, Progress } from './ui.jsx'
 
 // The shared step layout: header, progress + intro + actions on the left, form panel on the right.
-export default function OnboardingCard({ step, label, title, sub, ink, panel, panelTight, actions, onStartOver, children }) {
+export default function OnboardingCard({ step, of, label, title, sub, ink, panel, panelTight, actions, onStartOver, children }) {
   return (
     <>
       <Backdrop variant="steps" />
@@ -15,7 +15,7 @@ export default function OnboardingCard({ step, label, title, sub, ink, panel, pa
           </header>
           {children ?? (
             <div className="card__body">
-              <Progress step={step} label={label} />
+              <Progress step={step} of={of} label={label} />
               <div className={`intro${ink ? ' intro--ink' : ''}`}>
                 <h1 id="step-title" tabIndex={-1}>{title}</h1>
                 <p>{sub}</p>

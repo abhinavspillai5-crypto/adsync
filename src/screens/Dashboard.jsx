@@ -49,15 +49,15 @@ const ADMIN = [
   ['Settings', 'nav-settings'],
   ['My data', 'nav-database'],
 ]
-// A signed-in agency gets the short menu, built for a creative team of 3 to 10: daily work first, the rest under More.
+// A signed-in agency gets a four-item menu, built for a creative team of 3 to 10. Everything else is under More.
 // Pages that still show only sample data (Content Calendar, Publishing, Assets, Team, Analytics and the desktop home)
 // are left out until they are real. The public demo keeps the full menu.
 const pickItems = (labels) => labels.map((l) => MENU.concat(ADMIN).find(([x]) => x === l))
-const DAILY = pickItems(['Today', 'Clients', 'Projects', 'Tasks', 'Approvals', 'Meetings', 'Extras', 'Invoices'])
-const MORE = pickItems(['Reports', 'Strategy', 'Advertising', 'Pulse', 'My data', 'Settings'])
+const DAILY = pickItems(['Today', 'Clients', 'Tasks', 'Approvals'])
+const MORE = pickItems(['Projects', 'Meetings', 'Extras', 'Invoices', 'Reports', 'Strategy', 'Advertising', 'Pulse', 'My data', 'Settings'])
 // Someone invited to an agency sees only the pages they can work on.
 const TEAM_MENU = pickItems(['Today', 'Tasks', 'Approvals'])
-const TEAM_PAGES = ['today', 'tasks', 'approvals']
+const TEAM_PAGES = ['today', 'tasks', 'approvals', 'send']
 const slug = (label) => (label === 'Dashboard' ? '' : label.toLowerCase().replace(/\s+/g, '-'))
 
 const CAL_VIEW = { month: 'Month', week: 'Week', day: 'Day' }
@@ -167,9 +167,9 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
-  // The desktop home is a sample picture, so an agency's own workspace opens on Today. (The phone home shows real rows.)
+  // The home page is built for the demo, so an agency's own workspace opens on Today.
   const mate = isReal ? Boolean(real.team) : own && lastSide().startsWith('team') // a teammate, also while rows load
-  const toToday = isReal && (mate ? !TEAM_PAGES.includes(sub.page) : !isMobile && !sub.page)
+  const toToday = isReal && (mate ? !TEAM_PAGES.includes(sub.page) : !sub.page)
   useEffect(() => { if (toToday) window.location.replace('#dashboard/today') }, [toToday])
   const go = useCallback((path) => {
     setDrawer(false); setMenu(null); setPanel(null); setSearchOpen(false)
@@ -405,15 +405,15 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
         <p className="dash-crumb">
           Adsync &gt; {sub.page === 'content-calendar'
             ? <>{active} &gt; <span key={sub.id || 'month'} className="dash-crumb__view">{CAL_VIEW[sub.id] || 'Month'}</span></>
-            : <span>{sub.page ? active : 'Dashboard'}</span>}
+            : <span>{sub.page === 'send' ? 'Send for approval' : sub.page ? active : 'Dashboard'}</span>}
         </p>
         <p className="dash-hello">Welcome Back,<br />{role === 'owner' ? name : roleName}</p>
         <img className="dash-divider" src={D('divider.svg')} alt="" />
         <h2 className="dash-heading">Menu</h2>
         <nav className="dash-nav">
-          {(mate ? TEAM_MENU : own ? (isMobile ? [MENU[0], ...DAILY] : DAILY) : MENU).filter(menuOk).map(navItem)}
+          {(mate ? TEAM_MENU : own ? DAILY : MENU).filter(menuOk).map(navItem)}
           {/* The real portal is its own page with its own sign-in, not a dashboard page, so it is a link. */}
-          {!mate && <a className="dash-nav__item" href="#client-portal" data-tip={collapsed ? 'Client portal' : undefined} data-tip-side="right">
+          {!own && <a className="dash-nav__item" href="#client-portal" data-tip={collapsed ? 'Client portal' : undefined} data-tip-side="right">
             <NavIcon name="nav-users" />
             <span>Client portal</span>
           </a>}
@@ -424,7 +424,10 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
               <span>More</span>
               <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m3 5 4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
-            <nav id="dash-more" className="dash-nav" aria-label="More pages" hidden={!showMore}>{MORE.filter(menuOk).map(navItem)}</nav>
+            <nav id="dash-more" className="dash-nav" aria-label="More pages" hidden={!showMore}>
+              {MORE.filter(menuOk).map(navItem)}
+              <a className="dash-nav__item" href="#client-portal" data-tip={collapsed ? 'Client portal' : undefined} data-tip-side="right"><NavIcon name="nav-users" /><span>Client portal</span></a>
+            </nav>
           </>
         ) : (
           <>
@@ -481,7 +484,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
       <main className="dash-main" ref={mainRef}>
         {!allowedHere ? (
           <Restricted go={go} role={role} page={sub.page} hidden={canPageRole(role, pageKey) && AD_PAGES.includes(pageKey) && !demo.modules.ads} />
-        ) : mate && !TEAM_PAGES.includes(sub.page) ? <p className="dp-muted" role="status">Opening your work…</p> : isMobile && !sub.page ? (
+        ) : mate && !TEAM_PAGES.includes(sub.page) ? <p className="dp-muted" role="status">Opening your work…</p> : own && !sub.page ? <p className="dp-muted" role="status">Opening your workspace…</p> : isMobile && !sub.page ? (
           <div className="mx-home mx-page" key="home" data-dir={goDir}>
             {mEmpty
               ? <EmptyHome name={role === 'owner' ? name : roleName} counts={mCounts} steps={mSteps} onAddClient={addClientFlow} onAddProject={() => go('projects/new')} onExplore={() => setExplored(true)} />
@@ -489,14 +492,14 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
           </div>
         ) : sub.page ? (
           <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => go('projects/new')} />
-        ) : own ? <p className="dp-muted" role="status">Opening your workspace…</p> : (
+        ) : (
           <div className="dash-frame-wrap">
             <DashboardContent onNav={onHome} notify={notify} filters={demo.filters} adsOn={demo.modules.ads} />
           </div>
         )}
       </main>
 
-      {isMobile && <MobileNav page={sub.page} go={go} team={mate} />}
+      {isMobile && <MobileNav page={sub.page} go={go} tabs={mate ? 'team' : own ? 'own' : 'demo'} />}
       {menu && (
         <>
           <button className="dash-pop-scrim" aria-label="Close menu" onClick={() => setMenu(null)} />

@@ -90,14 +90,15 @@ export function MobileHeader({ variant, onMenu, onSearch, onBell, bellDot, me })
 /* ---------- bottom navigation: one glass pill that glides to the open tab ---------- */
 export const TABS = [['', 'Home', 'nav-house.svg'], ['clients', 'Clients', 'nav-clients.svg'], ['projects', 'Projects', 'nav-projects.svg'], ['tasks', 'Task', 'nav-task.svg']]
 // A teammate's three pages (src/screens/Dashboard.jsx, TEAM_PAGES)
+const OWN_TABS = [['today', 'Today', 'nav-house.svg'], ['clients', 'Clients', 'nav-clients.svg'], ['tasks', 'Tasks', 'nav-task.svg'], ['approvals', 'Approvals', 'nav-projects.svg']]
 const TEAM_TABS = [['today', 'Today', 'nav-house.svg'], ['tasks', 'Tasks', 'nav-task.svg'], ['approvals', 'Approvals', 'nav-projects.svg']]
 export const tabIndex = (page) => TABS.findIndex(([s]) => s === page)
-export function MobileNav({ page, go, team }) {
-  const tabs = team ? TEAM_TABS : TABS
+export function MobileNav({ page, go, tabs: set }) {
+  const tabs = { team: TEAM_TABS, own: OWN_TABS }[set] || TABS
   const at = tabs.findIndex(([s]) => s === page) // -1 on pages that are not a tab (the pill rests on Home's slot but fades out)
   return (
     <nav className="mx-nav" aria-label="Primary">
-      <div className={`mx-nav__pill${team ? ' mx-nav__pill--3' : ''}`}>
+      <div className={`mx-nav__pill${set === 'team' ? ' mx-nav__pill--3' : ''}`}>
         <span className="mx-nav__glass" style={{ '--i': Math.max(at, 0), opacity: at < 0 ? 0 : 1 }}>
           <i className="mx-nav__bloom" style={{ backgroundImage: 'linear-gradient(233.86790233369192deg, rgb(255, 255, 255) -78.998%, rgb(110, 153, 255) -10.717%, rgb(250, 164, 255) 59.364%, rgb(255, 119, 0) 123.4%)' }} />
         </span>

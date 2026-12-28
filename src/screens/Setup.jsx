@@ -3,13 +3,13 @@ import OnboardingCard from '../components/OnboardingCard.jsx'
 import { asset } from '../components/ui.jsx'
 import { motionAllowed } from '../motion.js'
 
-// Shown after the last question, before "Your agency workspace is ready": a short loading
+// Shown after the last question, before the dashboard: a short loading
 // screen with the logo. It is a visual hand-off only; the workspace was already saved by Launch.
-const STEPS = ['Saving your workspace', 'Setting up clients and projects', 'Inviting your team', 'Getting your dashboard ready']
+const STEPS = ['Workspace saved', 'Opening your dashboard']
 
 export default function Setup({ onStartOver, onDone }) {
   const calm = !motionAllowed()
-  const total = calm ? 1600 : 4200
+  const total = calm ? 700 : 1500
   const [n, setN] = useState(0) // steps finished
   useEffect(() => {
     const t = STEPS.map((_, i) => setTimeout(() => setN(i + 1), (total / STEPS.length) * (i + 1) - 250))

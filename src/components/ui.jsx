@@ -46,7 +46,7 @@ export function StartOver({ onClick }) {
 let lastStep = 0
 let lastUnmount = -Infinity
 
-export function Progress({ step, label }) {
+export function Progress({ step, label, of = 5 }) {
   const [from] = useState(() => (performance.now() - lastUnmount < 1000 ? lastStep : 0))
   useEffect(() => {
     lastStep = step
@@ -58,8 +58,8 @@ export function Progress({ step, label }) {
   }
   return (
     <div className="progress">
-      <div className="progress__bars" role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step} aria-label={`Step ${step} of 5`}>
-        {[1, 2, 3, 4, 5].map((n) => (
+      <div className="progress__bars" role="progressbar" aria-valuemin={1} aria-valuemax={of} aria-valuenow={step} aria-label={`Step ${step} of ${of}`}>
+        {Array.from({ length: of }, (_, i) => i + 1).map((n) => (
           <span
             key={n}
             className={`progress__bar${cls(n)}${n === step ? ' is-current' : ''}`}
@@ -67,7 +67,7 @@ export function Progress({ step, label }) {
           />
         ))}
       </div>
-      <p className="progress__label">Step {step} of 5 · {label}</p>
+      <p className="progress__label">Step {step} of {of} · {label}</p>
     </div>
   )
 }

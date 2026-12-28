@@ -30,6 +30,7 @@ import { HealthCard, HealthDial } from './HealthParts.jsx'
 import { Thread, Timeline } from './ApprovalParts.jsx'
 import ProofRoom from './ProofRoom.jsx'
 import RealProof from './RealProof.jsx'
+import SendDesign from './SendDesign.jsx'
 import TeamTaskDetail from './TeamTaskDetail.jsx'
 import { DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from './ApprovalDecision.jsx'
 import { tally, usePins } from './pins.js'
@@ -487,7 +488,7 @@ function RealExtras({ real }) {
   const pname = (id) => rows.projects.find((p) => p.id === id)?.name || 'Project'
   const send = async (e) => {
     e.preventDefault()
-    if (!pid) return setErr('Add a project for this client first (in My data).')
+    if (!pid) return setErr('Add a project for this client first, on the Projects page.')
     if (f.title.trim().length < 2) return setErr('Give the extra work a short title.')
     const h = Number(f.hours), r = Number(f.rate)
     if (!(h >= 0.5 && h <= 200)) return setErr('Estimate between 0.5 and 200 hours.')
@@ -970,7 +971,7 @@ function RealTasks({ real, go }) {
   return (
     <Page title="Tasks" sub={`${list.filter((t) => t.status !== 'Done').length} open · ${list.filter((t) => t.status !== 'Done' && t.due_on && t.due_on < today).length} overdue · ${team ? team.name : 'your real data'}`}
       actions={team ? null : <button className="dp-pill dp-pill--light" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>{adding ? 'Close' : 'New task +'}</button>}>
-      {adding && <RealNewTask projects={rows.projects} tasks={rows.tasks} onSaved={(r) => { append('tasks', r); setNote(`Task ${r.title} created`) }} onClose={() => setAdding(false)} />}
+      {adding && <RealNewTask projects={rows.projects} clients={rows.clients} onProject={(p) => append('projects', p)} tasks={rows.tasks} onSaved={(r) => { append('tasks', r); setNote(`Task ${r.title} created`) }} onClose={() => setAdding(false)} />}
       {err && <p className="md-err" role="alert">{err}</p>}
       {team ? <Tabs label="Whose tasks" value={whose} options={['Mine', 'Everyone']} onChange={setWhose} /> : <HoldUps tasks={chain} go={go} />}
       {openId && list.find((x) => x.id === openId) && (() => { const t = list.find((x) => x.id === openId); const pr = projectOf(t.project_id); if (team) return <TeamTaskDetail task={t} project={pr} client={rows.clients.find((c) => c.id === pr?.client_id)} steps={steps} isMe={isMe} mine={onIt(t)} blockedBy={blocker(chain, chainOf(t.id))} onChanged={refresh} onClose={() => setOpenId(null)} />; return <RealTaskDetail task={t} project={pr} client={rows.clients.find((c) => c.id === pr?.client_id)} campaigns={rows.campaigns.filter((c) => c.client_id === pr?.client_id)} steps={steps} onChanged={refresh} onClose={() => setOpenId(null)} /> })()}
@@ -1001,8 +1002,8 @@ function RealTasks({ real, go }) {
           </div>
         ))}
       </div>
-      {!list.length && <Empty>{team ? 'No tasks here yet. Your agency adds them.' : 'No tasks yet. Add a project, then tasks, in My data.'}</Empty>}
-      {team ? <p className="dp-muted dp-hint">You can move your own tasks. Your agency adds and assigns them.</p> : <p className="dp-muted dp-hint">Drag a card to another column, or use the ‹ › buttons. Changes save to your account. Add tasks in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>}
+      {!list.length && <Empty>{team ? 'No tasks here yet. Your agency adds them.' : 'No tasks yet. Press “New task +” to add one.'}</Empty>}
+      {team ? <p className="dp-muted dp-hint">You can move your own tasks. Your agency adds and assigns them.</p> : <p className="dp-muted dp-hint">Drag a card to another column, or use the ‹ › buttons. Changes save to your account.</p>}
       <span className="sr-only" role="status" aria-live="polite">{note}</span>
     </Page>
   )
@@ -1135,7 +1136,6 @@ const APPROVAL_ASSET = { a1: 'as1', a2: 'as2', a3: 'as3', a4: 'as4', a5: 'as5' }
 let approvalsOpenOn = 'Waiting' // Today sets this, so “Send a new version” lands on the tab that has the item
 function RealApprovals({ real, go }) {
   const { rows, replace } = real
-  const add = useAdd('Approvals', real, 'New approval +')
   const [tab, setTab] = useState(approvalsOpenOn)
   useEffect(() => { approvalsOpenOn = 'Waiting' }, [])
   const [msg, setMsg] = useState('')
@@ -1147,7 +1147,7 @@ function RealApprovals({ real, go }) {
   // The client decides in their portal (supabase/approvals.sql); the agency can only start the next round.
   const [evs, setEvs] = useState([])
   const loadEvs = () => portal.loadApprovalEvents().then(setEvs)
-  const [files, setFiles] = useState([])
+  const [files, setFiles] = useState(null) // null until they have loaded
   const loadFiles = () => portal.loadFiles().then(setFiles)
   useEffect(() => { loadEvs(); loadFiles() }, [])
   const reload = async () => {
@@ -1156,8 +1156,7 @@ function RealApprovals({ real, go }) {
     await Promise.all([loadEvs(), loadFiles()])
   }
   return (
-    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · ${real.team ? real.team.name : 'your real data'}`} actions={add.button}>
-      {add.panel}
+    <Page title="Approvals" sub={`${rows.approvals.filter((a) => !a.decision).length} waiting · ${real.team ? real.team.name : 'your real data'}`} actions={<button type="button" className="dp-pill" onClick={() => go('send')}>Send for approval +</button>}>
       <Tabs label="Approval state" value={tab} options={['Waiting', 'Decided']} onChange={setTab} />
       {msg && <p className="md-err" role="alert">{msg}</p>}
       <div className="dp-grid dp-grid--2">
@@ -1181,6 +1180,19 @@ function RealApprovals({ real, go }) {
         {!list.length && <Empty>{tab === 'Waiting' ? 'All caught up. Nothing waiting for approval.' : 'No decisions yet.'}</Empty>}
       </div>
       {!real.team && <p className="dp-note">Deleting is in <button className="dp-inline" onClick={() => go('my-data')}>My data</button>.</p>}
+    </Page>
+  )
+}
+// One screen for the main job: client, design, link (SendDesign.jsx).
+function SendPage({ go }) {
+  const real = useRealData()
+  const [n, setN] = useState(0) // a fresh form for "Send another design"
+  if (real.loading) return <PendingPage title="Send for approval" />
+  return (
+    <Page title="Send for approval" sub="Choose the client, add the design, send the link.">
+      {real.rows
+        ? <SendDesign key={n} clients={real.rows.clients} canAddClient={!real.team} onDone={() => go('approvals')} onAnother={async () => { await real.reload(); setN(n + 1) }} />
+        : <Card><p className="dp-muted">This is the sample demo, so nothing can be sent from here. Create a free account to send a real design.</p><div className="dp-actions"><a className="dp-pill" href="#welcome">Create an account</a></div></Card>}
     </Page>
   )
 }
@@ -2019,16 +2031,16 @@ function RealToday({ real, go }) {
   if (!rows.clients.length && !team) {
     return (
       <Page title="Today" sub="Your real data">
-        <Card title="Start with your first client">
-          <p className="dp-muted">Add a client, then send them a design to approve. Meeting requests, approvals and extra work that need you will show up here.</p>
-          <div className="dp-actions"><button type="button" className="dp-pill" onClick={() => go('clients')}>Add a client</button></div>
+        <Card title="Send your first design">
+          <p className="dp-muted">Write the client’s name, add the design, and you get a link to send on WhatsApp. The client approves it on their phone, and the answer shows up here.</p>
+          <div className="dp-actions"><button type="button" className="dp-pill sd-main" onClick={() => go('send')}>Send a design for approval</button></div>
         </Card>
       </Page>
     )
   }
   return (
     <Page title="Today" sub={team ? `Your work at ${team.name}` : 'What needs you, and what clients still owe you · your real data'}
-      actions={!team && names.length > 0 && <label className="dp-field"><span>Show tasks for</span><select value={me || ''} onChange={(e) => choose(e.target.value)}><option value="">Choose your name…</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}>
+      actions={<><button type="button" className="dp-pill" onClick={() => go('send')}>Send for approval +</button>{!team && names.length > 0 && <label className="dp-field"><span>Show tasks for</span><select value={me || ''} onChange={(e) => choose(e.target.value)}><option value="">Choose your name…</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}</>}>
       {err && <p className="md-err" role="alert">{err}</p>}
       {note && <p className="dp-note" role="status">{note}</p>}
       {!loaded ? <Card><p className="dp-muted" role="status">Loading your day…</p></Card> : (
@@ -2289,7 +2301,7 @@ function SamplePulse() {
 // ---------- router ----------
 const PAGES = {
   pulse: [PulsePage],
-  today: [TodayPage],
+  today: [TodayPage], send: [SendPage],
   clients: [Clients, ClientDetail], projects: [Projects, ProjectDetail], strategy: [Strategy], tasks: [Tasks],
   'content-calendar': [CalendarPage], approvals: [Approvals, ApprovalDetail], publishing: [Publishing], advertising: [Advertising, CampaignDetail],
   meetings: [MeetingsPage], extras: [ExtrasPage], analytics: [Analytics], reports: [Reports, ReportDetail], assets: [Assets], team: [Team, Member], invoices: [Invoices], settings: [Settings], 'my-data': [MyData],

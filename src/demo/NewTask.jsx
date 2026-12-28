@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TEAM } from './data.js'
 import { friendly, portal } from '../lib/supabase.js'
 
@@ -59,10 +59,18 @@ export function SampleNewTask({ projects, addTask, onClose, onAdded }) {
   )
 }
 
-export function RealNewTask({ projects, tasks = [], onSaved, onClose }) {
+// A client with no project yet can still get a task: it goes into a project called "General", made on save.
+export function RealNewTask({ projects, clients = [], onProject, tasks = [], onSaved, onClose }) {
+  const cname = (id) => clients.find((c) => c.id === id)?.name || ''
+  const places = [
+    ...projects.map((p) => [p.id, cname(p.client_id) ? `${cname(p.client_id)} · ${p.name}` : p.name]),
+    ...clients.filter((c) => !projects.some((p) => p.client_id === c.id)).map((c) => [`general:${c.id}`, c.name]),
+  ]
+  const [people, setPeople] = useState([])
+  useEffect(() => { portal.roster().then((r) => setPeople(r.people.map((x) => x.name))).catch(() => {}) }, [])
   const [after, setAfter] = useState('')
   const [title, setTitle] = useState('')
-  const [project, setProject] = useState(projects[0]?.id || '')
+  const [project, setProject] = useState(places[0]?.[0] || '')
   const [assignee, setAssignee] = useState('')
   const [due, setDue] = useState('')
   const [err, setErr] = useState('')
@@ -70,19 +78,25 @@ export function RealNewTask({ projects, tasks = [], onSaved, onClose }) {
   const submit = async (e) => {
     e.preventDefault()
     const t = title.trim()
-    if (!projects.length) return setErr('Add a project first (in My data).')
+    if (!places.length) return setErr('Add a client first, on the Clients page.')
     if (!t) return setErr('Write what needs doing.')
     if (t.length > 160) return setErr('Keep the task to 160 characters or fewer.')
     if (assignee.trim().length > 80) return setErr('The name must be 80 characters or fewer.')
     setBusy(true); setErr('')
-    try { onSaved(await portal.add('portal_tasks', { project_id: project, title: t, assignee: assignee.trim(), due_on: due || null, after_id: after || null })); onClose() } catch (x) { setErr(friendly(x).text) } finally { setBusy(false) }
+    try {
+      let pid = project
+      if (pid.startsWith('general:')) {
+        const made = await portal.add('portal_projects', { client_id: pid.slice(8), name: 'General' })
+        onProject?.(made); pid = made.id; setProject(pid)
+      }
+      onSaved(await portal.add('portal_tasks', { project_id: pid, title: t, assignee: assignee.trim(), due_on: due || null, after_id: after || null })); onClose() } catch (x) { setErr(friendly(x).text) } finally { setBusy(false) }
   }
   return (
     <form className="nt-form" onSubmit={submit} noValidate aria-label="New task">
       <Field label="Task *"><input value={title} maxLength={160} placeholder="e.g. Prepare festive reel storyboard" onChange={(e) => setTitle(e.target.value)} autoFocus /></Field>
       <div className="nt-row">
-        <Field label="Project"><select value={project} onChange={(e) => { setProject(e.target.value); setAfter("") }}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-        <Field label="Assign to"><input value={assignee} maxLength={80} placeholder="Name of the person" onChange={(e) => setAssignee(e.target.value)} /></Field>
+        <Field label="For"><select value={project} onChange={(e) => { setProject(e.target.value); setAfter("") }}>{places.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></Field>
+        <Field label="Assign to"><><input list="nt-people" value={assignee} maxLength={80} placeholder="Name of the person" onChange={(e) => setAssignee(e.target.value)} /><datalist id="nt-people">{people.map((n) => <option key={n} value={n} />)}</datalist></></Field>
         <Field label="Due"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} /></Field>
       </div>
       {tasks.some((t) => t.project_id === project) && (

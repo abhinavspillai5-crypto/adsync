@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import OnboardingCard from '../components/OnboardingCard.jsx'
-import { BackButton, ChipGroup, Field } from '../components/ui.jsx'
-import { EMAIL_RE, JOB_ROLES, passwordStrength, validateAccount } from '../data.js'
+import { BackButton, Field } from '../components/ui.jsx'
+import { EMAIL_RE, passwordStrength, validateAccount } from '../data.js'
 import { focusFirstError } from './focus.js'
 import SocialSignIn from '../components/SocialSignIn.jsx'
 import { friendly, passwordReset, signIn, signOut, signUp } from '../lib/supabase.js'
@@ -67,7 +67,7 @@ export default function StepAccount({ data, set, onBack, onNext, onStartOver, cl
     // Create the account for real. Only continue once Supabase has actually returned a session.
     setBusy(true); setNote(null)
     try {
-      const r = await signUp({ email: a.email, password: a.password, name: a.name, role: a.role })
+      const r = await signUp({ email: a.email, password: a.password, name: a.name, role: a.role || 'Agency Owner' })
       if (!alive.current) return
       if (r.session) {
         await onSignedIn(r.session, { next: true })
@@ -100,7 +100,7 @@ export default function StepAccount({ data, set, onBack, onNext, onStartOver, cl
 
   return (
     <OnboardingCard
-      step={1} label="Account" onStartOver={onStartOver}
+      step={1} of={2} label="Your account" onStartOver={onStartOver}
       title={signingIn ? 'Welcome back.' : 'Let’s create your account.'}
       sub={signingIn ? 'Sign in to pick up your agency workspace.' : 'Start building your agency workspace.'}
       panel={
@@ -139,9 +139,7 @@ export default function StepAccount({ data, set, onBack, onNext, onStartOver, cl
                   </div>
                 )}
               />
-              <Field label="Confirm password" type="password" placeholder="Repeat password" autoComplete="new-password" value={a.confirm} onChange={(e) => update('confirm', e.target.value)} error={errors.confirm} />
               </>}
-              <ChipGroup label="Job role" options={JOB_ROLES} value={a.role} onChange={(v) => update('role', v)} error={errors.role} />
               {cloud && !signedIn && (
                 <p className="fineprint">Already have an account? <button type="button" className="link-btn" onClick={() => switchMode('signin')}>Sign in</button></p>
               )}

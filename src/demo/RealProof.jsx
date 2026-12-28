@@ -6,8 +6,8 @@ import { friendly, portal } from '../lib/supabase.js'
 // "must change" or "my taste" note (supabase/proof_pins.sql). On a picture, a pin can sit on the spot it is about.
 // The database decides who wrote a pin, that only the agency marks one fixed, and that only the agency uploads.
 const KINDS = { must: 'Must change', taste: 'My taste' }
-const MAX = 25 * 1024 * 1024
-const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/webm,video/quicktime'
+export const MAX = 25 * 1024 * 1024
+export const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/webm,video/quicktime'
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 const isImg = (f) => f?.mime?.startsWith('image/')
 
@@ -69,7 +69,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
   const must = list.filter((p) => p.kind === 'must' && p.status === 'Open').length
   const taste = list.filter((p) => p.kind === 'taste' && p.status === 'Open').length
   const closed = Boolean(approval.decision) && role === 'Client'
-  const mine = files.filter((f) => f.approval_id === approval.id)
+  const mine = (files || []).filter((f) => f.approval_id === approval.id)
   const current = mine.filter((f) => f.version === approval.version)
   const older = mine.filter((f) => f.version !== approval.version)
   const shown = current.find((f) => f.id === pick) || current[0]
@@ -128,7 +128,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
           <small className="pf-meta">PNG, JPG, WebP, GIF, PDF or video, up to 25 MB. Only your agency, this client and people you send a review link can open it.</small>
         </div>
       )}
-      {!shown && !canUpload && <p className="pf-meta">No file attached to {approval.version} yet.</p>}
+      {!shown && !canUpload && <p className="pf-meta">{files ? `No file attached to ${approval.version} yet.` : 'Loading the file…'}</p>}
 
       <div className="pr-sum" role="status">
         {(must > 0 || !approval.decision) && <span className="pr-chip pr-chip--must">{must} must-change open</span>}

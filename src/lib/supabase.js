@@ -262,7 +262,7 @@ export async function saveOnboarding(data) {
   const { account: a, workspace: w, prefs, team } = data
   const r = REGIONS[w.region] || REGIONS[0]
   const { error } = await (await client()).rpc('save_onboarding', {
-    profile: { full_name: a.name.trim(), role: a.role },
+    profile: { full_name: a.name.trim(), role: a.role || 'Agency Owner' },
     workspace: {
       name: w.name.trim(), website: w.website.trim(), size: w.size, services: w.services,
       country: r.country, timezone: r.tz, currency: r.cur, preferences: prefs,

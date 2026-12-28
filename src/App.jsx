@@ -20,10 +20,12 @@ import About from './screens/About.jsx'
 import { useFitToScreen } from './fit.js'
 import Tooltip from './Tooltip.jsx'
 import Ambient from './components/Ambient.jsx'
-import { initialData, validateAccount, validateWorkspace } from './data.js'
+import { initialData, validateAccount } from './data.js'
 import { accountFromUser, friendly, isSupabaseConfigured as cloud, loadSaved, peekReturn, portal, getSession, onAuthChange, saveOnboarding, signOut, takeReturn } from './lib/supabase.js'
 import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_IRIS, HANDOFF_SWAP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
+// The real path is short: welcome → account → workspace → dashboard. Preferences, team, review and ready are the longer
+// design from release 1; nothing links to them now, but they still open from their own address.
 // Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
 const ORDER = ['welcome', 'account', 'workspace', 'preferences', 'team', 'review', 'setup', 'ready']
 const KEY = 'adsync-onboarding-draft'
@@ -43,11 +45,10 @@ function readHash() {
 // Back from Google / Apple or an email link: Supabase puts ?code= (or ?error=) on the page URL.
 const AUTH_RETURN = cloud && /[?&](code|error)=/.test(window.location.search)
 
-// First step that still needs input; Review when everything required is filled.
+// First step still to do. The agency step is last: it saves the workspace.
 function firstIncomplete(d) {
   if (Object.keys(validateAccount(d.account)).length) return 'account'
-  if (Object.keys(validateWorkspace(d.workspace)).length) return 'workspace'
-  return 'review'
+  return 'workspace'
 }
 // Saved rows win over the local draft wherever they hold a value.
 function mergeSaved(d, saved) {
@@ -186,6 +187,11 @@ export default function App() {
     clearTimeout(toastTimer.current)
     toastTimer.current = setTimeout(() => setToastMsg(''), 3200)
   }, [])
+  // Real accounts open straight on Today, so the menu and the page share one load. The demo keeps its home page.
+  const openWork = useCallback(() => {
+    if (cloud) window.history.pushState(null, '', '#dashboard/today')
+    go(DASH)
+  }, [go])
   // A real Supabase session: fill the account from it. With route 'auto', also load what this
   // user saved before and go to the dashboard (launched) or the first step still to do.
   const applySession = useCallback(async (s, { route: dest } = {}) => {
@@ -203,15 +209,15 @@ export default function App() {
         d = mergeSaved(d, saved)
         launched = Boolean(saved?.launched)
         // Invited to an agency: open their work, not the set-up for an agency of their own.
-        if (!launched && dest === 'auto') launched = await portal.load().then(() => portal.myTeams()).then((t) => t.length > 0).catch(() => false)
+        if (!launched) launched = await portal.claim().then(() => portal.myTeams()).then((t) => t.length > 0).catch(() => false)
       } catch (e) {
         toast(`Signed in, but your saved setup didn’t load: ${friendly(e).text}`)
       }
     }
     setData(d)
-    if (dest === 'next') go('workspace')
-    else if (dest) go(launched ? DASH : firstIncomplete(d))
-  }, [go, toast])
+    if (dest && launched) openWork()
+    else if (dest) go(dest === 'next' ? 'workspace' : firstIncomplete(d))
+  }, [go, openWork, toast])
 
   useEffect(() => {
     if (!cloud) return undefined
@@ -254,7 +260,15 @@ export default function App() {
         e.action = 'signin'
         throw e
       }
-      await saveOnboarding(dataRef.current)
+      const d = dataRef.current
+      const saved = await loadSaved()
+      // Saving again from an old link must never drop what is already there: the save replaces the invite list.
+      const old = saved?.invites || []
+      await saveOnboarding(!saved ? d : {
+        ...d,
+        workspace: { ...d.workspace, website: d.workspace.website || saved.workspace?.website || '', size: d.workspace.size || saved.workspace?.size || '', services: d.workspace.services.length ? d.workspace.services : saved.workspace?.services || [] },
+        team: { invites: [...old, ...d.team.invites.filter((i) => !old.some((o) => o.email === i.email.trim().toLowerCase()))] },
+      })
     }
     go('setup')
   }
@@ -284,7 +298,7 @@ export default function App() {
     case 'splash': screen = <Splash onDone={() => go('welcome')} />; break
     case 'welcome': screen = <Welcome onStart={() => { setAuthMode('signup'); go('account') }} onSignIn={signInEntry} />; break
     case 'account': screen = <StepAccount {...common} cloud={cloud} session={session} mode={authMode} setMode={setAuthMode} onSignedIn={onSignedIn} onBack={() => back('account')} onNext={() => next('account')} />; break
-    case 'workspace': screen = <StepWorkspace {...common} onBack={() => back('workspace')} onNext={() => next('workspace')} />; break
+    case 'workspace': screen = <StepWorkspace {...common} onBack={() => back('workspace')} onLaunch={launch} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
     case 'preferences': screen = <StepPreferences {...common} onBack={() => back('preferences')} onNext={() => next('preferences')} />; break
     case 'team': screen = <StepTeam {...common} onBack={() => back('team')} onNext={() => next('team')} />; break
     case 'review': screen = <StepReview {...common} go={go} onBack={() => back('review')} onLaunch={launch} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
@@ -308,7 +322,7 @@ export default function App() {
     case 'profile': screen = <Profile onSaved={(a) => setData((d) => ({ ...d, account: { ...d.account, ...a } }))} onSignedOut={signedOut} />; break
     case 'reset-password': screen = <ResetPassword onSignIn={(from) => { if (from === 'account') setAuthMode('signin'); go(from) }} />; break
     case 'about': screen = <About />; break
-    case 'setup': screen = <Setup onStartOver={startOver} onDone={() => go('ready')} />; break
+    case 'setup': screen = <Setup onStartOver={startOver} onDone={openWork} />; break
     default: screen = <Ready {...common} cloud={cloud} launching={handoff} onDashboard={enterDashboard} onNextRelease={(what) => toast(`${what} opens in release 2 · Agency Operations Dashboard`)} />
   }
 
