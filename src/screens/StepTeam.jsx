@@ -1,169 +1,134 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import OnboardingCard from '../components/OnboardingCard.jsx'
-import { BackButton, ChipGroup, Field } from '../components/ui.jsx'
-import { ACCESS, CUSTOM_ACCESS, EMAIL_RE, MORE_TEAM_ROLES, TEAM_ROLES, accessOf, initials, validRoleName } from '../data.js'
+import { BackButton, Field, asset } from '../components/ui.jsx'
+import { EMAIL_RE, initials, validRoleName } from '../data.js'
+import { friendly } from '../lib/supabase.js'
 
-const CUSTOM = 'Custom role'
-const ALL_ROLES = [...TEAM_ROLES, ...MORE_TEAM_ROLES]
-const accessNote = (a) => ACCESS.find(([k]) => k === a)?.[1] || ''
+// Step 3, the last one: the owner lists teammates and gives each one a role, or skips. Saving here creates the workspace.
+// The role is a label the owner sets; every teammate has the same rights (supabase/team.sql). ADSYNC doesn't email
+// invitations, so after saving the owner gets one message to send to everyone.
+const ROLES = ['Designer', 'Copywriter', 'Video Editor', 'Social Media Manager', 'Project Manager', 'Account Manager']
+const OTHER = 'Other…'
+const MOST = 50 // the database takes no more in one save
 
-// Name + access level for a role that is not on the list. A custom role can be Manager or Member, never full Admin.
-function CustomRole({ name, setName, access, setAccess, error }) {
+function RoleSelect({ label, value, onChange, options }) {
   return (
-    <div className="custom-role">
-      <Field pill compact label="Role name" placeholder="e.g. Brand Strategist" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} error={error} />
-      <ChipGroup pill label="What can they do?" value={access} onChange={setAccess} options={CUSTOM_ACCESS} />
-      <p className="note-sm">{accessNote(access)}.</p>
+    <div className="select-wrap">
+      <select aria-label={label} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((r) => <option key={r}>{r}</option>)}
+      </select>
+      <img alt="" src={asset('icon-chevron-down')} width="18" height="18" />
     </div>
   )
 }
 
-const TABS = [['email', 'Invite by email'], ['link', 'Share link'], ['import', 'Import']]
-
-export default function StepTeam({ data, set, onBack, onNext, onStartOver, toast }) {
+export default function StepTeam({ data, set, onBack, onLaunch, onDone, onSignIn, onStartOver }) {
   const invites = data.team.invites
-  const [tab, setTab] = useState('email')
   const [email, setEmail] = useState('')
-  const [role, setRole] = useState('')
-  const [moreRoles, setMoreRoles] = useState(false)
-  const [customName, setCustomName] = useState('')
-  const [customAccess, setCustomAccess] = useState('Member')
-  const [editing, setEditing] = useState('') // email of the teammate whose role is being changed
-  const [draft, setDraft] = useState({ role: '', name: '', access: 'Member' })
+  const [role, setRole] = useState(ROLES[0])
+  const [other, setOther] = useState('')
   const [errors, setErrors] = useState({})
-  const slug = (data.workspace.name || 'your-agency').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  const link = `https://adsync.app/join/${slug}-7f3k`
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState(null) // { text, signin? }
+  const [sent, setSent] = useState(null) // people saved: show the message to send them
+  const [copied, setCopied] = useState(false)
+  const alive = useRef(true)
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  useEffect(() => { if (sent) document.getElementById('step-title')?.focus({ preventScroll: true }) }, [sent])
 
   const setInvites = (list) => set({ team: { invites: list } })
+  // Puts what is typed on the list. Returns the new list, or null when something needs fixing.
   const add = () => {
     const e = {}
     const v = email.trim().toLowerCase()
-    if (!EMAIL_RE.test(v)) e.email = 'Enter a valid email, like sam@brightside.com.'
+    const r = role === OTHER ? other.trim().replace(/\s+/g, ' ') : role
+    if (!EMAIL_RE.test(v)) e.email = 'Enter a full email address, like sam@brightside.com.'
     else if (invites.some((i) => i.email === v)) e.email = 'This teammate is already on the list.'
     else if (v === data.account.email.trim().toLowerCase()) e.email = 'That’s your own email.'
-    if (!role) e.role = 'Choose a role for this teammate.'
-    if (role === CUSTOM && !validRoleName(customName)) e.custom = 'Give the role a name of 2 to 40 letters or numbers.'
+    else if (invites.length >= MOST) e.email = `You can add ${MOST} people here. Invite the rest from your workspace.`
+    if (role === OTHER && !validRoleName(r)) e.other = 'Give the role a name of 2 to 40 letters or numbers.'
     setErrors(e)
-    if (Object.keys(e).length) return
-    setInvites([...invites, role === CUSTOM ? { email: v, role: customName.trim().replace(/\s+/g, ' '), access: customAccess, custom: true } : { email: v, role, access: accessOf(role) }])
-    setEmail(''); setRole(''); setCustomName(''); setCustomAccess('Member')
+    if (Object.keys(e).length) return null
+    const list = [...invites, { email: v, role: r, access: 'Member' }]
+    setInvites(list); setEmail(''); setRole(ROLES[0]); setOther('')
+    return list
   }
-  const send = () => {
-    if (!invites.length) { setErrors({ email: 'Add at least one teammate, or skip for now.' }); return }
-    onNext()
+  const blank = !invites.length && !email.trim()
+  const finish = async () => {
+    if (busy) return
+    const list = email.trim() ? add() : invites // someone typed but not added yet still counts
+    if (!list) return
+    setBusy(true); setNote(null)
+    try {
+      await onLaunch(list)
+      if (!alive.current) return
+      if (list.length) setSent(list)
+      else onDone()
+    } catch (x) {
+      if (alive.current) setNote({ text: x.action === 'signin' ? x.message : `Your workspace wasn’t saved. ${friendly(x).text}`, signin: x.action === 'signin' })
+    } finally { if (alive.current) setBusy(false) }
   }
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(link); toast('Invite link copied') }
-    catch { toast('Copy isn’t available here — select the link to copy it') }
-  }
-  const importFile = (file) => {
-    if (!file) return
-    file.text().then((txt) => {
-      const found = [...new Set(txt.match(/[^\s,;"'<>]+@[^\s,;"'<>]+\.[a-z]{2,}/gi) || [])]
-        .map((m) => m.toLowerCase()).filter((m) => !invites.some((i) => i.email === m))
-      setInvites([...invites, ...found.map((m) => ({ email: m, role: 'Designer', access: 'Member' }))])
-      toast(found.length ? `Imported ${found.length} teammate${found.length > 1 ? 's' : ''} as Designer — change roles later` : 'No new email addresses found in that file')
-      setTab('email')
-    })
+
+  if (sent) {
+    const url = `${window.location.origin}${window.location.pathname}#client-portal/team`
+    const one = sent.length === 1
+    const text = `I’ve added you to ${data.workspace.name.trim()} on ADSYNC. Open ${url} and create your account with ${one ? `this email: ${sent[0].email}` : 'the email I invited:'}${one ? '' : `\n${sent.map((i) => `${i.email} (${i.role})`).join('\n')}`}`
+    const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true) } catch { document.getElementById('team-msg')?.select() } }
+    return (
+      <OnboardingCard
+        step={3} of={3} label="Your team" ink onStartOver={onStartOver}
+        title={one ? 'Now tell your teammate.' : 'Now tell your team.'} sub="They’re on your team. ADSYNC doesn’t email them, so send this message yourself."
+        panel={
+          <div className="dense one-q team-q">
+            <div className="field field--compact">
+              <label className="label" htmlFor="team-msg">Message to send</label>
+              <textarea id="team-msg" className="input team-msg" readOnly rows={7} value={text} onFocus={(e) => e.target.select()} />
+            </div>
+            <div className="team-send">
+              <a className="btn-soft" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+              <button type="button" className="btn-soft" onClick={copy}>{copied ? 'Copied' : 'Copy message'}</button>
+            </div>
+          </div>
+        }
+        actions={<button type="button" className="btn btn--primary" onClick={onDone}>Open my workspace</button>}
+      />
+    )
   }
 
   return (
     <OnboardingCard
-      step={4} label="Invite Team" onStartOver={onStartOver}
-      title="Build your dream team." sub="Bring your agency team together and start collaborating."
+      step={3} of={3} label="Your team" ink onStartOver={onStartOver}
+      title="Who works with you?" sub="Add your team and give each person a role. You can also do this later."
       panel={
-        <>
-          <div className="segmented" role="tablist" aria-label="How to invite">
-            {TABS.map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
-            ))}
-          </div>
-
-          {tab === 'email' && (
-            <form noValidate onSubmit={(e) => { e.preventDefault(); add() }} style={{ marginTop: 14 }}>
-              <Field pill compact label="Teammate email" type="email" placeholder="sam@brightside.com" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
-              <ChipGroup
-                pill label="Role" value={role} onChange={setRole} error={errors.role}
-                options={moreRoles ? [...ALL_ROLES, CUSTOM] : [...TEAM_ROLES, ...(role === CUSTOM ? [CUSTOM] : [])]}
-                extra={<>
-                  {!moreRoles && <button type="button" className="chip chip--pill" aria-label="Show 3 more roles" onClick={() => setMoreRoles(true)}>+3 more</button>}
-                  {!moreRoles && role !== CUSTOM && <button type="button" className="chip chip--pill" onClick={() => setRole(CUSTOM)}>Custom role +</button>}
-                </>}
-              />
-              {role === CUSTOM && <CustomRole name={customName} setName={setCustomName} access={customAccess} setAccess={setCustomAccess} error={errors.custom} />}
-              <div className="add-row"><button type="submit" className="btn-soft">Add to list +</button></div>
-            </form>
-          )}
-
-          {tab === 'link' && (
-            <div style={{ marginTop: 24 }}>
-              <div className="label label--bold">Invite link</div>
-              <div className="copy-row">
-                <input className="input input--pill" readOnly value={link} aria-label="Invite link" onFocus={(e) => e.target.select()} />
-                <button type="button" className="btn-soft" onClick={copy}>Copy</button>
+        <div className="dense one-q team-q">
+          <form noValidate onSubmit={(e) => { e.preventDefault(); if (add()) document.querySelector('.team-q input[type=email]')?.focus() }}>
+            <Field compact label="Teammate’s email" type="email" maxLength={254} autoComplete="off" placeholder="sam@brightside.com" value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+            <div className="field field--compact">
+              <div className="label" aria-hidden="true">Role</div>
+              <div className="team-role">
+                <RoleSelect label="Role" value={role} onChange={(r) => { setRole(r); setErrors({}) }} options={[...ROLES, OTHER]} />
+                <button type="submit" className="btn-soft">Add +</button>
               </div>
-              <p className="note-sm">Anyone with this link joins as a Designer. You can change roles in Team settings. Link expires in 7 days.</p>
             </div>
+            {role === OTHER && <Field compact label="Role name" maxLength={40} placeholder="e.g. Brand Strategist" value={other} onChange={(e) => setOther(e.target.value)} error={errors.other} />}
+          </form>
+          {invites.length > 0 && (
+            <ul className="invite-list team-list" aria-label="Your team">
+              {invites.map((i) => (
+                <li key={i.email}>
+                  <span className="avatar" aria-hidden="true">{initials(i.email)}</span>
+                  <span className="who"><b>{i.email}</b></span>
+                  <RoleSelect label={`Role for ${i.email}`} value={i.role} onChange={(r) => setInvites(invites.map((x) => (x.email === i.email ? { ...x, role: r } : x)))} options={ROLES.includes(i.role) ? ROLES : [i.role, ...ROLES]} />
+                  <button type="button" className="remove" aria-label={`Remove ${i.email}`} onClick={() => setInvites(invites.filter((x) => x.email !== i.email))}>×</button>
+                </li>
+              ))}
+            </ul>
           )}
-
-          {tab === 'import' && (
-            <div style={{ marginTop: 24 }}>
-              <label className="drop">
-                <b>Drop a CSV or text file</b>
-                We’ll pick out every email address in it.
-                <input type="file" accept=".csv,.txt" className="sr-only" onChange={(e) => importFile(e.target.files[0])} />
-              </label>
-              <p className="note-sm">Imported teammates start as Designers. Review the list before sending.</p>
-            </div>
-          )}
-
-          <div style={{ marginTop: tab === 'email' ? 0 : 24 }}>
-            {invites.length ? (
-              <ul className="invite-list" aria-label="Teammates to invite">
-                {invites.map((i) => (
-                  <li key={i.email}>
-                    <span className="avatar" aria-hidden="true">{initials(i.email)}</span>
-                    <span className="who"><b>{i.email}</b><span>{i.role} · {i.access || accessOf(i.role)}</span></span>
-                    <button type="button" className="link-btn" aria-expanded={editing === i.email} onClick={() => { setEditing(editing === i.email ? '' : i.email); setDraft(ALL_ROLES.includes(i.role) ? { role: i.role, name: '', access: 'Member' } : { role: CUSTOM, name: i.role, access: i.access || 'Member' }) }}>Change role</button>
-                    <button type="button" className="remove" aria-label={`Remove ${i.email}`} onClick={() => setInvites(invites.filter((x) => x.email !== i.email))}>×</button>
-                    {editing === i.email && (
-                      <div className="role-edit">
-                        <ChipGroup pill label="Role" value={draft.role} onChange={(r) => setDraft({ ...draft, role: r })} options={[...ALL_ROLES, CUSTOM]} />
-                        {draft.role === CUSTOM && <CustomRole name={draft.name} setName={(n) => setDraft({ ...draft, name: n })} access={draft.access} setAccess={(a) => setDraft({ ...draft, access: a })} error={errors.edit} />}
-                        <div className="add-row">
-                          <button type="button" className="btn-soft" onClick={() => {
-                            if (draft.role === CUSTOM && !validRoleName(draft.name)) { setErrors({ edit: 'Give the role a name of 2 to 40 letters or numbers.' }); return }
-                            if (!draft.role) { setErrors({ edit: 'Choose a role.' }); return }
-                            setErrors({})
-                            setInvites(invites.map((x) => (x.email === i.email ? (draft.role === CUSTOM ? { ...x, role: draft.name.trim().replace(/\s+/g, ' '), access: draft.access, custom: true } : { email: x.email, role: draft.role, access: accessOf(draft.role) }) : x)))
-                            setEditing('')
-                          }}>Save role</button>
-                        </div>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="empty">
-                <b>No teammates added yet</b>
-                <span>Add a teammate above, or skip and invite them later.</span>
-              </div>
-            )}
-          </div>
-        </>
+          <p className="note-sm">Teammates see your clients and work on designs. They can’t see invoices or invite people.</p>
+          {note && <div className="social__note social__note--error" role="alert"><span>{note.text}</span>{note.signin && <> <button type="button" className="link-btn" onClick={onSignIn}>Sign in</button></>}</div>}
+        </div>
       }
-      actions={
-        <>
-          <BackButton onClick={onBack} />
-          <div className="actions__right">
-            <button type="button" className="link-btn" onClick={() => { setInvites([]); onNext() }}>Skip for now</button>
-            <button type="button" className="btn btn--primary" onClick={send}>
-              Send invitations{invites.length ? ` (${invites.length})` : ''}
-            </button>
-          </div>
-        </>
-      }
+      actions={<><BackButton onClick={onBack} /><button type="button" className="btn btn--primary" onClick={finish} disabled={busy} aria-busy={busy ? 'true' : undefined}>{busy ? 'Saving…' : blank ? 'Skip for now' : 'Save and continue'}</button></>}
     />
   )
 }

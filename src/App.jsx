@@ -26,7 +26,7 @@ import { initialData, validateAccount } from './data.js'
 import { accountFromUser, friendly, isSupabaseConfigured as cloud, loadSaved, peekReturn, portal, getSession, onAuthChange, saveOnboarding, signOut, takeReturn } from './lib/supabase.js'
 import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_IRIS, HANDOFF_SWAP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
-// The real path is short: welcome → account → workspace → dashboard. Preferences, team, review and ready are the longer
+// The real path is short: welcome → account → workspace → team → dashboard. Preferences, review and ready are the longer
 // design from release 1; nothing links to them now, but they still open from their own address.
 // Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
 const ORDER = ['welcome', 'account', 'workspace', 'preferences', 'team', 'review', 'setup', 'ready']
@@ -48,7 +48,7 @@ function readHash() {
 // Back from Google / Apple or an email link: Supabase puts ?code= (or ?error=) on the page URL.
 const AUTH_RETURN = cloud && /[?&](code|error)=/.test(window.location.search)
 
-// First step still to do. The agency step is last: it saves the workspace.
+// First step still to do. The team step is last (it saves the workspace) and optional, so the agency step comes up first.
 function firstIncomplete(d) {
   if (Object.keys(validateAccount(d.account)).length) return 'account'
   return 'workspace'
@@ -268,14 +268,15 @@ export default function App() {
     go('account')
   }
   // Launch writes the workspace to Supabase first; Ready only shows once that has succeeded.
-  const launch = async () => {
+  // `invites`: the list from the team step, in case the state hasn't caught up with the last one typed.
+  const launch = async (invites) => {
     if (cloud) {
       if (!session) {
         const e = new Error('Sign in to save your workspace.')
         e.action = 'signin'
         throw e
       }
-      const d = dataRef.current
+      const d = invites ? { ...dataRef.current, team: { invites } } : dataRef.current
       const saved = await loadSaved()
       // Saving again from an old link must never drop what is already there: the save replaces the invite list.
       const old = saved?.invites || []
@@ -288,7 +289,6 @@ export default function App() {
       // A new workspace starts with samples. If they can't be added it opens empty, with a button to add them.
       sampling.current = saved?.launched ? null : addSamples().catch(() => {})
     }
-    go('setup')
   }
 
   const next = (from) => go(ORDER[ORDER.indexOf(from) + 1])
@@ -316,10 +316,10 @@ export default function App() {
     case 'splash': screen = <Splash onDone={() => go('welcome')} />; break
     case 'welcome': screen = <Welcome onStart={() => { setAuthMode('signup'); go('account') }} onSignIn={signInEntry} />; break
     case 'account': screen = <StepAccount {...common} cloud={cloud} session={session} mode={authMode} setMode={setAuthMode} onSignedIn={onSignedIn} onBack={() => back('account')} onNext={() => next('account')} />; break
-    case 'workspace': screen = <StepWorkspace {...common} onBack={() => back('workspace')} onLaunch={launch} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
+    case 'workspace': screen = <StepWorkspace {...common} onBack={() => back('workspace')} onNext={() => go('team')} />; break
     case 'preferences': screen = <StepPreferences {...common} onBack={() => back('preferences')} onNext={() => next('preferences')} />; break
-    case 'team': screen = <StepTeam {...common} onBack={() => back('team')} onNext={() => next('team')} />; break
-    case 'review': screen = <StepReview {...common} go={go} onBack={() => back('review')} onLaunch={launch} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
+    case 'team': screen = <StepTeam {...common} onBack={() => go('workspace')} onLaunch={launch} onDone={() => go('setup')} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
+    case 'review': screen = <StepReview {...common} go={go} onBack={() => back('review')} onLaunch={async () => { await launch(); go('setup') }} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
     case DASH:
       if (!DEMO && !session) { screen = <p className="gate" role="status">Opening your workspace…</p>; break }
       screen = (

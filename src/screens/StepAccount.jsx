@@ -100,7 +100,7 @@ export default function StepAccount({ data, set, onBack, onNext, onStartOver, cl
 
   return (
     <OnboardingCard
-      step={1} of={2} label="Your account" onStartOver={onStartOver}
+      step={1} of={3} label="Your account" onStartOver={onStartOver}
       title={signingIn ? 'Welcome back.' : 'Let’s create your account.'}
       sub={signingIn ? 'Sign in to pick up your agency workspace.' : 'Start building your agency workspace.'}
       panel={

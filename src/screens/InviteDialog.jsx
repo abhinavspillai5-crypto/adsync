@@ -50,7 +50,7 @@ export default function InviteDialog({ onClose, onSent }) {
       if (who === 'team') await portal.inviteTeammate(st.ws, to, role)
       else await portal.invite(c.id, to)
       setDone({ to, who, client: c?.name, text: who === 'team'
-        ? `I’ve added you to our team on ADSYNC. Open ${teamUrl()} and choose “Create an account”. Use this email: ${to}`
+        ? `I’ve added you to our team on ADSYNC. Open ${teamUrl()} and create your account with this email: ${to}`
         : `Your ${c.name} portal is ready. Open ${portalUrl()} and choose “Create an account”. Use this email: ${to}` })
       setCopied(false); setEmail(''); onSent?.()
     } catch (x) {

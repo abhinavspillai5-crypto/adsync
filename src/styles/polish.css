@@ -764,3 +764,20 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
   .me-card { padding: 0 20px 8px; } .me-band { height: 88px; margin: 1.5px -18.5px 0; } .me-out { padding: 8px 20px; }
   .me-rows > div { gap: 12px; } .me-rows dt { width: 52px; } .me-card h1 { font-size: 26px; }
 }
+/* Sign-up step 3: teammates and their roles */
+.team-role { display: flex; gap: 10px; } .team-role .select-wrap { flex: 1; min-width: 0; }
+.team-role .select-wrap select, .team-list .select-wrap select { width: 100%; }
+.team-role .btn-soft { flex: none; }
+.team-list { max-height: 252px; overflow-y: auto; margin-top: 18px; }
+.team-list .select-wrap { flex: none; width: 178px; } .team-list .select-wrap select { height: 38px; padding: 0 34px 0 12px; font-size: 14px; background-color: #fff; text-overflow: ellipsis; }
+.team-list .select-wrap img { right: 10px; }
+.team-msg { font-family: var(--font); height: auto; padding: 14px 16px; line-height: 1.5; resize: none; }
+.team-send { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; } .team-send a { display: inline-flex; align-items: center; text-decoration: none; }
+.team-q .social__note { margin-top: 14px; }
+.team-q .note-sm { font-size: 14px; line-height: 1.4; margin-top: 14px; }
+.actions:has(> .btn--primary:only-child) { justify-content: flex-end; }
+@media (max-width: 760px) {
+  .team-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; padding: 12px; }
+  .team-list .remove { grid-column: 3; grid-row: 1; } .team-list .select-wrap { grid-column: 1 / -1; width: auto; }
+  .team-send { gap: 8px; } .team-send .btn-soft { flex: 1 1 100%; justify-content: center; }
+}
