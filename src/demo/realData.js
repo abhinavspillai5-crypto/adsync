@@ -17,15 +17,26 @@ export const lastSide = () => { try { return localStorage.getItem(SIDE_KEY) || '
 const saveSide = (v) => { try { localStorage.setItem(SIDE_KEY, v) } catch { /* ignore */ } }
 export function setSide(v) { saveSide(`${v}!`); window.location.hash = 'dashboard/today'; window.location.reload() } // "!" = chosen by the person
 
+// Everything the pages need, asked for at the same time.
+const fetchAll = async () => {
+  await portal.claim()
+  return Promise.all([portal.read(), portal.myTeams().catch(() => []), portal.loadProjects(), portal.myNames().catch(() => [])])
+}
+// The menu and the page open together, so they share one opening load. A reload after a change always asks again.
+let opening = null
+const openAll = () => {
+  if (!opening) { opening = fetchAll(); const done = () => { opening = null }; opening.then(done, done) }
+  return opening
+}
+
 export function useRealData() {
   const [state, setState] = useState({ ready: !isSupabaseConfigured, rows: null, available: false, team: null })
-  const load = useCallback(async () => {
+  const load = useCallback(async (first) => {
     if (!isSupabaseConfigured) return setState({ ready: true, rows: null, available: false })
     try {
       const s = await getSession()
       if (!s) return setState({ ready: true, rows: null, available: false })
-      const d = await portal.load()
-      const teams = await portal.myTeams().catch(() => [])
+      const [d, teams, pt, names] = await (first === true ? openAll() : fetchAll())
       if (!d.isAgency && !teams.length) return setState({ ready: true, rows: null, available: false })
       const owned = d.clients.filter((c) => c.owner_id === d.userId)
       const picked = lastSide()
@@ -34,13 +45,12 @@ export function useRealData() {
       const inTeam = new Set(d.agencyIds)
       const clients = side === 'own' ? owned : d.clients.filter((c) => c.owner_id !== d.userId && inTeam.has(c.id))
       const ids = new Set(clients.map((c) => c.id))
-      const pt = await portal.loadProjects()
       const projects = pt.projects.filter((x) => ids.has(x.client_id))
       const pids = new Set(projects.map((x) => x.id))
       setState({
         ready: true,
         available: true,
-        team: side === 'team' ? { name: teams.map((t) => t.name).join(', '), names: await portal.myNames() } : null,
+        team: side === 'team' ? { name: teams.map((t) => t.name).join(', '), names } : null,
         both: d.isAgency && teams.length > 0,
         rows: wantsSample() ? null : {
           clients,
@@ -54,7 +64,7 @@ export function useRealData() {
       })
     } catch { setState({ ready: true, rows: null, available: false }) }
   }, [])
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load(true) }, [load])
   // Swap one saved row into the local copy after a successful write.
   const replace = useCallback((key, row) => setState((st) => (st.rows ? { ...st, rows: { ...st.rows, [key]: st.rows[key].map((x) => (x.id === row.id ? row : x)) } } : st)), [])
   const append = useCallback((key, row) => setState((st) => (st.rows ? { ...st, rows: { ...st.rows, [key]: [...st.rows[key], row] } } : st)), [])

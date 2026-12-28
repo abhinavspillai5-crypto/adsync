@@ -111,7 +111,7 @@ export default function StepAccount({ data, set, onBack, onNext, onStartOver, cl
               <button type="button" className="small-btn" onClick={() => signOut()}>Sign out</button>
             </div>
           ) : (
-            <SocialSignIn account={a} onProfile={linkProfile} onUnlink={unlink} cloud={cloud} signin={signingIn} />
+            <SocialSignIn account={a} onProfile={linkProfile} onUnlink={unlink} cloud={cloud} providers={cloud ? ['google'] : undefined} signin={signingIn} />
           )}
           {noteEl}
           {signingIn ? (

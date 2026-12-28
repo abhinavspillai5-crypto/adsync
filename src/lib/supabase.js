@@ -277,21 +277,24 @@ export async function saveOnboarding(data) {
 // a client sees only the clients they were invited to; an agency sees the clients it owns.
 export const portal = {
   // Links the signed-in user to every client that invited their confirmed email, then reads their rows.
-  async load() {
+  async load() { await this.claim(); return this.read() },
+  // Turns invites sent to my email into membership. Has to finish before anything is read.
+  async claim() {
+    const { error } = await (await client()).rpc('portal_claim')
+    if (error) throw error
+  },
+  async read() {
     const sb = await client()
-    const { error: claimErr } = await sb.rpc('portal_claim')
-    if (claimErr) throw claimErr
-    const [clients, campaigns, approvals, invoices, ws, mine] = await Promise.all([
+    const [clients, campaigns, approvals, invoices, ws, mine, team] = await Promise.all([
       sb.from('portal_clients').select('id, name, industry, brand, brand_a, brand_b, brand_pattern, brand_mark, brand_label, is_sample, owner_id').order('created_at'),
       sb.from('portal_campaigns').select('*').order('created_at'),
       sb.from('portal_approvals').select('*').order('created_at'),
       sb.from('portal_invoices').select('*').order('issued_on', { ascending: false }),
       sb.from('workspaces').select('id').maybeSingle(),
       sb.auth.getUser(),
+      sb.rpc('portal_agency_client_ids'), // clients I work on for an agency: my own, plus my team's (supabase/team.sql)
     ])
     for (const r of [clients, campaigns, approvals, invoices, ws]) if (r.error) throw r.error
-    // Clients this user works on for an agency: their own, plus their team's (supabase/team.sql).
-    const team = await sb.rpc('portal_agency_client_ids')
     const uid = mine.data?.user?.id || null
     const agencyIds = !team.error && Array.isArray(team.data) ? team.data.map((x) => (typeof x === 'string' ? x : Object.values(x)[0])) : clients.data.filter((c) => c.owner_id === uid).map((c) => c.id)
     return {
