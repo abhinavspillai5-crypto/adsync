@@ -731,3 +731,8 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .st-name { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
 .st-name input { flex: 1 1 220px; max-width: 420px; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 14px; border: 1.5px solid #e3e0f2; padding: 0 14px; font: 500 15px var(--font); background: #fff; color: inherit; }
 .st-name input:focus { outline: none; border-color: #8f8bf6; box-shadow: 0 0 0 3px rgba(143, 139, 246, .18); }
+/* A long agency name in the top corner is cut with dots, not pushed over the icons */
+.dash-brand { min-width: 0; }
+.dash-brand__text { min-width: 0; }
+.dash-brand__text strong { max-width: 178px; line-height: 24px; margin: -3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash .mx-brand b { max-width: 134px; line-height: 24px; margin-top: -3px; overflow: hidden; text-overflow: ellipsis; }

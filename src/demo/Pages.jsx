@@ -1865,7 +1865,7 @@ function WorkspaceSettings({ workspace }) {
     e.preventDefault()
     const n = name.trim().replace(/\s+/g, ' ')
     if (n.length < 2) return setMsg({ where: 'name', err: 'Write your agency’s name.' })
-    save('name', { name: n }, 'Saved. Clients see this name on new and old review links.')
+    save('name', { name: n }, 'Saved. It shows at the top of your workspace and on your clients’ review links.')
   }
   const note = (where) => msg.where === where && (msg.err ? <p className="md-err" role="alert">{msg.err}</p> : <p className="dp-muted" role="status">{msg.ok}</p>)
   return (

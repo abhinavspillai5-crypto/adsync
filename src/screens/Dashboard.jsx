@@ -232,6 +232,9 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
     if (!canPage(r, pageKey)) go(firstPage(r) === 'dashboard' ? '' : firstPage(r))
     notify(`Viewing as ${ROLES[r].label}`)
   }
+  // Top corner: a real workspace shows the agency's own name (change it in Settings); the demo shows the sample one.
+  const org = own ? (mate ? real.team?.name : agency) : ''
+  const brand = org ? [org, 'on Adsync'] : ['Adsync', own ? 'Your workspace' : 'Creative Agency']
   const active = MENU.concat(ADMIN).find(([label]) => slug(label) === sub.page)?.[0] || 'Dashboard'
 
   const navItem = ([label, icon]) => (
@@ -344,8 +347,8 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
           <img src={D('logo.svg')} alt="" width="24" height="24" />
         </span>
         <span className="dash-brand__text">
-          <strong>Adsync</strong>
-          <span>Creative Agency</span>
+          <strong title={brand[0]}>{brand[0]}</strong>
+          <span>{brand[1]}</span>
         </span>
       </header>
 
@@ -480,7 +483,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
 
       {isMobile && (
         <>
-          <MobileHeader variant={!sub.page && mEmpty ? 'empty' : 'work'} me={own ? <Face name={accountName} photo={photo} /> : null} onMenu={() => setDrawer((v) => !v)} onSearch={() => setMFind((v) => !v)} onBell={own ? undefined : () => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} />
+          <MobileHeader brand={brand} variant={!sub.page && mEmpty ? 'empty' : 'work'} me={own ? <Face name={accountName} photo={photo} /> : null} onMenu={() => setDrawer((v) => !v)} onSearch={() => setMFind((v) => !v)} onBell={own ? undefined : () => setPanel((p) => (p === 'bell' ? null : 'bell'))} bellDot={!read} />
           {mFind && (
             <div className="mx-find">
               <input autoFocus type="search" placeholder="Search clients, projects, tasks…" aria-label="Search clients, projects, tasks" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) runSearch(results[0]) }} />

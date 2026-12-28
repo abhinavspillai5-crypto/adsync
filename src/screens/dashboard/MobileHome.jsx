@@ -61,7 +61,7 @@ function Circle({ src, label, onClick, bg, dot }) {
     </button>
   )
 }
-export function MobileHeader({ variant, onMenu, onSearch, onBell, bellDot, me }) {
+export function MobileHeader({ brand: [org, line] = ['Adsync', 'Creative Agency'], variant, onMenu, onSearch, onBell, bellDot, me }) {
   const empty = variant === 'empty'
   const bg = empty ? '#e8e8e812' : '#ffffff8c'
   return (
@@ -69,12 +69,12 @@ export function MobileHeader({ variant, onMenu, onSearch, onBell, bellDot, me })
       {empty ? (
         <span className="mx-brand">
           <span className="mx-brand__logo" style={{ backgroundImage: 'linear-gradient(246.11480276512432deg, rgb(255, 255, 255) -78.998%, rgb(110, 153, 255) -10.717%, rgb(250, 164, 255) 59.364%, rgb(255, 119, 0) 123.4%)' }}><img alt="" src={M('logo-group.svg')} width="24" height="24" /></span>
-          <b style={{ left: 60, top: 5 }}>Adsync</b><span style={{ left: 60, top: 27 }}>Creative Agency</span>
+          <b style={{ left: 60, top: 5 }}>{org}</b><span style={{ left: 60, top: 27 }}>{line}</span>
         </span>
       ) : (
         <span className="mx-brand mx-brand--w">
           <Circle src={M('filter.svg')} label="Open menu" onClick={onMenu} bg="#ffffff8c" />
-          <b style={{ left: 55, top: 2 }}>Adsync</b><span style={{ left: 55, top: 24 }}>Creative Agency</span>
+          <b style={{ left: 55, top: 2 }}>{org}</b><span style={{ left: 55, top: 24 }}>{line}</span>
         </span>
       )}
       <span className="mx-head__icons">
