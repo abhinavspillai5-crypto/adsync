@@ -249,7 +249,7 @@ export default function ClientPortal({ returned }) {
   const load = useCallback(() => portal.load().then(async (d) => {
     // On a team, with no agency or client portal of their own.
     const mate = fresh.current && !d.isAgency && d.clients.every((x) => d.agencyIds.includes(x.id)) && (await portal.myTeams().catch(() => [])).length > 0
-    if (mate) { window.location.hash = 'dashboard/today'; return }
+    if (mate && window.location.hash.startsWith('#client-portal')) { window.location.hash = 'dashboard/today'; return }
     fresh.current = false
     setData(d); setPick((p) => (d.clients.some((c) => c.id === p) ? p : d.clients[0]?.id || '')); setErr('') }).catch((e) => setErr(friendly(e).text)), [])
   const loadMts = useCallback(() => portal.loadMeetings().then(setMts).catch(() => setMts([])), [])
