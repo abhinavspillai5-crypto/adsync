@@ -15,7 +15,7 @@ const CARDS = {
   task: ['coffee', 'Cold coffee reel', 'Designer, copywriter, owner'],
   send: ['monsoon', 'Monsoon campaign', 'Sent on WhatsApp, no login'],
 }
-const SECTIONS = [['ab-story', 'Our story'], ['ab-teams', 'For teams'], ['ab-clients', 'For clients'], ['ab-maker', 'Made by']]
+const SECTIONS = [['ab-story', 'Our story'], ['ab-who', 'Who it’s for'], ['ab-maker', 'Made by']]
 const art = (name) => `./assets/about/${name}.webp`
 
 function Mock({ id, className = '', ...rest }) {
@@ -124,15 +124,7 @@ export default function About() {
             <Words as="h2" className="ab-split" text={'Agencies deserve calm\nClients deserve clarity'} />
           </section>
 
-          <section id="ab-story" className="ab-pair">
-            <p className="ab-text" data-reveal>Agency work is scattered: feedback in chats, approvals in email, budgets in a spreadsheet. Days go by asking “did the client say yes?”</p>
-            <div className="ab-duo" aria-hidden="true">
-              <div data-speed="-0.04"><Mock id="note" /></div>
-              <div data-speed="0.05"><Mock id="approve" /></div>
-            </div>
-          </section>
-
-          <section className="ab-pair ab-pair--phone">
+          <section id="ab-story" className="ab-pair ab-pair--phone">
             <div className="ab-orbit" role="img" aria-label="A phone showing a sample ADSYNC dashboard, with the team around it">
               <div className="ab-ring">
                 {['AK', 'MI', 'TS', 'NP', 'LM', 'RV'].map((n, i) => <span key={n} style={{ '--a': `${i * 60}deg` }}><i>{n}</i></span>)}
@@ -147,30 +139,23 @@ export default function About() {
               </div>
             </div>
             <div className="ab-text" data-reveal>
+              <p>Agency work is scattered: feedback in chats, approvals in email, budgets in a spreadsheet. Days go by asking “did the client say yes?”</p>
               <p>So ADSYNC puts it in one connected place. The team sends a design, the client opens a link and decides, and the answer is saved with a name, a time and a version.</p>
               <p>No more hunting through chats. Everyone sees what is waiting, and on whom.</p>
             </div>
           </section>
 
-          <section id="ab-teams" className="ab-teams">
-            <div className="ab-head">
-              <Words text={'ADSYNC is for every\ncreative team.'} />
-              <p className="ab-text" data-reveal style={{ '--d': '300ms' }}>Designers, copywriters, editors and managers: each person sees their own work, and the owner sees all of it.</p>
-            </div>
-            <div className="ab-scatter" aria-hidden="true">
-              {['task', 'send', 'note', 'approve'].map((id, i) => (
-                <div key={id} data-speed={[0.03, -0.04, 0.04, -0.03][i]}><Mock id={id} data-reveal style={{ '--d': `${i * 110}ms` }} /></div>
-              ))}
-            </div>
-          </section>
-
-          <section id="ab-clients" className="ab-pair ab-clients">
-            <div className="ab-head">
-              <Words text={'And for clients,\na front-row seat\nto the work.'} />
-              <p className="ab-text" data-reveal style={{ '--d': '400ms' }}>They see the design before it goes live, pin a comment on the picture, and approve from their phone.</p>
-            </div>
-            <div className="ab-fan" data-reveal aria-hidden="true">
-              <Mock id="send" /><Mock id="note" /><Mock id="approve" />
+          <section id="ab-who" className="ab-who">
+            <Words text="Made for small creative agencies." />
+            <div className="ab-who__cols">
+              <div data-reveal style={{ '--d': '200ms' }}>
+                <h3>Your team</h3>
+                <p className="ab-text">Designers, copywriters, editors and managers each see their own work. The owner sees all of it.</p>
+              </div>
+              <div data-reveal style={{ '--d': '320ms' }}>
+                <h3>Your clients</h3>
+                <p className="ab-text">They see the design before it goes live, pin a comment on the picture, and approve from their phone.</p>
+              </div>
             </div>
           </section>
 
@@ -178,8 +163,7 @@ export default function About() {
             <Words id="ab-data-h" text="How we treat your data" />
             <ul>
               {[['Your workspace is yours.', 'When you sign in, your workspace is saved to your own account, not shared with other agencies.'],
-                ['Samples are yours to try.', 'A new workspace starts with one made-up client. It is marked Sample, and you can remove it with one button.'],
-                ['No secrets in the browser.', 'The app only ships a public key. Anything sensitive stays on the server.']].map(([t, d], i) => (
+                ['Samples are yours to try.', 'A new workspace starts with one made-up client. It is marked Sample, and you can remove it with one button.']].map(([t, d], i) => (
                 <li key={t} data-reveal style={{ '--d': `${i * 120}ms` }}><b>{t}</b>{d}</li>
               ))}
             </ul>
