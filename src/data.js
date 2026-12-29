@@ -78,7 +78,10 @@ export function validateAccount(a) {
   // Accounts created with Google or Apple have no ADSYNC password.
   if (!a.provider) {
     if (a.password.length < 8 || !/\d/.test(a.password)) e.password = 'Use at least 8 characters, including a number.'
+    if (!a.confirm) e.confirm = 'Repeat your password.'
+    else if (a.confirm !== a.password) e.confirm = 'Passwords don’t match.'
   }
+  if (!a.role) e.role = 'Choose the role closest to yours.'
   return e
 }
 
@@ -86,6 +89,8 @@ export function validateWorkspace(w) {
   const e = {}
   if (!w.name.trim()) e.name = 'Name your agency workspace.'
   if (w.website.trim() && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(w.website.trim())) e.website = 'Enter a web address like www.youragency.com.'
+  if (!w.size) e.size = 'Choose your agency size.'
+  if (!w.services.length) e.services = 'Pick at least one service.'
   return e
 }
 

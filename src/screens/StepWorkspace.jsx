@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import OnboardingCard from '../components/OnboardingCard.jsx'
-import { BackButton, Field, asset } from '../components/ui.jsx'
-import { REGIONS, regionText, validateWorkspace } from '../data.js'
+import { BackButton, ChipGroup, Field, asset } from '../components/ui.jsx'
+import { AGENCY_SIZES, REGIONS, SERVICES, regionText, validateWorkspace } from '../data.js'
 import { focusFirstError } from './focus.js'
 
 export default function StepWorkspace({ data, set, onBack, onNext, onStartOver }) {
@@ -24,11 +24,14 @@ export default function StepWorkspace({ data, set, onBack, onNext, onStartOver }
 
   return (
     <OnboardingCard
-      step={2} of={3} label="Your agency" ink onStartOver={onStartOver}
-      title="What’s your agency called?" sub="This is the name your team and clients will see."
+      step={2} label="Workspace" ink onStartOver={onStartOver}
+      title="Tell us about your agency." sub="Let’s personalize ADSYNC for your agency."
       panel={
-        <form className="dense one-q" noValidate onSubmit={(e) => { e.preventDefault(); submit() }}>
-          <Field compact label="Agency name" placeholder="e.g. Pixel & Pine Studio" autoComplete="organization" value={w.name} onChange={(e) => update({ name: e.target.value })} error={errors.name} />
+        <form className="dense" noValidate onSubmit={(e) => { e.preventDefault(); submit() }}>
+          <Field compact label="Agency / workspace name" placeholder="e.g. Pixel & Pine Studio" autoComplete="organization" value={w.name} onChange={(e) => update({ name: e.target.value })} error={errors.name} />
+          <Field compact label="Agency website" optional placeholder="www.youragency.com" inputMode="url" value={w.website} onChange={(e) => update({ website: e.target.value })} error={errors.website} />
+          <ChipGroup label="Agency size" grid options={AGENCY_SIZES} value={w.size} onChange={(v) => update({ size: v })} error={errors.size} />
+          <ChipGroup label="Primary services" sub="(select all that apply)" multi options={SERVICES} value={w.services} onChange={(v) => update({ services: v })} error={errors.services} />
           <div className="field field--compact">
             <div className="label" id="region-label">Region &amp; Currency</div>
             {editRegion ? (

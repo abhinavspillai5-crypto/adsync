@@ -64,8 +64,9 @@ export default function Ready({ data, onStartOver, onNextRelease, onDashboard, l
           </div>
           <h1 id="step-title" tabIndex={-1}>Your agency workspace is ready.</h1>
           <p>
-            {name} is set up.{invited ? ` ${invited} invitation${invited > 1 ? 's' : ''} ${cloud ? 'saved' : 'sent'}.` : ''} Next: add your first client.
+            {name} is set up.{invited ? ` ${invited} teammate${invited > 1 ? 's' : ''} added.` : ''} Next: add your first client.
           </p>
+          {cloud && invited > 0 && <p className="ready__tell">ADSYNC doesn’t email your team. <a className="dp-inline" href={`https://wa.me/?text=${encodeURIComponent(`I’ve added you to ${name} on ADSYNC. Open ${window.location.origin}${window.location.pathname}#client-portal/team and create your account with the email I invited.`)}`} target="_blank" rel="noopener noreferrer">Tell them on WhatsApp</a></p>}
           <div className="next-steps">
             {NEXT.map((s) => (
               <button key={s.title} type="button" className="next-step" onClick={() => onNextRelease(s.title)}>
@@ -86,7 +87,7 @@ export default function Ready({ data, onStartOver, onNextRelease, onDashboard, l
               <Arrow />
               <span className="btn-go__spinner" aria-hidden="true" />
             </button>
-            <button type="button" className="link-btn" onClick={() => onNextRelease('Product tour')}>Take a quick tour</button>
+            {!cloud && <button type="button" className="link-btn" onClick={() => onNextRelease('Product tour')}>Take a quick tour</button>}
           </div>
         </div>
       </div>
