@@ -186,12 +186,16 @@ export default function About() {
           </section>
 
           <section id="ab-maker" className="ab-maker">
-            <p className="ab-eyebrow" data-reveal>Made by</p>
-            <Words text="Designed and created by Abi" />
-            <div className="ab-maker__card" data-reveal style={{ '--d': '300ms' }}>
-              <span className="ab-maker__face" aria-hidden="true">A</span>
-              <b>Abi Design</b>
-              <span>Product idea, design and creation of ADSYNC.</span>
+            <div className="ab-maker__photo" data-reveal>
+              <img src="./assets/byabhibee.webp" alt="Illustrated portrait of byabhibee" width="560" height="560" loading="lazy" />
+            </div>
+            <div className="ab-maker__story">
+              <p className="ab-eyebrow" data-reveal>Made by</p>
+              <Words text="Hi, I’m byabhibee." />
+              <div className="ab-text" data-reveal style={{ '--d': '300ms' }}>
+                <p>I’m a UI/UX student. ADSYNC started with my B2B project, where I was designing for an agency. That’s when the idea hit me: help agencies manage their work.</p>
+                <p>So I dug into the problems they face, worked out what would fix them, and built this app around it.</p>
+              </div>
             </div>
           </section>
 
@@ -206,7 +210,7 @@ export default function About() {
 
         <footer className="ab-foot">
           <span className="ab-bigmark" data-reveal aria-hidden="true"><img src={asset('logo-mark')} alt="" /></span>
-          <p>© {new Date().getFullYear()} ADSYNC · Designed by Abi Design</p>
+          <p>© {new Date().getFullYear()} ADSYNC · Designed by byabhibee</p>
         </footer>
       </div>
     </div>
