@@ -1,127 +1,213 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Backdrop from '../components/Backdrop.jsx'
+import { asset } from '../components/ui.jsx'
 import '../styles/about.css'
 
-// Public About page: #about. Plain facts about what ADSYNC is and how it treats data.
-// No invented customers, team members or numbers.
+// Public About page: #about. Scroll story: words blur in, cards drift at their own speed, a phone with the team in orbit.
+// No invented customers, quotes or numbers; every mock screen is marked as sample data.
 
-const PRINCIPLES = [
-  { n: '01', title: 'One place per client', body: 'Briefs, campaigns, approvals, meetings and invoices for a client live together, so nobody hunts through chats to find the latest version.' },
-  { n: '02', title: 'Approvals leave a trail', body: 'Every sign-off records who approved what and when. When a client asks “who said yes to this?”, the answer is one click away.' },
-  { n: '03', title: 'Scope stays honest', body: 'Extra requests are logged as extras with a price, so out-of-scope work is billed instead of quietly absorbed.' },
-  { n: '04', title: 'Calm by default', body: 'The workspace shows what needs you today and keeps the rest out of the way. Fewer pings, clearer days.' },
-]
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const INSIDE = [
-  ['Clients', 'Profiles, health and the people you work with.'],
-  ['Campaigns', 'Channels, dates, spend and results in one view.'],
-  ['Approvals', 'Versioned creative with client review links.'],
-  ['Team & tasks', 'Owners, task chains and what is due today.'],
-  ['Meetings', 'Agendas and notes tied to the client.'],
-  ['Invoices & profit', 'What each project earns after the work is done.'],
-]
+// Mock cards drawn in code (no photos): [tone, kind, title, line]
+const CARDS = {
+  approve: ['orange', 'Approval', 'Diwali poster v2', '✓ Approved by the client'],
+  note: ['violet', 'Client note', '“Make the logo bigger.”', 'Pinned on the design'],
+  task: ['blue', 'Task', 'Reel cover', 'Designer → Copywriter → Owner'],
+  meet: ['pink', 'Meeting', 'Monday, 11:00', 'Confirmed'],
+  send: ['orange', 'Review link', 'Send on WhatsApp', 'The client needs no login'],
+  client: ['violet', 'Client', 'Its own brand look', 'Designs, tasks, meetings'],
+  proof: ['blue', 'Proof', 'Who, when, which version', 'Saved with every decision'],
+}
+const HERO = [['approve', 'note', 'send'], ['task', 'meet', 'proof']]
 
-function useReveal() {
+function Mock({ id, className = '', ...rest }) {
+  const [tone, kind, title, line] = CARDS[id]
+  return (
+    <div className={`ab-mock ab-mock--${tone} ${className}`} {...rest}>
+      <span className="ab-mock__kind">{kind}</span>
+      <span className="ab-mock__art" />
+      <b>{title}</b>
+      <span>{line}</span>
+    </div>
+  )
+}
+
+// Words that come into focus one after another when the line scrolls into view.
+function Words({ as: Tag = 'h2', text, className = '', ...rest }) {
+  return (
+    <Tag className={`ab-words ${className}`} data-reveal aria-label={text.replace(/\n/g, ' ')} {...rest}>
+      {text.split('\n').map((row, r, rows) => {
+        const before = rows.slice(0, r).join(' ').split(' ').filter(Boolean).length
+        return (
+          <span className="ab-row" key={row} aria-hidden="true">
+            {row.split(' ').map((w, i) => <span key={i} className="ab-w" style={{ '--i': before + i }}>{w} </span>)}
+          </span>
+        )
+      })}
+    </Tag>
+  )
+}
+
+// Reveals [data-reveal] once, and moves [data-speed] things a little slower or faster than the page.
+function useScrollStory() {
   const ref = useRef(null)
   useEffect(() => {
     const root = ref.current
     const items = root.querySelectorAll('[data-reveal]')
-    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      items.forEach((el) => el.classList.add('is-in'))
-      return
-    }
+    if (!('IntersectionObserver' in window) || still()) { items.forEach((el) => el.classList.add('is-in')); return undefined }
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) } })
-    }, { threshold: 0.15 })
+    }, { threshold: 0.2 })
     items.forEach((el) => io.observe(el))
-    return () => io.disconnect()
+    const moving = [...root.querySelectorAll('[data-speed]')]
+    let frame = 0
+    const move = () => {
+      frame = 0
+      const mid = window.innerHeight / 2
+      for (const el of moving) {
+        const box = el.parentElement.getBoundingClientRect() // the parent doesn't move, so this can't feed back
+        const off = Math.max(-600, Math.min(600, box.top + box.height / 2 - mid))
+        el.style.setProperty('--y', `${(off * Number(el.dataset.speed)).toFixed(1)}px`)
+      }
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(move) }
+    move()
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    window.addEventListener('resize', onScroll)
+    return () => { io.disconnect(); cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll, { capture: true }); window.removeEventListener('resize', onScroll) }
   }, [])
   return ref
 }
 
 export default function About() {
-  const ref = useReveal()
-  useEffect(() => { document.title = 'About · ADSYNC' }, [])
+  const ref = useScrollStory()
+  const [turn, setTurn] = useState(0) // which card each side of the headline shows
+  useEffect(() => { document.title = 'About us · ADSYNC' }, [])
+  useEffect(() => {
+    if (still()) return undefined
+    const t = setInterval(() => setTurn((n) => n + 1), 3200)
+    return () => clearInterval(t)
+  }, [])
+  const jump = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' }) }
+
   return (
     <div className="ab" ref={ref}>
       <Backdrop variant="steps" />
       <div className="ab-sheet">
-      <header className="ab-top">
-        <a className="ab-brand" href="#welcome">ADSYNC</a>
-        <nav aria-label="About page">
-          {[['ab-why', 'Why'], ['ab-how', 'How we work'], ['ab-data', 'Your data']].map(([id, label]) => (
-            <a key={id} href="#about" onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }}>{label}</a>
-          ))}
-        </nav>
-        <a className="btn-hero ab-cta-sm" href="#account">Get started</a>
-      </header>
-
-      <main>
-        <section className="ab-hero" aria-labelledby="step-title">
-          <p className="ab-eyebrow" data-reveal>About ADSYNC</p>
-          <h1 id="step-title" tabIndex={-1} data-reveal style={{ '--d': '80ms' }}>
-            Agency work, <span className="grad-word">without the chaos.</span>
-          </h1>
-          <p className="ab-lede" data-reveal style={{ '--d': '160ms' }}>
-            ADSYNC is one workspace for agencies to run clients, campaigns, creative approvals and the money side of the work, from the first brief to the final sign-off.
-          </p>
-        </section>
-
-        <section id="ab-why" className="ab-why" aria-labelledby="ab-why-h">
-          <div className="ab-why__text" data-reveal>
-            <h2 id="ab-why-h">Why we built it</h2>
-            <p>Most agencies run on a pile of tools: a chat app for feedback, a spreadsheet for budgets, email for approvals and a calendar nobody trusts. Work slips between them. Approvals get lost, extra requests go unbilled, and the team spends its best hours chasing status.</p>
-            <p>ADSYNC puts that work in one connected place, shaped around how agencies actually run: client by client, campaign by campaign.</p>
-          </div>
-          <ul className="ab-pains" aria-label="What ADSYNC replaces">
-            {['Feedback scattered across chats', 'Approvals buried in email', 'Extra work nobody billed', 'Status meetings about status'].map((t, i) => (
-              <li key={t} data-reveal style={{ '--d': `${i * 70}ms` }}><span aria-hidden="true">×</span>{t}</li>
+        <header className="ab-top">
+          <a className="ab-brand" href="#welcome">ADSYNC</a>
+          <nav aria-label="About page">
+            {[['ab-story', 'Our story'], ['ab-teams', 'For teams'], ['ab-clients', 'For clients'], ['ab-maker', 'Made by']].map(([id, label]) => (
+              <a key={id} href="#about" onClick={jump(id)}>{label}</a>
             ))}
-          </ul>
-        </section>
+          </nav>
+          <a className="btn-hero ab-cta-sm" href="#account">Get started</a>
+        </header>
 
-        <section id="ab-how" className="ab-sec" aria-labelledby="ab-how-h">
-          <h2 id="ab-how-h" data-reveal>How we think about the work</h2>
-          <div className="ab-grid">
-            {PRINCIPLES.map((p, i) => (
-              <article key={p.n} className="ab-card" data-reveal style={{ '--d': `${i * 80}ms` }}>
-                <span className="ab-num">{p.n}</span>
-                <h3>{p.title}</h3>
-                <p>{p.body}</p>
-              </article>
+        <main>
+          <section className="ab-hero" aria-labelledby="step-title">
+            {HERO.map((side, s) => (
+              <div key={s} className={`ab-side ab-side--${s ? 'right' : 'left'}`} aria-hidden="true">
+                <div data-speed={s ? '-0.22' : '-0.14'}>
+                  {side.map((id, i) => <Mock key={id} id={id} className={i === turn % side.length ? 'is-on' : ''} />)}
+                </div>
+              </div>
             ))}
-          </div>
-        </section>
+            <p className="ab-eyebrow" data-reveal>About us</p>
+            <Words as="h1" id="step-title" tabIndex={-1} text={'Design.\nApprove.\nDeliver.'} />
+            <span className="ab-logo" data-reveal style={{ '--d': '500ms' }}><img src={asset('logo-mark')} alt="" width="40" height="40" /></span>
+            <p className="ab-one" data-reveal style={{ '--d': '650ms' }}>All in one place.</p>
+          </section>
 
-        <section className="ab-sec" aria-labelledby="ab-in-h">
-          <h2 id="ab-in-h" data-reveal>What is inside</h2>
-          <dl className="ab-inside">
-            {INSIDE.map(([t, d], i) => (
-              <div key={t} data-reveal style={{ '--d': `${i * 50}ms` }}><dt>{t}</dt><dd>{d}</dd></div>
-            ))}
-          </dl>
-        </section>
+          <section className="ab-belief">
+            <p className="ab-small" data-reveal>ADSYNC was made with a simple belief:</p>
+            <Words as="h2" className="ab-split" text={'Agencies deserve calm\nClients deserve clarity'} />
+          </section>
 
-        <section id="ab-data" className="ab-data" aria-labelledby="ab-data-h" data-reveal>
-          <h2 id="ab-data-h">How we treat your data</h2>
-          <ul>
-            <li><b>Your workspace is yours.</b> When you sign in, your workspace is saved to your own account, not shared with other agencies.</li>
-            <li><b>Samples are yours to try.</b> A new workspace starts with one made-up client. It is marked Sample, and you can remove it with one button.</li>
-            <li><b>No secrets in the browser.</b> The app only ships a public key. Anything sensitive stays on the server.</li>
-          </ul>
-        </section>
+          <section id="ab-story" className="ab-pair">
+            <p className="ab-text" data-reveal>Agency work is scattered: feedback in chats, approvals in email, budgets in a spreadsheet. Days go by asking “did the client say yes?”</p>
+            <div className="ab-duo" aria-hidden="true">
+              <div data-speed="-0.1"><Mock id="note" /></div>
+              <div data-speed="0.12"><Mock id="approve" /></div>
+            </div>
+          </section>
 
-        <section className="ab-final" aria-labelledby="ab-final-h" data-reveal>
-          <h2 id="ab-final-h">Set up your workspace in a few minutes</h2>
-          <p>Add your agency, invite your team and bring in your first client.</p>
-          <div className="ab-final__actions">
-            <a className="btn-hero" href="#account">Get started</a>
-            <a className="btn-hero btn-hero--ghost" href="#welcome">Back to home</a>
-          </div>
-        </section>
-      </main>
+          <section className="ab-pair ab-pair--phone">
+            <div className="ab-orbit" role="img" aria-label="A phone showing a sample ADSYNC dashboard, with the team around it">
+              <div className="ab-ring">
+                {['AK', 'MI', 'TS', 'NP', 'LM', 'RV'].map((n, i) => <span key={n} style={{ '--a': `${i * 60}deg` }}><i>{n}</i></span>)}
+              </div>
+              <div className="ab-phone" aria-hidden="true">
+                <b>Dashboard</b>
+                <span className="ab-phone__btn">Send a design +</span>
+                <span className="ab-phone__row"><i />Diwali poster · waiting</span>
+                <span className="ab-phone__row"><i />Reel cover · approved</span>
+                <span className="ab-phone__row"><i />Meeting · Monday</span>
+                <small>Sample data</small>
+              </div>
+            </div>
+            <div className="ab-text" data-reveal>
+              <p>So ADSYNC puts it in one connected place. The team sends a design, the client opens a link and decides, and the answer is saved with a name, a time and a version.</p>
+              <p>No more hunting through chats. Everyone sees what is waiting, and on whom.</p>
+            </div>
+          </section>
 
-      <footer className="ab-foot">© {new Date().getFullYear()} ADSYNC · Built for agencies</footer>
+          <section id="ab-teams" className="ab-teams">
+            <div className="ab-head">
+              <Words text={'ADSYNC is for every\ncreative team.'} />
+              <p className="ab-text" data-reveal style={{ '--d': '300ms' }}>Designers, copywriters, editors and managers: each person sees their own work, and the owner sees all of it.</p>
+            </div>
+            <div className="ab-scatter" aria-hidden="true">
+              {['task', 'client', 'send', 'meet', 'proof'].map((id, i) => (
+                <div key={id} data-speed={[0.08, -0.1, 0.16, -0.18, 0.05][i]}><Mock id={id} data-reveal style={{ '--d': `${i * 110}ms` }} /></div>
+              ))}
+            </div>
+          </section>
+
+          <section id="ab-clients" className="ab-pair ab-clients">
+            <div className="ab-head">
+              <Words text={'And for clients,\na front-row seat\nto the work.'} />
+              <p className="ab-text" data-reveal style={{ '--d': '400ms' }}>They see the design before it goes live, pin a comment on the picture, and approve from their phone.</p>
+            </div>
+            <div className="ab-fan" data-reveal aria-hidden="true">
+              <Mock id="send" /><Mock id="note" /><Mock id="approve" />
+            </div>
+          </section>
+
+          <section className="ab-data" aria-labelledby="ab-data-h">
+            <Words id="ab-data-h" text="How we treat your data" />
+            <ul>
+              {[['Your workspace is yours.', 'When you sign in, your workspace is saved to your own account, not shared with other agencies.'],
+                ['Samples are yours to try.', 'A new workspace starts with one made-up client. It is marked Sample, and you can remove it with one button.'],
+                ['No secrets in the browser.', 'The app only ships a public key. Anything sensitive stays on the server.']].map(([t, d], i) => (
+                <li key={t} data-reveal style={{ '--d': `${i * 120}ms` }}><b>{t}</b>{d}</li>
+              ))}
+            </ul>
+          </section>
+
+          <section id="ab-maker" className="ab-maker">
+            <p className="ab-eyebrow" data-reveal>Made by</p>
+            <Words text="Designed and created by Abi" />
+            <div className="ab-maker__card" data-reveal style={{ '--d': '300ms' }}>
+              <span className="ab-maker__face" aria-hidden="true">A</span>
+              <b>Abi Design</b>
+              <span>Product idea, design and creation of ADSYNC.</span>
+            </div>
+          </section>
+
+          <section className="ab-final" aria-labelledby="ab-final-h">
+            <Words id="ab-final-h" text={'Like the story?\nSet up your workspace.'} />
+            <div className="ab-final__actions" data-reveal style={{ '--d': '300ms' }}>
+              <a className="btn-hero" href="#account">Get started</a>
+              <a className="btn-hero btn-hero--ghost" href="#welcome">Back to home</a>
+            </div>
+          </section>
+        </main>
+
+        <footer className="ab-foot">
+          <span className="ab-bigmark" data-reveal aria-hidden="true"><img src={asset('logo-mark')} alt="" /></span>
+          <p>© {new Date().getFullYear()} ADSYNC · Designed by Abi Design</p>
+        </footer>
       </div>
     </div>
   )
