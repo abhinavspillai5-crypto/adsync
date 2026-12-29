@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import Backdrop from '../components/Backdrop.jsx'
 import '../styles/about.css'
 
 // Public About page: #about. Plain facts about what ADSYNC is and how it treats data.
@@ -43,7 +44,8 @@ export default function About() {
   useEffect(() => { document.title = 'About · ADSYNC' }, [])
   return (
     <div className="ab" ref={ref}>
-      <div className="ab-glow" aria-hidden="true" />
+      <Backdrop variant="steps" />
+      <div className="ab-sheet">
       <header className="ab-top">
         <a className="ab-brand" href="#welcome">ADSYNC</a>
         <nav aria-label="About page">
@@ -51,7 +53,7 @@ export default function About() {
             <a key={id} href="#about" onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }}>{label}</a>
           ))}
         </nav>
-        <a className="ab-cta-sm" href="#account">Get started</a>
+        <a className="btn-hero ab-cta-sm" href="#account">Get started</a>
       </header>
 
       <main>
@@ -120,6 +122,7 @@ export default function About() {
       </main>
 
       <footer className="ab-foot">© {new Date().getFullYear()} ADSYNC · Built for agencies</footer>
+      </div>
     </div>
   )
 }
