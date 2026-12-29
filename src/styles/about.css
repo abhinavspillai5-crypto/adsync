@@ -104,13 +104,14 @@
 .ab-final .btn-hero { display: inline-flex; align-items: center; text-decoration: none; padding: 12px 26px; font-size: 18px; }
 
 .ab-foot { margin-top: 64px; padding: 0 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 26px; color: var(--adsync-mute); font-size: 14px; font-weight: 500; }
-.ab-bigmark { width: 112px; height: 112px; border-radius: 30px; display: grid; place-items: center; background: linear-gradient(140deg, #ff7700, #faa4ff 55%, #6e99ff); box-shadow: 8px 10px 0 rgba(20,23,58,.12), 0 24px 44px rgba(115,89,229,.28); }
-.ab-bigmark img { width: 58%; height: 58%; }
+.ab-wordmark { width: 100%; max-width: 1080px; }
+.ab-wordmark svg { display: block; width: 100%; height: auto; }
+.ab-wordmark text { font-family: var(--font); font-weight: 800; font-size: 270px; }
 
 /* Scroll reveal. Lines of words come into focus one word at a time. */
 .ab [data-reveal]:not(.ab-words, .ab-fan) { opacity: 0; transform: translateY(30px) scale(.97); transition: opacity .7s ease, transform .8s cubic-bezier(.34,1.5,.64,1); transition-delay: var(--d, 0ms); }
 .ab [data-reveal].is-in:not(.ab-words, .ab-fan) { opacity: 1; transform: none; }
-.ab-bigmark[data-reveal] { rotate: -10deg; }
+.ab [data-reveal].ab-wordmark:not(.is-in) { transform: translateY(70px); }
 .ab-w { opacity: 0; filter: blur(8px); transform: translateY(.35em); transition: opacity .4s ease, filter .4s ease, transform .4s ease; transition-delay: calc(var(--i) * 55ms); }
 .ab-words.is-in .ab-w { opacity: 1; filter: none; transform: none; }
 

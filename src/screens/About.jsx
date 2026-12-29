@@ -208,7 +208,17 @@ export default function About() {
         </main>
 
         <footer className="ab-foot">
-          <span className="ab-bigmark" data-reveal aria-hidden="true"><img src={asset('logo-mark')} alt="" /></span>
+          <div className="ab-wordmark" data-reveal aria-hidden="true">
+            {/* drawn in SVG so the name always fills the width exactly */}
+            <svg viewBox="0 0 1000 220" focusable="false">
+              <defs>
+                <linearGradient id="ab-word-fill" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#ff7700" /><stop offset=".55" stopColor="#faa4ff" /><stop offset="1" stopColor="#6e99ff" />
+                </linearGradient>
+              </defs>
+              <text x="500" y="196" textAnchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs" fill="url(#ab-word-fill)">ADSYNC</text>
+            </svg>
+          </div>
           <p>© {new Date().getFullYear()} ADSYNC · Designed by byabhibee</p>
         </footer>
       </div>
