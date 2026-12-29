@@ -8,27 +8,23 @@ import '../styles/about.css'
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Mock cards drawn in code (no photos): [tone, kind, title, line]
+// Sample artwork for the cards: [picture, title, line]
 const CARDS = {
-  approve: ['orange', 'Approval', 'Diwali poster v2', '✓ Approved by the client'],
-  note: ['violet', 'Client note', '“Make the logo bigger.”', 'Pinned on the design'],
-  task: ['blue', 'Task', 'Reel cover', 'Designer → Copywriter → Owner'],
-  meet: ['pink', 'Meeting', 'Monday, 11:00', 'Confirmed'],
-  send: ['orange', 'Review link', 'Send on WhatsApp', 'The client needs no login'],
-  client: ['violet', 'Client', 'Its own brand look', 'Designs, tasks, meetings'],
-  proof: ['blue', 'Proof', 'Who, when, which version', 'Saved with every decision'],
+  approve: ['diwali', 'Diwali poster, v2', 'Approved by the client'],
+  note: ['serum', '“Make the logo bigger.”', 'A note pinned on the design'],
+  task: ['coffee', 'Cold coffee reel', 'Designer, copywriter, owner'],
+  send: ['monsoon', 'Monsoon campaign', 'Sent on WhatsApp, no login'],
 }
-const HERO = [['approve', 'note', 'send'], ['task', 'meet', 'proof']]
+const SECTIONS = [['ab-story', 'Our story'], ['ab-teams', 'For teams'], ['ab-clients', 'For clients'], ['ab-maker', 'Made by']]
+const art = (name) => `./assets/about/${name}.webp`
 
 function Mock({ id, className = '', ...rest }) {
-  const [tone, kind, title, line] = CARDS[id]
+  const [pic, title, line] = CARDS[id]
   return (
-    <div className={`ab-mock ab-mock--${tone} ${className}`} {...rest}>
-      <span className="ab-mock__kind">{kind}</span>
-      <span className="ab-mock__art" />
-      <b>{title}</b>
-      <span>{line}</span>
-    </div>
+    <figure className={`ab-mock ${className}`} {...rest}>
+      <img src={art(pic)} alt="" width="560" height="700" />
+      <figcaption><b>{title}</b><span>{line}</span></figcaption>
+    </figure>
   )
 }
 
@@ -57,7 +53,7 @@ function useScrollStory() {
     if (!('IntersectionObserver' in window) || still()) { items.forEach((el) => el.classList.add('is-in')); return undefined }
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target) } })
-    }, { threshold: 0.2 })
+    }, { threshold: 0.08 })
     items.forEach((el) => io.observe(el))
     const moving = [...root.querySelectorAll('[data-speed]')]
     let frame = 0
@@ -66,7 +62,7 @@ function useScrollStory() {
       const mid = window.innerHeight / 2
       for (const el of moving) {
         const box = el.parentElement.getBoundingClientRect() // the parent doesn't move, so this can't feed back
-        const off = Math.max(-600, Math.min(600, box.top + box.height / 2 - mid))
+        const off = Math.max(-300, Math.min(300, box.top + box.height / 2 - mid))
         el.style.setProperty('--y', `${(off * Number(el.dataset.speed)).toFixed(1)}px`)
       }
     }
@@ -81,12 +77,17 @@ function useScrollStory() {
 
 export default function About() {
   const ref = useScrollStory()
-  const [turn, setTurn] = useState(0) // which card each side of the headline shows
+  const [here, setHere] = useState('') // the section being read, marked in the header
   useEffect(() => { document.title = 'About us · ADSYNC' }, [])
   useEffect(() => {
-    if (still()) return undefined
-    const t = setInterval(() => setTurn((n) => n + 1), 3200)
-    return () => clearInterval(t)
+    if (!('IntersectionObserver' in window)) return undefined
+    const seen = new Set()
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => (e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id)))
+      setHere(SECTIONS.map(([id]) => id).find((id) => seen.has(id)) || '')
+    }, { rootMargin: '-40% 0px -50% 0px' })
+    SECTIONS.forEach(([id]) => io.observe(document.getElementById(id)))
+    return () => io.disconnect()
   }, [])
   const jump = (id) => (e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth' }) }
 
@@ -97,8 +98,8 @@ export default function About() {
         <header className="ab-top">
           <a className="ab-brand" href="#welcome">ADSYNC</a>
           <nav aria-label="About page">
-            {[['ab-story', 'Our story'], ['ab-teams', 'For teams'], ['ab-clients', 'For clients'], ['ab-maker', 'Made by']].map(([id, label]) => (
-              <a key={id} href="#about" onClick={jump(id)}>{label}</a>
+            {SECTIONS.map(([id, label]) => (
+              <a key={id} href="#about" onClick={jump(id)} aria-current={here === id ? 'true' : undefined}>{label}</a>
             ))}
           </nav>
           <a className="btn-hero ab-cta-sm" href="#account">Get started</a>
@@ -106,17 +107,16 @@ export default function About() {
 
         <main>
           <section className="ab-hero" aria-labelledby="step-title">
-            {HERO.map((side, s) => (
-              <div key={s} className={`ab-side ab-side--${s ? 'right' : 'left'}`} aria-hidden="true">
-                <div data-speed={s ? '-0.22' : '-0.14'}>
-                  {side.map((id, i) => <Mock key={id} id={id} className={i === turn % side.length ? 'is-on' : ''} />)}
-                </div>
-              </div>
-            ))}
             <p className="ab-eyebrow" data-reveal>About us</p>
-            <Words as="h1" id="step-title" tabIndex={-1} text={'Design.\nApprove.\nDeliver.'} />
-            <span className="ab-logo" data-reveal style={{ '--d': '500ms' }}><img src={asset('logo-mark')} alt="" width="40" height="40" /></span>
-            <p className="ab-one" data-reveal style={{ '--d': '650ms' }}>All in one place.</p>
+            <Words as="h1" id="step-title" tabIndex={-1} text="Design. Approve. Deliver." />
+            <span className="ab-logo" data-reveal style={{ '--d': '300ms' }}><img src={asset('logo-mark')} alt="" width="34" height="34" /></span>
+            <p className="ab-one" data-reveal style={{ '--d': '400ms' }}>All in one place, from the first draft to the client’s yes.</p>
+            <div className="ab-gallery" aria-hidden="true">
+              {['send', 'approve', 'task', 'note'].map((id, i) => (
+                <div key={id} data-speed={[0.05, -0.04, 0.03, -0.05][i]}><Mock id={id} data-reveal style={{ '--d': `${450 + i * 90}ms` }} /></div>
+              ))}
+            </div>
+            <small className="ab-sample">Sample artwork</small>
           </section>
 
           <section className="ab-belief">
@@ -127,8 +127,8 @@ export default function About() {
           <section id="ab-story" className="ab-pair">
             <p className="ab-text" data-reveal>Agency work is scattered: feedback in chats, approvals in email, budgets in a spreadsheet. Days go by asking “did the client say yes?”</p>
             <div className="ab-duo" aria-hidden="true">
-              <div data-speed="-0.1"><Mock id="note" /></div>
-              <div data-speed="0.12"><Mock id="approve" /></div>
+              <div data-speed="-0.04"><Mock id="note" /></div>
+              <div data-speed="0.05"><Mock id="approve" /></div>
             </div>
           </section>
 
@@ -140,9 +140,9 @@ export default function About() {
               <div className="ab-phone" aria-hidden="true">
                 <b>Dashboard</b>
                 <span className="ab-phone__btn">Send a design +</span>
-                <span className="ab-phone__row"><i />Diwali poster · waiting</span>
-                <span className="ab-phone__row"><i />Reel cover · approved</span>
-                <span className="ab-phone__row"><i />Meeting · Monday</span>
+                <span className="ab-phone__row"><img src={art('diwali')} alt="" />Diwali poster · waiting</span>
+                <span className="ab-phone__row"><img src={art('coffee')} alt="" />Coffee reel · approved</span>
+                <span className="ab-phone__row"><img src={art('monsoon')} alt="" />Monsoon · with client</span>
                 <small>Sample data</small>
               </div>
             </div>
@@ -158,8 +158,8 @@ export default function About() {
               <p className="ab-text" data-reveal style={{ '--d': '300ms' }}>Designers, copywriters, editors and managers: each person sees their own work, and the owner sees all of it.</p>
             </div>
             <div className="ab-scatter" aria-hidden="true">
-              {['task', 'client', 'send', 'meet', 'proof'].map((id, i) => (
-                <div key={id} data-speed={[0.08, -0.1, 0.16, -0.18, 0.05][i]}><Mock id={id} data-reveal style={{ '--d': `${i * 110}ms` }} /></div>
+              {['task', 'send', 'note', 'approve'].map((id, i) => (
+                <div key={id} data-speed={[0.03, -0.04, 0.04, -0.03][i]}><Mock id={id} data-reveal style={{ '--d': `${i * 110}ms` }} /></div>
               ))}
             </div>
           </section>
@@ -190,7 +190,6 @@ export default function About() {
               <img src="./assets/byabhibee.webp" alt="Illustrated portrait of byabhibee" width="560" height="560" loading="lazy" />
             </div>
             <div className="ab-maker__story">
-              <p className="ab-eyebrow" data-reveal>Made by</p>
               <Words text="Hi, I’m byabhibee." />
               <div className="ab-text" data-reveal style={{ '--d': '300ms' }}>
                 <p>I’m a UI/UX student. ADSYNC started with my B2B project, where I was designing for an agency. That’s when the idea hit me: help agencies manage their work.</p>
