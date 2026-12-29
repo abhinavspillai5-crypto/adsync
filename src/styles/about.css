@@ -37,10 +37,14 @@
 
 /* Cards: the artwork first, then what happened to it */
 .ab-mock { margin: 0; box-sizing: border-box; padding: 8px 8px 14px; border-radius: 20px; background: #fff; text-align: left; box-shadow: 0 1px 2px rgba(20,23,58,.08), 0 18px 40px rgba(20,23,58,.12); }
-.ab-mock img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 13px; }
+.ab-mock__pic { display: block; overflow: hidden; border-radius: 13px; }
+.ab-mock img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+/* the coffee picture breathes in and out, like a quiet reel */
+.ab-mock img.ab-zoom { transform-origin: 50% 55%; animation: ab-zoom 7s ease-in-out infinite alternate; }
+@keyframes ab-zoom { to { scale: 1.14; } }
 .ab-mock figcaption { display: flex; flex-direction: column; gap: 3px; padding: 12px 6px 0; }
 .ab-mock b { font-size: 15px; line-height: 1.35; }
-.ab-mock span { font-size: 13px; line-height: 1.4; font-weight: 500; color: var(--adsync-mute); }
+.ab-mock figcaption span { font-size: 13px; line-height: 1.4; font-weight: 500; color: var(--adsync-mute); }
 
 .ab-belief { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
 .ab-small { font-size: 17px; font-weight: 600; color: var(--adsync-mute); }
@@ -113,7 +117,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ab [data-reveal], .ab-w { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
   .ab-fan .ab-mock { transition: none; }
-  .ab-ring, .ab-ring i { animation: none; }
+  .ab-ring, .ab-ring i, .ab-mock img.ab-zoom { animation: none; }
 }
 
 @media (max-width: 860px) {

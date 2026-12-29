@@ -22,7 +22,7 @@ function Mock({ id, className = '', ...rest }) {
   const [pic, title, line] = CARDS[id]
   return (
     <figure className={`ab-mock ${className}`} {...rest}>
-      <img src={art(pic)} alt="" width="560" height="700" />
+      <span className="ab-mock__pic"><img className={pic === 'coffee' ? 'ab-zoom' : undefined} src={art(pic)} alt="" width="560" height="700" /></span>
       <figcaption><b>{title}</b><span>{line}</span></figcaption>
     </figure>
   )
