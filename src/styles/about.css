@@ -1,5 +1,7 @@
 /* About page (#about). Same colours as sign-up: orange and violet backdrop, white sheet, lavender header. */
-.ab { hyphens: manual; -webkit-hyphens: manual; position: relative; min-height: 100%; padding: 24px; box-sizing: border-box; font-family: var(--font); color: #000; }
+.ab { hyphens: manual; -webkit-hyphens: manual; position: relative; min-height: 100%; padding: 24px; box-sizing: border-box; font-family: var(--font); color: #000; background: linear-gradient(45deg, #fff 7%, #6e99ff 35%, #faa4ff 65%, #ff7700 91%); }
+/* filled buttons */
+.ab .btn-hero:not(.btn-hero--ghost) { background: linear-gradient(45deg, #ff8a80, #faa4ff 52%, #8e9bff); }
 .ab-sheet { position: relative; z-index: 1; max-width: 1288px; margin: 0 auto; background: #fff; border-radius: var(--r-card); overflow: clip; }
 .ab main { max-width: 1080px; margin: 0 auto; padding: 0 24px; display: flex; flex-direction: column; gap: 104px; }
 .ab h1, .ab h2, .ab p { margin: 0; }
@@ -27,25 +29,6 @@
 .ab-hero h1:focus { outline: none; }
 .ab-logo { margin-top: 28px; width: 56px; height: 56px; border-radius: 17px; display: grid; place-items: center; background: linear-gradient(140deg, #ff7700, #faa4ff 55%, #6e99ff); box-shadow: 0 12px 28px rgba(115,89,229,.28); }
 .ab-one { margin-top: 18px !important; font-weight: 600; font-size: 19px; line-height: 1.55; color: var(--adsync-mute); text-wrap: balance; }
-.ab-gallery { width: 100%; margin-top: 52px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: start; }
-.ab-gallery > div { translate: 0 var(--y, 0); }
-.ab-gallery > div:nth-child(1) { margin-top: 28px; rotate: -4deg; }
-.ab-gallery > div:nth-child(2) { rotate: -1.5deg; }
-.ab-gallery > div:nth-child(3) { rotate: 1.5deg; }
-.ab-gallery > div:nth-child(4) { margin-top: 28px; rotate: 4deg; }
-.ab-sample { margin-top: 22px; font-size: 12px; font-weight: 600; color: var(--adsync-mute); }
-
-/* Cards: the artwork first, then what happened to it */
-.ab-mock { margin: 0; box-sizing: border-box; padding: 8px 8px 14px; border-radius: 20px; background: #fff; text-align: left; box-shadow: 0 1px 2px rgba(20,23,58,.08), 0 18px 40px rgba(20,23,58,.12); }
-.ab-mock__pic { display: block; overflow: hidden; border-radius: 13px; }
-.ab-mock img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
-/* the coffee picture breathes in and out, like a quiet reel */
-.ab-mock img.ab-zoom { transform-origin: 50% 55%; animation: ab-zoom 7s ease-in-out infinite alternate; }
-@keyframes ab-zoom { to { scale: 1.14; } }
-.ab-mock figcaption { display: flex; flex-direction: column; gap: 3px; padding: 12px 6px 0; }
-.ab-mock b { font-size: 15px; line-height: 1.35; }
-.ab-mock figcaption span { font-size: 13px; line-height: 1.4; font-weight: 500; color: var(--adsync-mute); }
-
 .ab-belief { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
 .ab-small { font-size: 17px; font-weight: 600; color: var(--adsync-mute); }
 .ab .ab-split { display: flex; flex-wrap: wrap; justify-content: center; font-size: clamp(26px, 3vw, 36px); }
@@ -63,7 +46,7 @@
 .ab-phone b { font-size: 20px; }
 .ab-phone__btn { padding: 12px; border-radius: 16px; text-align: center; font-weight: 700; font-size: 14px; background: linear-gradient(135deg, #ffd0ad, #fbc9ff 55%, #c9d8ff); }
 .ab-phone__row { display: flex; align-items: center; gap: 8px; padding: 12px 10px; border-radius: 14px; background: #fff; font-size: 12px; font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--adsync-card-line); }
-.ab-phone__row img { flex: none; width: 28px; height: 32px; object-fit: cover; border-radius: 7px; }
+.ab-phone__row i { flex: none; width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(140deg, #ff7700, #faa4ff); }
 .ab-phone small { margin-top: auto; text-align: center; color: var(--adsync-mute); font-size: 11px; }
 
 .ab-who { display: flex; flex-direction: column; align-items: center; gap: 36px; text-align: center; }
@@ -71,7 +54,7 @@
 .ab-who__cols > div { padding: 28px; border-radius: 24px; box-shadow: inset 0 0 0 1.5px var(--adsync-card-line); }
 .ab h3 { margin: 0 0 8px; font-size: 21px; font-weight: 800; line-height: 1.3; }
 
-.ab-data { padding: 44px; border-radius: 32px; background: var(--grad-note); box-shadow: inset 0 0 0 1.5px var(--adsync-card-line); display: flex; flex-direction: column; gap: 26px; }
+.ab-data { padding: 44px; border-radius: 32px; background: linear-gradient(105deg, #faa4ff 6%, #6e99ff 66%, #d9e3ff 100%); display: flex; flex-direction: column; gap: 26px; }
 .ab-data ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .ab-data li { padding: 22px; border-radius: 20px; background: rgba(255,255,255,.85); font-size: 15px; line-height: 1.55; color: var(--adsync-mute); font-weight: 500; }
 .ab-data b { display: block; margin-bottom: 6px; color: #000; font-size: 17px; }
@@ -91,21 +74,30 @@
 .ab-final__actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
 .ab-final .btn-hero { display: inline-flex; align-items: center; text-decoration: none; padding: 12px 26px; font-size: 18px; }
 
-.ab-foot { margin-top: 64px; padding: 0 24px 32px; display: flex; flex-direction: column; align-items: center; gap: 26px; color: var(--adsync-mute); font-size: 14px; font-weight: 500; }
-.ab-wordmark { width: 100%; max-width: 1080px; }
+/* small white sparkles in the last box */
+.ab-final { position: relative; isolation: isolate; }
+.ab-final::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-image: radial-gradient(circle, #fff 0 2px, transparent 3px), radial-gradient(circle, #fff 0 3px, transparent 4px), radial-gradient(circle, rgba(255,255,255,.55) 0 4px, transparent 5px);
+  background-size: 173px 131px, 257px 193px, 211px 157px; background-position: 14px 9px, 97px 61px, 150px 108px;
+  -webkit-mask-image: linear-gradient(#000 45%, transparent 92%); mask-image: linear-gradient(#000 45%, transparent 92%); }
+
+.ab-foot { margin-top: 48px; display: flex; flex-direction: column; align-items: center; gap: 44px; color: var(--adsync-mute); font-size: 14px; font-weight: 500; }
+.ab-wordmark { position: relative; width: 100%; padding: 0 2.5%; box-sizing: border-box; line-height: 0; }
 .ab-wordmark svg { display: block; width: 100%; height: auto; }
 .ab-wordmark text { font-family: var(--font); font-weight: 800; font-size: 270px; }
+.ab-word-soft { position: absolute; inset: 0; padding: 0 2.5%; box-sizing: border-box; overflow: visible; filter: blur(7px); -webkit-mask-image: linear-gradient(#000 12%, transparent 52%); mask-image: linear-gradient(#000 12%, transparent 52%); }
+.ab-word-sharp { -webkit-mask-image: linear-gradient(transparent 8%, #000 46%); mask-image: linear-gradient(transparent 8%, #000 46%); }
 
 /* Scroll reveal. Lines of words come into focus one word at a time. */
 .ab [data-reveal]:not(.ab-words) { opacity: 0; transform: translateY(30px) scale(.97); transition: opacity .7s ease, transform .8s cubic-bezier(.34,1.5,.64,1); transition-delay: var(--d, 0ms); }
 .ab [data-reveal].is-in:not(.ab-words) { opacity: 1; transform: none; }
-.ab [data-reveal].ab-wordmark:not(.is-in) { transform: translateY(70px); }
+.ab [data-reveal].ab-wordmark:not(.is-in) { transform: translateY(40px); }
 .ab-w { opacity: 0; filter: blur(8px); transform: translateY(.35em); transition: opacity .4s ease, filter .4s ease, transform .4s ease; transition-delay: calc(var(--i) * 55ms); }
 .ab-words.is-in .ab-w { opacity: 1; filter: none; transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .ab [data-reveal], .ab-w { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
-  .ab-ring, .ab-ring i, .ab-mock img.ab-zoom { animation: none; }
+  .ab-ring, .ab-ring i { animation: none; }
 }
 
 @media (max-width: 860px) {
@@ -115,15 +107,10 @@
   .ab .ab-cta-sm { grid-column: 2; }
   .ab main { gap: 72px; padding: 0 16px; }
   .ab-hero { padding-top: 40px; }
-  .ab-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 36px; }
-  .ab-gallery > div:nth-child(n) { margin-top: 0; }
-  .ab-gallery > div:nth-child(even) { margin-top: 24px; }
   .ab-pair { grid-template-columns: 1fr; gap: 40px; }
   .ab-pair--phone .ab-orbit { order: 2; }
   .ab .ab-split { flex-direction: column; align-items: center; gap: 10px; }
   .ab-split .ab-row + .ab-row { border: 0; margin: 0; padding: 0; }
-  /* cards drift only a little here, so they never slide over each other or the text */
-  .ab-gallery > div { translate: 0 calc(var(--y, 0px) * .15); }
   .ab-orbit { height: 470px; }
   .ab-ring { width: 300px; height: 300px; }
   .ab-ring span { transform: rotate(var(--a)) translate(150px) rotate(calc(-1 * var(--a))); }

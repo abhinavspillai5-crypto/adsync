@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import Backdrop from '../components/Backdrop.jsx'
 import { asset } from '../components/ui.jsx'
 import '../styles/about.css'
 
@@ -8,25 +7,7 @@ import '../styles/about.css'
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// Sample artwork for the cards: [picture, title, line]
-const CARDS = {
-  approve: ['diwali', 'Diwali poster, v2', 'Approved by the client'],
-  note: ['serum', '“Make the logo bigger.”', 'A note pinned on the design'],
-  task: ['coffee', 'Cold coffee reel', 'Designer, copywriter, owner'],
-  send: ['monsoon', 'Monsoon campaign', 'Sent on WhatsApp, no login'],
-}
 const SECTIONS = [['ab-story', 'Our story'], ['ab-who', 'Who it’s for'], ['ab-maker', 'Made by']]
-const art = (name) => `./assets/about/${name}.webp`
-
-function Mock({ id, className = '', ...rest }) {
-  const [pic, title, line] = CARDS[id]
-  return (
-    <figure className={`ab-mock ${className}`} {...rest}>
-      <span className="ab-mock__pic"><img className={pic === 'coffee' ? 'ab-zoom' : undefined} src={art(pic)} alt="" width="560" height="700" /></span>
-      <figcaption><b>{title}</b><span>{line}</span></figcaption>
-    </figure>
-  )
-}
 
 // Words that come into focus one after another when the line scrolls into view.
 function Words({ as: Tag = 'h2', text, className = '', ...rest }) {
@@ -93,7 +74,6 @@ export default function About() {
 
   return (
     <div className="ab" ref={ref}>
-      <Backdrop variant="steps" />
       <div className="ab-sheet">
         <header className="ab-top">
           <a className="ab-brand" href="#welcome">ADSYNC</a>
@@ -111,12 +91,6 @@ export default function About() {
             <Words as="h1" id="step-title" tabIndex={-1} text="Design. Approve. Deliver." />
             <span className="ab-logo" data-reveal style={{ '--d': '300ms' }}><img src={asset('logo-mark')} alt="" width="34" height="34" /></span>
             <p className="ab-one" data-reveal style={{ '--d': '400ms' }}>All in one place, from the first draft to the client’s yes.</p>
-            <div className="ab-gallery" aria-hidden="true">
-              {['send', 'approve', 'task', 'note'].map((id, i) => (
-                <div key={id} data-speed={[0.05, -0.04, 0.03, -0.05][i]}><Mock id={id} data-reveal style={{ '--d': `${450 + i * 90}ms` }} /></div>
-              ))}
-            </div>
-            <small className="ab-sample">Sample artwork</small>
           </section>
 
           <section className="ab-belief">
@@ -132,9 +106,9 @@ export default function About() {
               <div className="ab-phone" aria-hidden="true">
                 <b>Dashboard</b>
                 <span className="ab-phone__btn">Send a design +</span>
-                <span className="ab-phone__row"><img src={art('diwali')} alt="" />Diwali poster · waiting</span>
-                <span className="ab-phone__row"><img src={art('coffee')} alt="" />Coffee reel · approved</span>
-                <span className="ab-phone__row"><img src={art('monsoon')} alt="" />Monsoon · with client</span>
+                <span className="ab-phone__row"><i />Diwali poster · waiting</span>
+                <span className="ab-phone__row"><i />Coffee reel · approved</span>
+                <span className="ab-phone__row"><i />Monsoon · with client</span>
                 <small>Sample data</small>
               </div>
             </div>
@@ -197,18 +171,20 @@ export default function About() {
         </main>
 
         <footer className="ab-foot">
-          <div className="ab-wordmark" data-reveal aria-hidden="true">
-            {/* drawn in SVG so the name always fills the width exactly */}
-            <svg viewBox="0 0 1000 220" focusable="false">
-              <defs>
-                <linearGradient id="ab-word-fill" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0" stopColor="#ff7700" /><stop offset=".55" stopColor="#faa4ff" /><stop offset="1" stopColor="#6e99ff" />
-                </linearGradient>
-              </defs>
-              <text x="500" y="196" textAnchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs" fill="url(#ab-word-fill)">ADSYNC</text>
-            </svg>
-          </div>
           <p>© {new Date().getFullYear()} ADSYNC · Designed by byabhibee</p>
+          <div className="ab-wordmark" data-reveal aria-hidden="true">
+            {/* two copies: a blurred one that shows at the top of the letters, a sharp one below */}
+            {['soft', 'sharp'].map((k) => (
+              <svg key={k} className={`ab-word-${k}`} viewBox="0 0 1000 145" focusable="false">
+                <defs>
+                  <linearGradient id={`ab-fill-${k}`} gradientUnits="userSpaceOnUse" x1="0" y1="260" x2="1000" y2="-60">
+                    <stop offset="0" stopColor="#ff8a80" /><stop offset=".45" stopColor="#faa4ff" /><stop offset="1" stopColor="#8e9bff" />
+                  </linearGradient>
+                </defs>
+                <text x="500" y="196" textAnchor="middle" textLength="990" lengthAdjust="spacingAndGlyphs" fill={`url(#ab-fill-${k})`}>ADSYNC</text>
+              </svg>
+            ))}
+          </div>
         </footer>
       </div>
     </div>
