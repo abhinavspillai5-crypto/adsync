@@ -133,6 +133,18 @@ export default function About() {
             </div>
           </section>
 
+          <section className="ab-can" aria-labelledby="ab-can-h">
+            <Words id="ab-can-h" text="What you can do." />
+            <ul>
+              {[['Versions', 'Send v2 after changes, and keep a history of what was decided.'],
+                ['Meetings', 'Clients ask for a meeting, and you confirm the time.'],
+                ['Teammates', 'Add them by email, give each a role, and share the invite link.'],
+                ['Files', 'Upload the design itself and share it for review.']].map(([t, d], i) => (
+                <li key={t} data-reveal style={{ '--d': `${i * 100}ms` }}><h3>{t}</h3><p className="ab-text">{d}</p></li>
+              ))}
+            </ul>
+          </section>
+
           <section className="ab-data" aria-labelledby="ab-data-h">
             <Words id="ab-data-h" text="How we treat your data" />
             <ul>
