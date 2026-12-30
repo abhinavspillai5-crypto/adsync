@@ -179,6 +179,11 @@ export default function About() {
                 <p>I’m a UI/UX student. ADSYNC started with my B2B project, where I was designing for an agency. That’s when the idea hit me: help agencies manage their work.</p>
                 <p>So I dug into the problems they face, worked out what would fix them, and built this app around it.</p>
               </div>
+              <ul className="ab-links" data-reveal style={{ '--d': '400ms' }}>
+                {[['Instagram', 'https://www.instagram.com/byabhibee/'], ['LinkedIn', 'https://www.linkedin.com/in/abhi-design-985992412']].map(([name, href]) => (
+                  <li key={name}><a href={href} target="_blank" rel="noopener noreferrer" aria-label={`byabhibee on ${name} (opens in a new tab)`}>{name}</a></li>
+                ))}
+              </ul>
             </div>
           </section>
 
