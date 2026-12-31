@@ -32,6 +32,9 @@ begin
   if old.decision is not null and new.decision is null then new.reply_by := null; end if;
   return new;
 end $$;
-drop trigger if exists portal_reply_by_reset_trg on public.portal_approvals;
-create trigger portal_reply_by_reset_trg before update on public.portal_approvals
+create or replace trigger portal_reply_by_reset_trg before update on public.portal_approvals
   for each row execute function public.portal_reply_by_reset();
+
+-- Shows that it worked: this should return 1 and 3.
+select (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'portal_approvals' and column_name = 'reply_by') as date_field,
+       (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and proname in ('portal_set_reply_by', 'portal_link_reply_by', 'portal_reply_by_reset')) as functions;
