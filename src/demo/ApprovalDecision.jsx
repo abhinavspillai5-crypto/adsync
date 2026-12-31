@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import PersonFace from '../components/PersonFace.jsx'
+import { askText, isoDay, linkDays, longDay } from '../lib/replyBy.js'
 import { friendly, portal, reviewLink } from '../lib/supabase.js'
 
 // Real approvals (supabase/approvals.sql). The database decides who may decide: only a client member, only while
@@ -99,32 +100,50 @@ export function ShareLinkBox({ approval: a }) {
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
+  const [due, setDue] = useState(a.reply_by || '')
+  const [reminding, setReminding] = useState(false)
+  useEffect(() => { setDue(a.reply_by || '') }, [a.id, a.reply_by])
+  const saveDue = async (next) => {
+    const before = due
+    setDue(next); setErr('')
+    try { await portal.setReplyBy(a.id, next) } catch (x) { setDue(before); setErr(friendly(x).text) }
+  }
   const load = () => portal.loadReviewLinks(a.id).then(setLinks)
   useEffect(() => { load() }, [a.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const copy = async (url) => { try { await navigator.clipboard.writeText(url); setCopied(true) } catch { setCopied(false) } }
-  const make = async () => {
-    setBusy('make'); setErr(''); setCopied(false)
-    try { const url = reviewLink.url(await portal.createReviewLink(a.id)); setMade(url); copy(url); await load() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
+  // A reminder needs a link in the message. Old keys can't be read back, so it makes a fresh one if none is on screen.
+  const make = async (remind) => {
+    setBusy(remind ? 'remind' : 'make'); setErr(''); setCopied(false)
+    try {
+      if (!(remind && made)) { const url = reviewLink.url(await portal.createReviewLink(a.id, linkDays(due))); setMade(url); if (!remind) copy(url); await load() }
+      setReminding(remind)
+    } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
   }
   const off = async (l) => {
     if (!window.confirm('Turn this link off? Anyone who has it will no longer be able to open this item.')) return
     setBusy(l.id); setErr('')
     try { await portal.revokeReviewLink(l.id); setMade(''); await load() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
   }
-  const msg = made ? `Please review ${a.title} (${a.version}): ${made}` : ''
+  const msg = made ? askText(a, due, made, reminding) : ''
   return (
     <div className="sl">
+      <label className="sl-due">
+        <span>Reply by <small>(optional, your client sees it)</small></span>
+        <input type="date" value={due} min={isoDay()} max={isoDay(29)} onChange={(e) => saveDue(e.target.value)} />
+      </label>
       <div className="sl-row">
-        <button type="button" className="dp-pill dp-pill--light" disabled={busy === 'make'} onClick={make}>{busy === 'make' ? 'Making link…' : 'Get review link'}</button>
-        <small>The client opens it on their phone, no login. It works for 7 days.</small>
+        <button type="button" className="dp-pill dp-pill--light" disabled={Boolean(busy)} onClick={() => make(false)}>{busy === 'make' ? 'Making link…' : 'Get review link'}</button>
+        {links.length > 0 && <button type="button" className="dp-pill dp-pill--light" disabled={Boolean(busy)} onClick={() => make(true)}>{busy === 'remind' ? 'Writing…' : 'Write a reminder'}</button>}
+        <small>The client opens it on their phone, no login.{due ? ` You asked for a reply by ${longDay(due)}.` : ''}</small>
       </div>
       {made && (
         <div className="sl-made" role="status">
           <label className="sr-only" htmlFor={`sl-${a.id}`}>Review link</label>
           <input id={`sl-${a.id}`} readOnly value={made} onFocus={(e) => e.target.select()} />
+          {reminding && <p className="sl-msg">{msg}</p>}
           <div className="sl-acts">
             <button type="button" className="dp-pill" onClick={() => copy(made)}>{copied ? 'Copied' : 'Copy link'}</button>
-            <a className="dp-pill dp-pill--light" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
+            <a className="dp-pill dp-pill--light" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer">{reminding ? 'Send reminder on WhatsApp' : 'Send on WhatsApp'}</a>
           </div>
           <small>Send it now. For safety, ADSYNC keeps only a fingerprint of the link and can’t show it again. If you lose it, make a new one.</small>
         </div>

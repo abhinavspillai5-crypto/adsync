@@ -488,6 +488,11 @@ export const portal = {
     const { error } = await (await client()).rpc('portal_review_link_revoke', { p_id: id })
     if (error) throw error
   },
+  // "Reply by" date on a waiting item (supabase/reply_by.sql).
+  async setReplyBy(approvalId, date) {
+    const { error } = await (await client()).rpc('portal_set_reply_by', { p_approval: approvalId, p_date: date || null })
+    if (error) throw error
+  },
   // Email alerts when a client decides (supabase/decision_emails.sql). The database sends them; the key never reaches the app.
   async emailStatus() {
     const { data, error } = await (await client()).rpc('portal_email_status')
@@ -598,6 +603,10 @@ export const portal = {
 
 // A client reviews one item through the agency's review link (#approve/<key>), without an account.
 export const reviewLink = {
+  // The date the agency asked for, or '' (also '' if it can't be read: the page works without it).
+  async replyBy(token) {
+    try { const { data, error } = await (await client()).rpc('portal_link_reply_by', { p_token: token }); return error ? '' : data || '' } catch { return '' }
+  },
   // A picture opens only with this link's key (supabase/review_links.sql, portal_link_file_open).
   async fileUrl(token, path) {
     const r = await fetch(`${URL_}/storage/v1/object/sign/approval-files/${path.split('/').map(encodeURIComponent).join('/')}`, {

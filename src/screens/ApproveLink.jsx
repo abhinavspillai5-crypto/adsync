@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { friendly, reviewLink } from '../lib/supabase.js'
+import { isPast, longDay } from '../lib/replyBy.js'
 import RealProof from '../demo/RealProof.jsx'
 import { DecideBox, DecisionLine, DecisionTrail } from '../demo/ApprovalDecision.jsx'
 
@@ -15,10 +16,11 @@ export default function ApproveLink() {
   const [token, setToken] = useState(readToken)
   const [item, setItem] = useState(null)
   const [err, setErr] = useState('')
+  const [due, setDue] = useState('')
   const [name, setName] = useState(() => { try { return localStorage.getItem(NAME_KEY) || '' } catch { return '' } })
   const load = useCallback(async () => {
     if (!token) { setErr('This link is incomplete. Open the full link your agency sent you.'); return }
-    try { setItem(await reviewLink.view(token)); setErr('') } catch (e) { setItem(null); setErr(friendly(e).text) }
+    try { const [view, by] = await Promise.all([reviewLink.view(token), reviewLink.replyBy(token)]); setItem(view); setDue(by); setErr('') } catch (e) { setItem(null); setErr(friendly(e).text) }
   }, [token])
   useEffect(() => { load() }, [load])
   useEffect(() => { const on = () => setToken(readToken()); window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on) }, [])
@@ -46,6 +48,7 @@ export default function ApproveLink() {
           <p className="al-kicker">{[a.client.name, a.kind].filter(Boolean).join(' · ')}</p>
           <h1 id="al-t">{a.title}</h1>
           <p className="rv-sub">Version <b>{a.version}</b>{open ? ' is waiting for your decision.' : a.decision ? '' : ' is not ready for review yet.'}</p>
+          {open && due && <p className="al-due">{isPast(due) ? `Your agency asked for a reply by ${longDay(due)}. You can still answer.` : <>Please reply by <b>{longDay(due)}</b></>}</p>}
           {a.note && <p className="al-note">{a.note}</p>}
           {open && (
             <label className="al-name" htmlFor="al-name">
