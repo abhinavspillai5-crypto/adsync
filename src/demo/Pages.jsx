@@ -37,6 +37,7 @@ import TeamTaskDetail from './TeamTaskDetail.jsx'
 import { DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from './ApprovalDecision.jsx'
 import Requests from './Requests.jsx'
 import { CampaignRow as MyCampaigns, StatCard, Workload } from './Board.jsx'
+import { OwnTop, Schedule as PhoneSchedule, TaskDeck as PhoneDeck, useIsMobile } from '../screens/dashboard/MobileHome.jsx'
 import { tally, usePins } from './pins.js'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -1990,6 +1991,7 @@ const dayText = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-IN', { week
 const clock = (t) => { const [h, m] = t.split(':'); return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}` } // '16:00' is 4:00 pm
 function RealToday({ real, go }) {
   const linkRef = useRef(null)
+  const phone = useIsMobile()
   const { rows, reload, team, replace } = real // team: set when a teammate, not the owner, is looking
   const tools = real.workspace?.preferences?.more === true // Settings → More tools
   const [steps, setSteps] = useState([])
@@ -2123,7 +2125,21 @@ function RealToday({ real, go }) {
   const open_ = rows.approvals.filter((a) => !a.decision)
   const atClient = open_.filter((a) => a.stage === 'Client review').length
   const sum = (paid) => rows.invoices.filter((x) => (x.status === 'Paid') === paid).reduce((n, x) => n + Number(x.amount_inr), 0)
+  const cards = [
+    { title: 'Active Projects', icon: 'folder.svg', value: active.length, sub: active.length ? `${active.length - atRisk} on track, ${atRisk} at risk` : 'None yet', link: team ? null : 'View projects', open: () => go('projects') },
+    { title: 'Campaigns', icon: 'megaphone.svg', value: live, sub: `live of ${rows.campaigns.length}`, link: team ? null : 'View campaigns', open: () => go('advertising') },
+    { title: 'Pending Approvals', icon: 'check-square.svg', iconSize: 18, value: open_.length, sub: `${atClient} with clients · ${open_.length - atClient} team`, link: 'View approvals', open: () => go('approvals') },
+    ...(team ? [] : [{ title: 'Paid revenue', icon: 'wallet.svg', iconSize: 18, value: money(sum(true)), sub: `${money(sum(false))} to collect`, link: 'View invoices', open: () => go('invoices') }]),
+  ]
+  // The phone design's timeline and task stack, on the same rows
+  const clockNow = new Date()
+  const minutes = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m }
+  const phoneEvents = (mts || []).filter((m) => ids.has(m.client_id) && m.status === 'Confirmed' && m.meet_on === today && m.meet_at)
+    .map((m) => ({ id: m.id, title: m.title, cat: 'meeting', start: minutes(m.meet_at), end: minutes(m.meet_at) + 30, client: cname(m.client_id), people: [] }))
+  const deck = mine.map((t) => ({ id: t.id, live: true, title: t.title, chip: rows.projects.find((p) => p.id === t.project_id)?.name || '', late: lateOf(t) > 0, due: lateOf(t) ? `${lateOf(t)} day${lateOf(t) === 1 ? '' : 's'} late` : t.due_on ? `Due ${dayText(t.due_on)}` : 'No date' }))
   return (
+    <div className={phone ? 'rm' : undefined}>
+    {phone && <OwnTop name={(fullName || 'there').split(' ')[0]} cards={cards} onLink={team ? null : () => linkRef.current?.()} onSend={() => go('send')} onMore={team ? null : () => go('advertising')} />}
     <Page title="Agency Workspace" sub={[dateLine, team?.name, loaded && summary].filter(Boolean).join(' · ')}
       actions={<>
         {!team && <button type="button" className="dp-pill dp-pill--light" onClick={() => linkRef.current?.()}>Get request link</button>}
@@ -2149,12 +2165,12 @@ function RealToday({ real, go }) {
               <div className="dp-actions"><button type="button" className="dp-pill" onClick={() => go('send')}>Send your first design</button><button type="button" className="dp-pill dp-pill--light" disabled={busy === 'samples'} onClick={() => samples(addSamples)}>{busy === 'samples' ? 'Adding…' : 'Add samples to try'}</button></div>
             </Card>
           )}
-          <div className="rb-stats">
+          {!phone && <div className="rb-stats">
             <StatCard shape="vector-3" icon="folder-simple.svg" title="Active Projects" value={active.length} sub={active.length ? `${active.length - atRisk} on track, ${atRisk} at risk` : 'None yet'} link={team ? null : 'View projects'} onOpen={() => go('projects')} />
             <StatCard icon="megaphone.svg" title="Campaigns" value={live} sub={`live of ${rows.campaigns.length}`} link={team ? null : 'View campaigns'} onOpen={() => go('advertising')} />
             <StatCard icon="check-square-offset.svg" title="Pending Approvals" value={open_.length} sub={`${atClient} with clients · ${open_.length - atClient} with your team`} link="View approvals" onOpen={() => go('approvals')} />
             {!team && <StatCard icon="wallet.svg" title="Paid revenue" value={money(sum(true))} sub={`${money(sum(false))} still to collect`} link="View invoices" onOpen={() => go('invoices')} />}
-          </div>
+          </div>}
           <Requests rows={rows} team={team} names={names} go={go} linkRef={linkRef} onChanged={async () => { const r = await portal.load(); r.clients.forEach((x) => replace('clients', x)); await reload(); await load() }} />
           <MyCampaigns campaigns={rows.campaigns} clients={rows.clients} onOpen={team ? null : () => go('advertising')} />
           <div className="hm">
@@ -2171,6 +2187,12 @@ function RealToday({ real, go }) {
                   {reviews.map((a) => row(a.id, 'Check before client', `${a.title} · ${a.version}`, cname(a.client_id), <button type="button" className="dp-pill dp-pill--light" onClick={() => toApprovals('Waiting')}>Open design</button>))}
                 </Card>
               )}
+              {phone && mine.length > 0 ? (
+                <section className="rm-tasks">
+                  <div className="rb-head"><h2>Tasks</h2><button type="button" onClick={() => go('tasks')}>Open board →</button></div>
+                  <div className="rm-deck" style={{ height: [0, 126, 212, 296, 370][Math.min(deck.length, 4)] }}><PhoneDeck tasks={deck} people={() => null} onOpen={(t) => setOpenId(t.id)} /></div>
+                </section>
+              ) : (
               <Card title={me || team ? `Your tasks · ${mine.length}` : 'Your tasks'} link={{ label: 'All tasks', go: () => go('tasks') }} className="hm-tasks">
                 {!team && names.length > 0 && (names.length > 1 || !me) && <label className="hm-pick"><span>Show tasks for</span><select value={me || ''} onChange={(e) => choose(e.target.value)}><option value="">Choose your name…</option>{names.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
                 {mine.slice(0, 5).map((t) => (
@@ -2186,6 +2208,7 @@ function RealToday({ real, go }) {
                 {mine.length > 5 && <button type="button" className="td-item hm-more" onClick={() => go('tasks')}>{mine.length - 5} more in Tasks</button>}
                 {!mine.length && <Empty>{team ? 'No tasks are waiting on you. When your agency gives you one, it shows up here.' : me ? 'No tasks are waiting on you.' : names.length ? 'Choose your name at the top to see your tasks.' : 'Put your name on a task and it will show up here.'}</Empty>}
               </Card>
+              )}
               {!team && withClient.length + quoted.length > 0 && (
                 <Card title={`Waiting on clients · ${withClient.length + quoted.length}`}>
                   {withClient.slice(0, 5).map((a) => row(a.id, 'Approval', `${a.title} · ${a.version}`, `${cname(a.client_id)} · waiting ${ago(a.requested_on || a.created_at)}`, <button type="button" className="dp-pill dp-pill--light" onClick={() => toApprovals('Waiting')}>Open</button>))}
@@ -2201,12 +2224,20 @@ function RealToday({ real, go }) {
               )}
             </div>
             <div className="hm-col">
+              {phone ? (
+                <section className="rm-day">
+                  <div className="rb-head"><h2>Today’s schedule</h2>{!team && tools && <button type="button" onClick={() => go('meetings')}>View all →</button>}</div>
+                  <PhoneSchedule live events={phoneEvents} day={clockNow.toLocaleDateString('en-IN', { weekday: 'long' })} now={clockNow.getHours() * 60 + clockNow.getMinutes()} onOpen={() => go('meetings')} />
+                  {next.length > 0 && <div className="dp-card rm-next"><h3 className="hm-next">Coming up</h3>{next.map((x) => slot(x, <>{dayText(x.day)}{x.at && <i>{clock(x.at)}</i>}</>))}</div>}
+                </section>
+              ) : (
               <Card title="Today’s schedule" link={team || !tools ? null : { label: 'Meetings', go: () => go('meetings') }} className="hm-day">
                 {todays.map((x) => slot(x, x.at ? clock(x.at) : 'Today'))}
                 {!todays.length && <Empty>Nothing planned for today.</Empty>}
                 {next.length > 0 && <h3 className="hm-next">Coming up</h3>}
                 {next.map((x) => slot(x, <>{dayText(x.day)}{x.at && <i>{clock(x.at)}</i>}</>))}
               </Card>
+              )}
               <Workload tasks={rows.tasks} />
               <Card title={team ? 'Your clients' : 'Clients'} link={team ? null : { label: 'All clients', go: () => go('clients') }}>
                 {clients.slice(0, 5).map(({ c, tasks, out }) => (
@@ -2224,6 +2255,7 @@ function RealToday({ real, go }) {
       {t0 && team && <TeamTaskDetail task={t0} project={pr0} client={rows.clients.find((c) => c.id === pr0?.client_id)} steps={steps} isMe={isMe} mine={peopleOf(t0).some(isMe)} blockedBy={blocked(t0)} onChanged={async () => { await reload(); load() }} onClose={() => setOpenId(null)} />}
       {t0 && !team && <RealTaskDetail task={t0} project={pr0} client={rows.clients.find((c) => c.id === pr0?.client_id)} campaigns={rows.campaigns.filter((c) => c.client_id === pr0?.client_id)} steps={steps} onChanged={async () => { await reload(); load() }} onClose={() => setOpenId(null)} />}
     </Page>
+    </div>
   )
 }
 function TodayPage(props) {

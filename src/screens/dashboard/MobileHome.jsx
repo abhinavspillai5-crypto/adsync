@@ -215,14 +215,16 @@ const HOURS = [['8:00 AM', 62], ['9:00 AM', 62], ['10:00 AM', 67], ['11:00 AM', 
 const EV_TONE = { meeting: 'blue', design: 'green', campaign: 'orange', deadline: 'orange', internal: 'green' }
 const EV_ASSET = { blue: ['ellipse-blue.svg', 'ev-arrow-3.svg'], green: ['ellipse-green.svg', 'ev-arrow-1.svg'], orange: ['ellipse-orange.svg', 'ev-arrow-2.svg'] }
 
-function Schedule({ events, onOpen }) {
+export function Schedule({ events, onOpen, day = 'Wednesday', now = CAL_NOW, live = false }) {
   const [tab, setTab] = useState('all')
   const list = events.filter((e) => (tab === 'mine' ? e.people.includes('AB') : tab === 'clients' ? e.client !== 'Internal' : true))
+  const nowY = (now - 480) / 60 * 39 - 3 // where the orange line sits
+  const showNow = !live || (now >= 480 && now <= 900)
   return (
     <div className="mx-sched">
       <div className="mx-sched__tabs" role="group" aria-label="Filter schedule">
-        {[['all', `All · ${events.length}`], ['mine', 'My events'], ['clients', 'Clients']].map(([k, l]) => <button key={k} className={tab === k ? 'is-on' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
-        <i style={{ width: 55 }} /><b>Wednesday</b>
+        {(live ? [['all', `All · ${events.length}`]] : [['all', `All · ${events.length}`], ['mine', 'My events'], ['clients', 'Clients']]).map(([k, l]) => <button key={k} className={tab === k ? 'is-on' : ''} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+        <i style={{ width: live ? 190 : 55 }} /><b>{day}</b>
       </div>
       <div className="mx-sched__tl">
         {HOURS.map(([l, x], i) => <span key={l}><em style={{ top: i * 39 }}>{l}</em><u style={{ top: i * 39 + 7, left: x }} /></span>)}
@@ -232,15 +234,16 @@ function Schedule({ events, onOpen }) {
           if (y < -10 || y > 250) return null
           return (
             <button key={e.id} className={`mx-ev mx-ev--${tone}`} style={{ left: e.left || 87, top: y }} onClick={onOpen}>
-              <span className="mx-ev__txt"><b>{e.title}</b><small>{range(e.start, e.end)}{e.start <= CAL_NOW + 30 && e.start > CAL_NOW ? ` · starts in ${e.start - CAL_NOW} min` : ''}</small></span>
+              <span className="mx-ev__txt"><b>{e.title}</b><small>{range(e.start, e.end)}{e.start <= now + 30 && e.start > now ? ` · starts in ${e.start - now} min` : ''}</small></span>
               <span className="mx-ev__go"><img alt="" src={M(EV_ASSET[tone][0])} width="40" height="40" /><span className="mx-ev__arrow"><Arrow size={24} src={M(EV_ASSET[tone][1])} inset={[-5, -6.22, -5, -6.23]} turn={-45} /></span></span>
             </button>
           )
         })}
-        <img alt="" src={M('now-line.svg')} style={{ position: 'absolute', left: 57.02, top: 138, width: 306.983, height: 8 }} />
-        <span className="mx-now" style={{ left: 10, top: 132 }}><b>NOW</b><b>{hhmm(CAL_NOW)}</b></span>
+        {live && !list.length && <p className="mx-sched__none">Nothing planned for today.</p>}
+        {showNow && <img alt="" src={M('now-line.svg')} style={{ position: 'absolute', left: 57.02, top: live ? nowY : 138, width: 306.983, height: 8 }} />}
+        {showNow && <span className="mx-now" style={{ left: 10, top: live ? nowY - 6 : 132 }}><b>NOW</b><b>{hhmm(now)}</b></span>}
       </div>
-      <div className="mx-sched__foot"><span>{events.filter((e) => e.start < CAL_NOW).length} completed</span><i /><span>{events.filter((e) => e.start >= CAL_NOW).length} upcoming</span></div>
+      <div className="mx-sched__foot"><span>{events.filter((e) => e.start < now).length} completed</span><i /><span>{events.filter((e) => e.start >= now).length} upcoming</span></div>
     </div>
   )
 }
@@ -254,12 +257,12 @@ const TASK_STYLE = [
   { bg: '#fff', chipBg: '#fcc6ff', chipFg: '#c800d2', chip: 'Monsoon Launch', chipPad: 6 },
 ]
 const TOPS = { none: [0, 86, 170, 244], 0: [0, 130, 186, 244], 1: [0, 62, 194, 244] }
-function TaskDeck({ tasks, people, onOpen }) {
+export function TaskDeck({ tasks, people, onOpen }) {
   const [open, setOpen] = useState(null)
   const tops = TOPS[open ?? 'none'] || TOPS.none
   return (
     <div className="mx-deck">
-      {tasks.map((t, i) => {
+      {tasks.slice(0, 4).map((t, i) => {
         const st = TASK_STYLE[i]
         const faces = (t.people || []).slice(0, i === 0 ? 4 : 2).map((id) => people(id)).filter(Boolean)
         const z = open === i ? 9 : i + 1
@@ -267,9 +270,9 @@ function TaskDeck({ tasks, people, onOpen }) {
           <article key={t.id} className={`mx-task${open === i ? ' is-open' : ''}`} style={{ top: tops[i], zIndex: z, background: st.bg }}>
             <button className="mx-task__hit" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} aria-label={t.title} />
             <p className="mx-task__t" style={{ fontSize: i === 2 ? 18 : 16 }}>{t.title}</p>
-            <span className="mx-task__chip" style={{ background: st.chipBg, color: st.chipFg, paddingLeft: st.chipPad }}>{st.chip}</span>
-            <p className="mx-task__d">{i === 0 ? <><span style={{ color: 'red' }}>Due today</span>{' · 11 Nov 2026'}</> : t.due}</p>
-            <span className="mx-task__faces">{faces.map((f, k) => <img key={k} alt="" src={f} />)}{i === 0 && <b>+4</b>}</span>
+            <span className="mx-task__chip" style={{ background: st.chipBg, color: st.chipFg, paddingLeft: t.live ? 10 : st.chipPad }}>{t.live ? t.chip : st.chip}</span>
+            <p className="mx-task__d">{t.live ? <span style={{ color: t.late ? 'red' : undefined }}>{t.due}</span> : i === 0 ? <><span style={{ color: 'red' }}>Due today</span>{' · 11 Nov 2026'}</> : t.due}</p>
+            <span className="mx-task__faces">{faces.map((f, k) => <img key={k} alt="" src={f} />)}{i === 0 && !t.live && <b>+4</b>}</span>
             {open === i && <button className="mx-task__more" onClick={() => onOpen(t)}>Get more info</button>}
           </article>
         )
@@ -323,6 +326,30 @@ export function WorkingHome({ name, kpis, events, tasks, people, go, onFilters, 
         <h2>Tasks</h2><i /><button onClick={() => go('tasks')}>Open board<img alt="" src={M('link-arrow.svg')} width="14" height="14" /></button>
       </div>
       <div className="mx-abs" style={{ left: 12, top: 972, width: 396, height: 370 }}><TaskDeck tasks={tasks} people={people} onOpen={(t) => go(`tasks/${t.id}`)} /></div>
+    </div>
+  )
+}
+
+const TITLE_LEFT = { 'Active Projects': 92.6, Campaigns: 100, 'Pending Approvals': 80.4, 'Paid revenue': 92 }
+export function OwnTop({ name, cards, onLink, onSend, onMore }) {
+  return (
+    <div className="mx-canvas mx-canvas--work mx-canvas--own" style={{ height: 478 }}>
+      <i className="mx-glow" style={{ left: 0, top: 0, width: 420, height: 448, filter: 'blur(145.05px)', backgroundImage: 'linear-gradient(-6.2448027330949deg, rgb(255, 255, 255) -35.57%, rgb(110, 153, 255) -18.862%, rgb(250, 164, 255) 74.729%, rgb(255, 119, 0) 125.78%)' }} />
+      <h1 className="mx-hello" style={{ left: 16, top: 155, width: 360 }}>Welcome Back, {name}</h1>
+      <p className="mx-hello__sub" style={{ left: 16, top: 183 }}>Let’s make something amazing today.</p>
+      <div className="mx-abs mx-row" style={{ left: 16, top: 229, gap: 6 }}>
+        {onLink && <button className="mx-pill" onClick={onLink}>Get request link</button>}
+        <button className="mx-pill is-dark" onClick={onSend}>Send a design<img alt="" src={M('plus.svg')} width="16" height="16" /></button>
+      </div>
+      {onMore && <button className="mx-more" style={{ left: 326, top: 283 }} onClick={onMore}>See more <Arrow size={18} src={M('arrow-right.svg')} /></button>}
+      <div className="mx-kpis" style={{ top: 306, padding: '6px 4px' }}>
+        {cards.map((c) => (
+          <KpiCard key={c.title} icon={c.icon} iconSize={c.iconSize} title={c.title} titleLeft={TITLE_LEFT[c.title]} num={c.value}>
+            <Sub left={16} top={96} w="auto">{c.sub}</Sub>
+            {c.link && <Pill onClick={c.open}>{c.link}</Pill>}
+          </KpiCard>
+        ))}
+      </div>
     </div>
   )
 }

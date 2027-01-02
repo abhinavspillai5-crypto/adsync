@@ -141,6 +141,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
   // Phone layout (below 760px). Home starts empty (nothing added yet); "Explore the Workspace" loads the sample workspace.
   const isMobile = useIsMobile()
   useMobileScale(isMobile)
+  const ownHome = isReal && sub.page === 'today' // the signed-in agency's home, drawn like the Figma phone screen
   const [mClients, setMClients] = useState([])
   const [explored, setExplored] = useState(false)
   const [invited, setInvited] = useState(false)
@@ -347,7 +348,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
 
   return (
     <div
-      className={`dash${isMobile && sub.page ? ' dash--mobile-page' : ''}${drawer ? ' dash--drawer' : ''}${collapsed ? ' dash--min' : ''}${entering && !sub.page ? ' dash--enter' : ''}`}
+      className={`dash${isMobile && sub.page && !ownHome ? ' dash--mobile-page' : ''}${drawer ? ' dash--drawer' : ''}${collapsed ? ' dash--min' : ''}${entering && !sub.page ? ' dash--enter' : ''}`}
       style={{ '--hero-glow': `url(${new URL(D('frame-2147265694.svg'), document.baseURI).href})` }}
     >
       <header className="dash-brand">
@@ -523,6 +524,10 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
             {mEmpty
               ? <EmptyHome name={role === 'owner' ? name : roleName} counts={mCounts} steps={mSteps} onAddClient={addClientFlow} onAddProject={() => go('projects/new')} onExplore={() => setExplored(true)} />
               : <WorkingHome name={role === 'owner' ? name : roleName} kpis={mKpis} events={isReal ? [] : todayEvents()} tasks={mTasks} people={mPeople} go={go} onFilters={filterMenu} filters={demo.filters} />}
+          </div>
+        ) : isMobile && ownHome ? (
+          <div className="mx-home mx-page" key="own-home">
+            <DemoPage page="today" go={go} notify={notify} openNew={() => go('projects/new')} />
           </div>
         ) : sub.page ? (
           <DemoPage key={sub.page === 'content-calendar' ? sub.page : `${sub.page}/${sub.id}`} page={sub.page} id={sub.id} go={go} notify={notify} openNew={() => go('projects/new')} />

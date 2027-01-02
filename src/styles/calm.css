@@ -58,3 +58,22 @@
 .rb-load small { color: #66647a; }
 @media (max-width: 759px) { .rb-stats { zoom: .6; gap: 12px; } .rb-stat h2 { font-size: 18px; } .rb-stat p { font-size: 18px; line-height: 21px; top: 110px; } .rb-stat button { font-size: 18px; width: 122px; } }
 [data-theme="dark"] .rb-stat .rb-body, [data-theme="dark"] .rb-stat .rb-tab { opacity: .92; }
+
+/* the owner's phone dashboard: the Figma "mobile working page" on real data */
+@media (max-width: 759px) {
+  .rm { display: flow-root; padding-bottom: 130px; }
+  .dash .mx-home .rm .dp { padding: 0 14px; margin: 0; border: 0; background: none; box-shadow: none; display: flex; flex-direction: column; gap: 14px; }
+  .dash .mx-home .rm .dp::before, .dash .mx-home .rm .dp::after { display: none; }
+  .dash .mx-home .rm .dp-head { display: none; }
+  .rm .hm, .rm .hm-col { display: contents; }
+  .rm .dp > * { order: 5; margin: 0; }
+  .rm .rq-card { order: 1; }
+  .rm .hm-needs { order: 2; }
+  .rm .rm-day { order: 3; }
+  .rm .rm-tasks { order: 4; }
+  .rm .td-try { order: 6; }
+  .rm-deck { position: relative; margin: 0 -2px; }
+  .rm-deck .mx-deck { position: absolute; inset: 0; }
+  .dash .mx-sched__none { position: absolute; left: 90px; top: 96px; margin: 0; font: 600 13px var(--font); color: #66647a; }
+  .rm-next { margin-top: 10px; }
+}
