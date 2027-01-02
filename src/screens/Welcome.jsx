@@ -63,7 +63,7 @@ export default function Welcome({ onStart, onSignIn }) {
               <h1 id="step-title" tabIndex={-1}>
                 Your <span className="grad-word">Agency.</span> One Connected Workspace.
               </h1>
-              <p>Manage clients, campaigns, creative teams and agency operations in one place.</p>
+              <p>Send designs to clients, get feedback and approval, and keep your team’s tasks in one place.</p>
             </div>
             <div className="welcome__actions">
               <button type="button" className="btn-hero" onClick={onStart}>Get Started</button>

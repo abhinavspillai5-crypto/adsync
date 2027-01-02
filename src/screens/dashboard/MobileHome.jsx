@@ -283,7 +283,7 @@ export function WorkingHome({ name, kpis, events, tasks, people, go, onFilters, 
     <div className="mx-canvas mx-canvas--work" style={{ height: 1342 + 132 }}>
       <i className="mx-glow" style={{ left: 0, top: 0, width: 420, height: 448, filter: 'blur(145.05px)', backgroundImage: 'linear-gradient(-6.2448027330949deg, rgb(255, 255, 255) -35.57%, rgb(110, 153, 255) -18.862%, rgb(250, 164, 255) 74.729%, rgb(255, 119, 0) 125.78%)' }} />
       <i className="mx-glow" style={{ left: 0, top: 468, width: 420, height: 943, opacity: 0.9, filter: 'blur(24.031px)', borderRadius: 14.339, backgroundImage: 'linear-gradient(99.2079823871059deg, rgba(255, 138, 99, 0.35) 8.4861%, rgba(245, 123, 214, 0.35) 54.151%, rgba(169, 140, 255, 0.35) 91.514%)' }} />
-      <h1 className="mx-hello" style={{ left: 16, top: 155, width: 236 }}>Welcome Back, {name}</h1>
+      <h1 className="mx-hello" style={{ left: 16, top: 155, width: 236 }}>Welcome, {name}</h1>
       <p className="mx-hello__sub" style={{ left: 16, top: 183 }}>Let’s make something amazing today.</p>
       <div className="mx-abs mx-row" style={{ left: 16, top: 229, gap: 4 }}>
         <button className="mx-pill" onClick={onFilters}>{filters.range}<img alt="" src={M('arrow-down.svg')} width="16" height="16" style={{ padding: '5.67px 3.33px' }} /></button>

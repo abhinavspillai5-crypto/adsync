@@ -13,10 +13,10 @@ const CORE = { x: 0.4085 * W + 75.5, y: MID - 12.5 } // centre of the workspace 
 const CHIPS = [
   { text: 'Clients', icon: 'nav-users', left: 10.36, right: 75.95, y: -117.88, h: 38.11 },
   { text: 'Team', icon: 'nav-team', left: 14.59, right: 71.72, y: -26.94, h: 38.11 },
-  { text: 'Projects', icon: 'nav-folder', left: 3.52, right: 82.79, y: 75.42, h: 38.11 },
-  { text: 'Assets', icon: 'nav-image', left: 73.34, right: 13.26, y: -100.14, h: 39.27 },
-  { text: 'Reports', icon: 'nav-file-text', left: 84.16, right: 1.73, y: -15.76, h: 39.27 },
-  { text: 'Campaigns', icon: 'nav-megaphone', left: 77.77, right: 3.72, y: 68.62, h: 39.27 },
+  { text: 'Tasks', icon: 'nav-check-square', left: 3.52, right: 82.79, y: 75.42, h: 38.11 },
+  { text: 'Approvals', icon: 'nav-circle-check', left: 73.34, right: 13.26, y: -100.14, h: 39.27 },
+  { text: 'Designs', icon: 'nav-image', left: 84.16, right: 1.73, y: -15.76, h: 39.27 },
+  { text: 'Feedback', icon: 'nav-send', left: 77.77, right: 3.72, y: 68.62, h: 39.27 },
 ].map((c) => ({ ...c, cx: ((c.left + (100 - c.left - c.right) / 2) / 100) * W, cy: MID + c.y }))
 
 const K = 150 // spring stiffness

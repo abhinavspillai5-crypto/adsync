@@ -435,7 +435,7 @@ function DashboardShell({ name: draftName = 'Abhi', entering = false, onEntered,
             ? <>{active} &gt; <span key={sub.id || 'month'} className="dash-crumb__view">{CAL_VIEW[sub.id] || 'Month'}</span></>
             : <span>{sub.page === 'send' ? 'Send a design' : own && sub.page === 'today' ? 'Dashboard' : sub.page ? active : 'Dashboard'}</span>}
         </p>
-        <p className="dash-hello">Welcome Back,<br />{role === 'owner' ? name : roleName}</p>
+        <p className="dash-hello">Welcome,<br />{role === 'owner' ? name : roleName}</p>
         <img className="dash-divider" src={D('divider.svg')} alt="" />
         <h2 className="dash-heading">Menu</h2>
         <nav className="dash-nav">
