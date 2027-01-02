@@ -306,11 +306,12 @@ export default function ClientPortal({ returned }) {
                       <span className="po-main"><b>{x.title}</b><small>{[x.kind, x.version, `requested ${dm(x.requested_on)}`].filter(Boolean).join(' · ')}</small>{x.note && <span className="ad-note">{x.note}</span>}</span>
                       <Badge>{x.decision || (mine ? 'Waiting for you' : isTeam && x.stage === 'Client review' ? 'Waiting on client' : x.stage)}</Badge>
                       <RealProof approval={x} pins={pinRows} role={isTeam ? 'Team' : 'Client'} onChanged={loadPins} files={files} onFiles={isTeam ? loadFiles : undefined} />
-                      {mine && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
+                      {mine && files?.some((q) => q.approval_id === x.id) && !files.some((q) => q.approval_id === x.id && q.version === x.version) && <p className="ad-next">Your agency is adding the {x.version} design. Check again shortly.</p>}
+                      {mine && !(files?.some((q) => q.approval_id === x.id) && !files.some((q) => q.approval_id === x.id && q.version === x.version)) && <DecideBox approval={x} openMust={openMust} onDone={async () => { await Promise.all([load(), loadEvs()]) }} />}
                       <DecisionLine approval={x} events={evs} />
                       {!isTeam && x.decision === 'Changes requested' && <p className="ad-next">Your agency is making the changes. The new version will appear here for you to review.</p>}
                       {isTeam && !x.decision && x.stage === 'Client review' && <ShareLinkBox approval={x} />}
-                      {isTeam && x.decision && <div className="dp-actions"><ReopenBox approval={x} onDone={async () => { await Promise.all([load(), loadEvs(), loadFiles()]) }} /></div>}
+                      {isTeam && x.decision && <div className="dp-actions"><ReopenBox approval={x} needsFile={!files || files.some((q) => q.approval_id === x.id)} onDone={async () => { await Promise.all([load(), loadEvs(), loadFiles()]) }} /></div>}
                       <DecisionTrail events={evs.filter((e) => e.approval_id === x.id)} />
                     </div>
                   )

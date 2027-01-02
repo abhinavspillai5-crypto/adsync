@@ -5,7 +5,7 @@ import { friendly, portal } from '../lib/supabase.js'
 // Proof room on a real approval: the file being approved (supabase/approval_files.sql) and feedback pins, each a
 // "must change" or "my taste" note (supabase/proof_pins.sql). On a picture, a pin can sit on the spot it is about.
 // The database decides who wrote a pin, that only the agency marks one fixed, and that only the agency uploads.
-const KINDS = { must: 'Must change', taste: 'My taste' }
+const KINDS = { must: 'Must change', taste: 'Suggestion' }
 export const MAX = 25 * 1024 * 1024
 export const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf,video/mp4,video/webm,video/quicktime'
 const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
@@ -113,7 +113,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
           )}
           <Preview fileUrl={fileUrl} file={shown} pins={list.filter((p) => p.file_id === shown.id && p.x != null)} draft={spot} hot={hot} setHot={setHot}
             canPin={!closed && isImg(shown)} onSpot={(s) => { setSpot(s); setOpen(true); setErr('') }} />
-          <small className="pf-meta">{shown.name} · {size(shown.size_bytes)} · {approval.version}{!closed && isImg(shown) ? ' · Click the picture to pin feedback on a spot' : ''}</small>
+          <small className="pf-meta">{shown.name} · {size(shown.size_bytes)} · {approval.version}{!closed && isImg(shown) ? ' · Tap the picture to comment on a spot' : ''}</small>
         </div>
       )}
       {canUpload && (
@@ -132,8 +132,8 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
       {!shown && !canUpload && <p className="pf-meta">{files ? `No file attached to ${approval.version} yet.` : 'Loading the file…'}</p>}
 
       <div className="pr-sum" role="status">
-        {(must > 0 || !approval.decision) && <span className="pr-chip pr-chip--must">{must} must-change open</span>}
-        {(taste > 0 || !approval.decision) && <span className="pr-chip pr-chip--taste">{taste} taste</span>}
+        {must > 0 && <span className="pr-chip pr-chip--must">{must} to fix</span>}
+        {taste > 0 && <span className="pr-chip pr-chip--taste">{taste} suggestion{taste === 1 ? '' : 's'}</span>}
         {!closed && <button type="button" className="dp-link" aria-expanded={open} onClick={() => { setOpen((v) => !v); setSpot(null); setErr('') }}>{open ? 'Close' : 'Add feedback +'}</button>}
       </div>
       {open && (
@@ -142,7 +142,7 @@ export default function RealProof({ approval, pins, role, onChanged, files = [],
           <fieldset>
             <legend>What kind of comment is this?</legend>
             {Object.entries(KINDS).map(([k, label]) => <button key={k} type="button" className={`chip chip--pill pr-kind pr-kind--${k}`} aria-pressed={kind === k} onClick={() => { setKind(k); setErr('') }}>{label}</button>)}
-            <small>{kind === 'must' ? 'This has to be fixed before it can be approved.' : kind === 'taste' ? 'The team may take it or leave it.' : 'Pick one so the team knows how urgent it is.'}</small>
+            <small>{kind === 'must' ? 'This has to be fixed before it can be approved.' : kind === 'taste' ? 'An idea the team can use or skip.' : 'Pick one so the team knows how urgent it is.'}</small>
           </fieldset>
           <label className="sr-only" htmlFor={`rp-${approval.id}`}>Feedback</label>
           <textarea id={`rp-${approval.id}`} rows={2} maxLength={300} value={text} placeholder={spot ? 'What should change at this spot?' : 'Your comment'} onChange={(e) => { setText(e.target.value); setErr('') }} />

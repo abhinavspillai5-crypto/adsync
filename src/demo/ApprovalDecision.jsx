@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import PersonFace from '../components/PersonFace.jsx'
+import { ACCEPT, MAX } from './RealProof.jsx'
 import { friendly, portal, reviewLink } from '../lib/supabase.js'
 
 // Real approvals (supabase/approvals.sql). The database decides who may decide: only a client member, only while
@@ -69,7 +70,8 @@ export function DecideBox({ approval: a, openMust, onDone, decide, fine }) {
 }
 
 // Agency side: start the next round after the client decided, usually with a new version name.
-export function ReopenBox({ approval: a, onDone }) {
+export function ReopenBox({ approval: a, onDone, needsFile }) {
+  const [file, setFile] = useState(null)
   const [open, setOpen] = useState(false)
   const [v, setV] = useState('')
   const [busy, setBusy] = useState(false)
@@ -77,12 +79,24 @@ export function ReopenBox({ approval: a, onDone }) {
   const next = (() => { const m = /^v(\d+)$/i.exec(a.version || ''); return m ? `v${Number(m[1]) + 1}` : '' })()
   if (!open) return <button type="button" className="dp-pill dp-pill--light" onClick={() => { setV(next); setOpen(true) }}>Send a new version</button>
   const go = async (e) => {
-    e.preventDefault(); setBusy(true); setErr('')
-    try { await portal.reopenApproval(a.id, v.trim()); setOpen(false); await onDone() } catch (x) { setErr(friendly(x).text) } finally { setBusy(false) }
+    e.preventDefault(); setErr('')
+    const version = v.trim() || a.version
+    // A new version goes out with its design; the client must never be asked to approve an empty one.
+    if (needsFile && version !== a.version && !file) return setErr(`Choose the ${version} design first.`)
+    if (file && file.size > MAX) return setErr(`${file.name} is too big. The limit is 25 MB.`)
+    setBusy(true)
+    try {
+      await portal.reopenApproval(a.id, v.trim())
+      let problem = ''
+      if (file) await portal.uploadFile({ ...a, version }, file).catch((x) => { problem = `${version} is open, but the file didn’t upload: ${friendly(x).text} Upload it below.` })
+      setOpen(false)
+      await onDone(problem)
+    } catch (x) { setErr(friendly(x).text) } finally { setBusy(false) }
   }
   return (
     <form className="ad-reopen" onSubmit={go}>
       <label className="rv-field">New version name<input value={v} maxLength={12} onChange={(e) => setV(e.target.value)} placeholder={a.version} /></label>
+      <label className="rv-field ad-file">{needsFile ? 'New design' : 'New design (optional)'}<input type="file" accept={ACCEPT} onChange={(e) => { setFile(e.target.files?.[0] || null); setErr('') }} /></label>
       <button type="submit" className="dp-pill" disabled={busy}>{busy ? 'Sending…' : 'Send to client'}</button>
       <button type="button" className="dp-inline" onClick={() => setOpen(false)}>Cancel</button>
       {err && <p className="md-err" role="alert">{err}</p>}

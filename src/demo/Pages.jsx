@@ -1178,7 +1178,7 @@ function RealApprovals({ real, go }) {
             <DecisionTrail events={evs.filter((e) => e.approval_id === a.id)} />
             <div className="dp-actions">
               {a.decision
-                ? <ReopenBox approval={a} onDone={reload} />
+                ? <ReopenBox approval={a} needsFile={files === null || files.some((x) => x.approval_id === a.id)} onDone={async (problem) => { await reload(); setMsg(problem || ''); setTab('Waiting') }} />
                 : <p className="dp-muted ad-wait">{a.stage === 'Client review' ? `Waiting on ${name(a.client_id)} to decide.${real.workspace?.preferences?.more ? ' They can use their portal or a review link.' : ' Send them the review link.'}` : 'Send this to client review so they can decide.'}</p>}
             </div>
             {!a.decision && a.stage === 'Client review' && <ShareLinkBox approval={a} />}
@@ -2141,13 +2141,13 @@ function RealToday({ real, go }) {
           )}
           <div className="td-hero">
             <span role="status"><b>{count ? `${count} thing${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} you` : 'Nothing needs you right now'}</b>
-            <small>{late ? `${late} task${late === 1 ? ' is' : 's are'} past the date. Start there.` : !team && withClient.length + quoted.length ? `${withClient.length + quoted.length} waiting on clients.` : count ? 'No task is late.' : team ? 'New tasks and client changes will show up here.' : 'New requests from clients will show up here.'}</small></span>
+            <small>{[needs && `${needs} from clients`, mine.length && `${mine.length} task${mine.length === 1 ? '' : 's'} of yours`, late && `${late} late`, !team && withClient.length + quoted.length && `${withClient.length + quoted.length} waiting on clients`].filter(Boolean).join(' · ') || (team ? 'New tasks and client changes will show up here.' : 'New requests from clients will show up here.')}</small></span>
             <button type="button" className="dp-pill hm-send" onClick={() => go('send')}>Send a design +</button>
           </div>
           <div className="hm">
             <div className="hm-col">
               {needs > 0 && (
-                <Card title={`Needs you · ${needs}`} className="hm-needs">
+                <Card title={`From your clients · ${needs}`} className="hm-needs">
                   {asked.map((m) => row(m.id, 'Meeting request', m.title, `${cname(m.client_id)} · ${dayText(m.meet_on)}, ${m.meet_at} · ${m.kind}${m.note ? ` · “${m.note}”` : ''}`, <>
                     <button type="button" className="dp-pill" disabled={busy === m.id} onClick={() => answer(m, 'Confirmed')}>Confirm</button>
                     <button type="button" className="dp-pill dp-pill--light" disabled={busy === m.id} onClick={() => answer(m, 'Declined')}>Decline</button>

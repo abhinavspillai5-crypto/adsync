@@ -33,6 +33,17 @@ export default function ApproveLink() {
   const a = item
   const open = a && !a.decision && a.stage === 'Client review'
   const openMust = a ? a.pins.filter((p) => p.kind === 'must' && p.status === 'Open').length : 0
+  // Earlier versions had a design but this one doesn't yet: nothing to approve.
+  const waiting = Boolean(open && a.files.length && !a.files.some((f) => f.version === a.version))
+  // On a phone the buttons start below the picture, so a bar at the bottom leads to them until they are on screen.
+  const [seen, setSeen] = useState(true)
+  useEffect(() => {
+    const box = document.querySelector('.al .ad-acts') // the buttons themselves, not the edge of their box
+    if (!box || typeof IntersectionObserver === 'undefined') { setSeen(true); return undefined }
+    const io = new IntersectionObserver(([e]) => setSeen(e.intersectionRatio > .9), { threshold: [0, .9, 1] })
+    io.observe(box)
+    return () => io.disconnect()
+  }, [item, waiting])
   const brand = a?.client?.brand_a || '#1240e0'
   return (
     <main className="rv al" style={{ '--al-brand': brand }}>
@@ -45,7 +56,7 @@ export default function ApproveLink() {
         <section className="rv-card al-card" aria-labelledby="al-t">
           <p className="al-kicker">{[a.client.name, a.kind].filter(Boolean).join(' · ')}</p>
           <h1 id="al-t">{a.title}</h1>
-          <p className="rv-sub">Version <b>{a.version}</b>{open ? ' is waiting for your decision.' : a.decision ? '' : ' is not ready for review yet.'}</p>
+          <p className="rv-sub">Version <b>{a.version}</b>{waiting ? ' is being prepared. Check this link again shortly.' : open ? ' is waiting for your decision.' : a.decision ? '' : ' is not ready for review yet.'}</p>
           {a.note && <p className="al-note">{a.note}</p>}
           {open && (
             <label className="al-name" htmlFor="al-name">
@@ -56,12 +67,15 @@ export default function ApproveLink() {
           <DecisionLine approval={a} />
           <RealProof approval={a} pins={a.pins} role="Client" files={a.files} onChanged={load} fileUrl={(path) => reviewLink.fileUrl(token, path)}
             addPin={(_, kind, body, spot) => reviewLink.pin(token, who(), kind, body, spot)} />
-          {open && <DecideBox approval={a} openMust={openMust} onDone={load} decide={(d, note) => reviewLink.decide(token, who(), d, note)}
+          {open && !waiting && <DecideBox approval={a} openMust={openMust} onDone={load} decide={(d, note) => reviewLink.decide(token, who(), d, note)}
             fine="Your name, the time and this version are saved with your decision, marked as sent through a review link." />}
           {a.decision === 'Changes requested' && <p className="ad-next">Your agency is making the changes. Open this same link again to see the new version.</p>}
           {a.decision === 'Approved' && <p className="ad-next">Your approval is saved. Your agency sees it in ADSYNC.</p>}
           <DecisionTrail events={a.events} />
         </section>
+      )}
+      {open && !waiting && !seen && (
+        <button type="button" className="al-jump" onClick={() => document.querySelector('.al .ad-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Approve or ask for changes</button>
       )}
       <p className="rv-foot">{a ? `This link opens only this item and works until ${day(a.expires_at)}. No account needed.` : 'Review links open one item and expire after a few days.'}</p>
     </main>

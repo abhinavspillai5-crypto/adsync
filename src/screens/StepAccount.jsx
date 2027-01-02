@@ -95,12 +95,12 @@ export default function StepAccount({ data, set, onBack, onNext, onStartOver, cl
   )
 
   const primaryLabel = busy
-    ? (signingIn ? 'Signing in…' : 'Creating account…')
+    ? (signingIn ? 'Signing in…' : signedIn ? 'Opening next step…' : 'Creating account…')
     : signingIn ? 'Sign in' : 'Continue'
 
   return (
     <OnboardingCard
-      step={1} label="Account" onStartOver={onStartOver}
+      step={1} of={2} label="Account" onStartOver={onStartOver}
       title={signingIn ? 'Welcome back.' : 'Let’s create your account.'}
       sub={signingIn ? 'Sign in to pick up your agency workspace.' : 'Start building your agency workspace.'}
       panel={

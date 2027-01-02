@@ -8,8 +8,8 @@ export const STEPS = [
   { id: 'review', label: 'Review & Launch' },
 ]
 
-export const JOB_ROLES = ['Agency Owner', 'Agency Operations Manager', 'Project Manager', 'Account Manager', 'Designer', 'Client', 'Other']
-export const AGENCY_SIZES = ['100+ members', '31–99 members', '16–30 members', '6–15 members', '2–5 members', 'Just me'] // biggest first, solo last
+export const JOB_ROLES = ['Agency Owner', 'Agency Operations Manager', 'Project Manager', 'Account Manager', 'Designer', 'Other']
+export const AGENCY_SIZES = ['Just me', '2–5 members', '6–15 members', '16–30 members', '31–99 members', '100+ members'] // small first: that is who ADSYNC is for
 export const SERVICES = [
   'Social Media Advertising', 'Performance Marketing', 'Brand Strategy', 'Creative Design',
   'Video Production', 'Content Marketing', 'Digital Campaign Management',
@@ -89,8 +89,6 @@ export function validateWorkspace(w) {
   const e = {}
   if (!w.name.trim()) e.name = 'Name your agency workspace.'
   if (w.website.trim() && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(w.website.trim())) e.website = 'Enter a web address like www.youragency.com.'
-  if (!w.size) e.size = 'Choose your agency size.'
-  if (!w.services.length) e.services = 'Pick at least one service.'
   return e
 }
 

@@ -23,6 +23,7 @@ import './styles/dark.css'
 import './styles/polish.css'
 import './styles/fit.css'
 import './styles/mobile.css'
+import './styles/calm.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
