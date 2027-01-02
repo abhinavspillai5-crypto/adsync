@@ -35,6 +35,7 @@ import TeamList from '../components/TeamList.jsx'
 import SendDesign from './SendDesign.jsx'
 import TeamTaskDetail from './TeamTaskDetail.jsx'
 import { DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from './ApprovalDecision.jsx'
+import Requests from './Requests.jsx'
 import { tally, usePins } from './pins.js'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -1987,7 +1988,7 @@ const normName = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' '
 const dayText = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 const clock = (t) => { const [h, m] = t.split(':'); return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}` } // '16:00' is 4:00 pm
 function RealToday({ real, go }) {
-  const { rows, reload, team } = real // team: set when a teammate, not the owner, is looking
+  const { rows, reload, team, replace } = real // team: set when a teammate, not the owner, is looking
   const tools = real.workspace?.preferences?.more === true // Settings → More tools
   const [steps, setSteps] = useState([])
   const [mts, setMts] = useState(null) // null until loaded, so we never say “all caught up” too early
@@ -2144,6 +2145,7 @@ function RealToday({ real, go }) {
             <small>{[needs && `${needs} from clients`, mine.length && `${mine.length} task${mine.length === 1 ? '' : 's'} of yours`, late && `${late} late`, !team && withClient.length + quoted.length && `${withClient.length + quoted.length} waiting on clients`].filter(Boolean).join(' · ') || (team ? 'New tasks and client changes will show up here.' : 'New requests from clients will show up here.')}</small></span>
             <button type="button" className="dp-pill hm-send" onClick={() => go('send')}>Send a design +</button>
           </div>
+          <Requests rows={rows} team={team} names={names} onChanged={async () => { const r = await portal.load(); r.clients.forEach((x) => replace('clients', x)); await reload(); await load() }} />
           <div className="hm">
             <div className="hm-col">
               {needs > 0 && (

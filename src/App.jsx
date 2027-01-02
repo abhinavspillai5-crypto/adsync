@@ -10,6 +10,7 @@ import Ready from './screens/Ready.jsx'
 import Setup from './screens/Setup.jsx'
 import Review from './screens/Review.jsx'
 import PulseAnswer from './screens/PulseAnswer.jsx'
+import RequestForm from './screens/RequestForm.jsx'
 import ApproveLink from './screens/ApproveLink.jsx'
 import Portal from './screens/Portal.jsx'
 import ClientPortal from './screens/ClientPortal.jsx'
@@ -34,7 +35,7 @@ const KEY = 'adsync-onboarding-draft'
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
 const DASH = 'dashboard'
 // Standalone pages for clients (no onboarding, no dashboard shell): #client-review/<id>, #portal/<client>
-const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse', 'about', 'approve', 'reset-password', 'profile']
+const PUBLIC = ['client-review', 'portal', 'client-portal', 'pulse', 'about', 'approve', 'request', 'reset-password', 'profile']
 
 function readHash() {
   const h = window.location.hash.slice(1)
@@ -335,6 +336,7 @@ export default function App() {
     case 'client-review': screen = <Review />; break
     case 'pulse': screen = <PulseAnswer />; break
     case 'approve': screen = <ApproveLink />; break
+    case 'request': screen = <RequestForm />; break
     case 'portal': screen = <Portal />; break
     case 'client-portal': screen = <ClientPortal returned={AUTH_RETURN} />; break
     case 'profile': screen = <Profile onSaved={(a) => setData((d) => ({ ...d, account: { ...d.account, ...a } }))} onSignedOut={signedOut} />; break

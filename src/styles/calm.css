@@ -4,3 +4,19 @@
 .al-jump { position: fixed; z-index: 30; left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; min-height: 52px; border: 0; border-radius: 999px; background: #111; color: #fff; font: 700 16px var(--font); cursor: pointer; box-shadow: 0 8px 28px rgba(20, 20, 40, .28); }
 .al { padding-bottom: 88px; }
 .ad-file input { font: 500 14px var(--font); min-height: 44px; }
+
+/* client request form and the dashboard's request card */
+.rq, .rq label { display: flex; flex-direction: column; gap: 8px; font: 600 14px var(--font); }
+.rq { gap: 16px; }
+.rq input, .rq textarea, .rq-give input { font: 500 16px var(--font); padding: 12px 14px; border-radius: 14px; border: 1.5px solid #d9d0fa; background: #fff; color: #14141f; box-sizing: border-box; width: 100%; }
+.rq-chips { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.rq-chips legend { margin-bottom: 8px; padding: 0; }
+.rq-chips .chip, .rq-give .chip { min-height: 44px; }
+.rq-chips [aria-pressed="true"], .rq-give [aria-pressed="true"] { background: #14141f; color: #fff; }
+.rq-send { justify-content: center; min-height: 52px; font-size: 16px; }
+.rq-card { display: flex; flex-direction: column; gap: 12px; }
+.rq-item { display: flex; flex-direction: column; gap: 4px; padding-top: 12px; border-top: 1px solid #eeecf6; overflow-wrap: anywhere; }
+.rq-item small { color: #66647a; }
+.rq-text { white-space: pre-wrap; }
+.rq-give { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.rq-give input { width: 190px; }
