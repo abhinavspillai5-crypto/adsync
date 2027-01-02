@@ -604,6 +604,7 @@ export const requests = {
   async agency(token) { const { data, error } = await (await client()).rpc('portal_request_agency', { p_token: token }); if (error) throw error; return data },
   async send(token, brief) { const { error } = await (await client()).rpc('portal_request_send', { p_token: token, p: brief }); if (error) throw error },
   async list() { const { data, error } = await (await client()).from('portal_requests').select('*').order('created_at', { ascending: false }); if (error) throw error; return data },
+  async attach(id, approval) { const { error } = await (await client()).rpc('portal_request_attach', { p_request: id, p_approval: approval }); if (error) throw error },
   async update(id, patch) { const { error } = await (await client()).from('portal_requests').update(patch).eq('id', id); if (error) throw error },
 }
 

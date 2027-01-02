@@ -20,3 +20,10 @@
 .rq-text { white-space: pre-wrap; }
 .rq-give { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 .rq-give input { width: 190px; }
+
+.rq-sub { margin: 6px 0 0; font: 700 15px var(--font); }
+.rq-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.rq-stage { padding: 4px 12px; border-radius: 99px; background: #efeafe; color: #3b2a8f; font: 700 12px var(--font); }
+.rq-stage.is-warn { background: #fff0e2; color: #8a3f00; }
+.rq-stage.is-ok { background: #e3f6e8; color: #14603a; }
+.rq-give a.dp-pill { text-decoration: none; }

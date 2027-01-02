@@ -2145,7 +2145,7 @@ function RealToday({ real, go }) {
             <small>{[needs && `${needs} from clients`, mine.length && `${mine.length} task${mine.length === 1 ? '' : 's'} of yours`, late && `${late} late`, !team && withClient.length + quoted.length && `${withClient.length + quoted.length} waiting on clients`].filter(Boolean).join(' · ') || (team ? 'New tasks and client changes will show up here.' : 'New requests from clients will show up here.')}</small></span>
             <button type="button" className="dp-pill hm-send" onClick={() => go('send')}>Send a design +</button>
           </div>
-          <Requests rows={rows} team={team} names={names} onChanged={async () => { const r = await portal.load(); r.clients.forEach((x) => replace('clients', x)); await reload(); await load() }} />
+          <Requests rows={rows} team={team} names={names} go={go} onChanged={async () => { const r = await portal.load(); r.clients.forEach((x) => replace('clients', x)); await reload(); await load() }} />
           <div className="hm">
             <div className="hm-col">
               {needs > 0 && (

@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { autoLook } from '../components/BrandArt.jsx'
-import { friendly, portal, reviewLink } from '../lib/supabase.js'
+import { friendly, portal, reviewLink, requests } from '../lib/supabase.js'
 import { ACCEPT, MAX } from './RealProof.jsx'
 
 // The main job of the app on one screen: choose the client, add the design, get a link the client can open without an
@@ -9,12 +9,19 @@ const NEW = 'new'
 const today = () => new Date().toLocaleDateString('en-CA')
 const nameOf = (f) => f.name.replace(/\.[^.]+$/, '').replace(/[._-]+/g, ' ').trim().replace(/^./, (x) => x.toUpperCase()).slice(0, 160)
 
+// Set by "Send the design" on a client request (Requests.jsx), so nothing has to be typed twice.
+const readJob = (clients) => {
+  try { const j = JSON.parse(sessionStorage.getItem('adsync.job')); return j && clients.some((c) => c.id === j.clientId) ? j : null } catch { return null }
+}
+
 export default function SendDesign({ clients, canAddClient, onDone, onAnother }) {
-  const [clientId, setClientId] = useState(clients.find((c) => !c.is_sample)?.id || (canAddClient ? NEW : clients[0]?.id || '')) // never a sample by default
+  const [job] = useState(() => readJob(clients))
+  useEffect(() => { try { sessionStorage.removeItem('adsync.job') } catch { /* ignore */ } }, []) // used once
+  const [clientId, setClientId] = useState(job?.clientId || clients.find((c) => !c.is_sample)?.id || (canAddClient ? NEW : clients[0]?.id || '')) // never a sample by default
   const [newName, setNewName] = useState('')
   const [file, setFile] = useState(null)
-  const [title, setTitle] = useState('')
-  const [named, setNamed] = useState(false) // the person typed a name, so the file name no longer fills it in
+  const [title, setTitle] = useState(job?.title || '')
+  const [named, setNamed] = useState(Boolean(job)) // the person typed a name, so the file name no longer fills it in
   const [busy, setBusy] = useState('')
   const [err, setErr] = useState('')
   const [url, setUrl] = useState('')
@@ -53,6 +60,7 @@ export default function SendDesign({ clients, canAddClient, onDone, onAnother })
         setBusy('Saving…')
         done.approval = await portal.add('portal_approvals', { client_id: done.client.id, title: title.trim().slice(0, 160), version: 'v1', stage: 'Client review', requested_on: today() })
       }
+      if (job && done.client.id === job.clientId) await requests.attach(job.requestId, done.approval.id)
       if (done.file !== file) { setBusy('Uploading the design…'); await portal.uploadFile(done.approval, file); done.file = file }
       setBusy('Making the link…')
       const u = reviewLink.url(await portal.createReviewLink(done.approval.id))

@@ -4,7 +4,7 @@ import { friendly, portal, requests } from '../lib/supabase.js'
 // Dashboard card: the request link, new briefs from clients, and who each one goes to.
 const day = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '')
 
-export default function Requests({ rows, team, names, onChanged }) {
+export default function Requests({ rows, team, names, onChanged, go }) {
   const [list, setList] = useState(null) // null: not loaded, or the database step isn't there yet
   const [link, setLink] = useState('')
   const [copied, setCopied] = useState(false)
@@ -33,13 +33,32 @@ export default function Requests({ rows, team, names, onChanged }) {
       await onChanged(); await load()
     } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
   }
+  // Where a job stands: read from its design, so nobody has to move it by hand.
+  const stage = (r) => {
+    const a = rows.approvals.find((x) => x.id === r.approval_id)
+    if (r.paid) return 'Paid'
+    if (!a) return 'Designing'
+    return a.decision === 'Approved' ? 'Approved' : a.decision === 'Changes requested' ? 'Changes asked' : 'With client'
+  }
+  const sendDesign = (r) => {
+    try { sessionStorage.setItem('adsync.job', JSON.stringify({ requestId: r.id, clientId: r.client_id, title: `${r.what} for ${r.business}` })) } catch { /* the page still opens, just empty */ }
+    go('send')
+  }
+  const tell = (r) => `https://wa.me/?text=${encodeURIComponent(`Hi ${r.assignee}, new work for you: ${r.what} for ${r.business}${r.size ? ` (${r.size})` : ''}.\n${r.details}${r.need_by ? `\nNeeded by ${day(r.need_by)}` : ''}${r.sample_link ? `\nExample: ${r.sample_link}` : ''}`)}`
+  const paid = async (r) => {
+    setBusy(r.id); setErr('')
+    try { await requests.update(r.id, { paid: true }); await load() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
+  }
   const close = async (r) => {
     setBusy(r.id); setErr('')
     try { await requests.update(r.id, { status: 'Closed' }); await load() } catch (x) { setErr(friendly(x).text) } finally { setBusy('') }
   }
   const fresh = team ? [] : list.filter((r) => r.status === 'New')
   const given = list.filter((r) => r.status === 'Assigned')
-  if (team && !given.length) return null
+  const linked = given.length > 0 && 'approval_id' in given[0] // supabase/jobs.sql has been run
+  const running = linked ? given.filter((r) => !r.paid) : given
+  const finished = linked ? given.filter((r) => r.paid) : []
+  if (team && !running.length) return null
   const brief = (r) => (
     <>
       <b>{r.what} · {r.business}</b>
@@ -76,10 +95,28 @@ export default function Requests({ rows, team, names, onChanged }) {
           </div>
         </div>
       ))}
-      {given.length > 0 && (
+      {running.length > 0 && <h3 className="rq-sub">{team ? 'Work for your team' : `In progress · ${running.length}`}</h3>}
+      {running.map((r) => {
+        const at = linked ? stage(r) : null
+        return (
+          <div key={r.id} className="rq-item">
+            <div className="rq-line"><b>{r.what} · {r.business}</b>{at && <span className={`rq-stage${at === 'Changes asked' ? ' is-warn' : at === 'Approved' ? ' is-ok' : ''}`}>{at}</span>}</div>
+            <small>With {r.assignee}{r.need_by ? ` · needed by ${day(r.need_by)}` : ''}</small>
+            <details className="ad-trail"><summary>Read the brief</summary>{brief(r)}</details>
+            <div className="rq-give">
+              {at === 'Designing' && <button type="button" className="dp-pill" onClick={() => sendDesign(r)}>Send the design</button>}
+              {at === 'Designing' && !team && <a className="dp-pill dp-pill--light" href={tell(r)} target="_blank" rel="noopener noreferrer">Tell them on WhatsApp</a>}
+              {(at === 'With client' || at === 'Changes asked') && <button type="button" className="dp-pill dp-pill--light" onClick={() => go('approvals')}>{at === 'With client' ? 'See in Approvals' : 'Read the changes'}</button>}
+              {at === 'Approved' && !team && <button type="button" className="dp-pill" disabled={busy === r.id} onClick={() => paid(r)}>Mark as paid</button>}
+              {!team && <button type="button" className="dp-link" disabled={busy === r.id} onClick={() => close(r)}>Remove</button>}
+            </div>
+          </div>
+        )
+      })}
+      {finished.length > 0 && !team && (
         <details className="ad-trail">
-          <summary>{team ? 'Read the briefs' : 'Given to your team'} ({given.length})</summary>
-          {given.map((r) => <div key={r.id} className="rq-item">{brief(r)}<small>With {r.assignee}</small><button type="button" className="dp-link" disabled={busy === r.id || team} hidden={Boolean(team)} onClick={() => close(r)}>Mark finished</button></div>)}
+          <summary>Paid ({finished.length})</summary>
+          {finished.map((r) => <div key={r.id} className="rq-item">{brief(r)}<small>Done by {r.assignee}</small></div>)}
         </details>
       )}
     </div>
