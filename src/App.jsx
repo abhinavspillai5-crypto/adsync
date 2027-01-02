@@ -3,6 +3,9 @@ import Splash from './screens/Splash.jsx'
 import Welcome from './screens/Welcome.jsx'
 import StepAccount from './screens/StepAccount.jsx'
 import StepWorkspace from './screens/StepWorkspace.jsx'
+import StepPreferences from './screens/StepPreferences.jsx'
+import StepTeam from './screens/StepTeam.jsx'
+import StepReview from './screens/StepReview.jsx'
 import Ready from './screens/Ready.jsx'
 import Setup from './screens/Setup.jsx'
 import Review from './screens/Review.jsx'
@@ -23,10 +26,9 @@ import { initialData, validateAccount, validateWorkspace } from './data.js'
 import { accountFromUser, friendly, isSupabaseConfigured as cloud, loadSaved, peekReturn, portal, getSession, onAuthChange, saveOnboarding, signOut, takeReturn } from './lib/supabase.js'
 import { HANDOFF_END, HANDOFF_EXIT, HANDOFF_IRIS, HANDOFF_SWAP, LEAVE_MS, motionAllowed, playEntrance, sceneOf } from './motion.js'
 
-// Sign-up: welcome → account → workspace (saves) → setup → ready → dashboard. Preferences keep their defaults
-// (Settings changes them) and teammates are invited from the dashboard.
-// Routes live in the URL hash so any screen can be linked from the case study (#account, #workspace…)
-const ORDER = ['welcome', 'account', 'workspace', 'setup', 'ready']
+// Sign-up: welcome → account → workspace → preferences → team → review (saves) → setup → ready → dashboard.
+// Routes live in the URL hash so any screen can be linked from the case study (#account, #team…)
+const ORDER = ['welcome', 'account', 'workspace', 'preferences', 'team', 'review', 'setup', 'ready']
 const KEY = 'adsync-onboarding-draft'
 
 // The dashboard sits after the onboarding flow; it is not a step, so it is not in ORDER.
@@ -48,7 +50,8 @@ const AUTH_RETURN = cloud && /[?&](code|error)=/.test(window.location.search)
 // First step that still needs input; Review when everything required is filled.
 function firstIncomplete(d) {
   if (Object.keys(validateAccount(d.account)).length) return 'account'
-  return 'workspace'
+  if (Object.keys(validateWorkspace(d.workspace)).length) return 'workspace'
+  return 'review'
 }
 // Saved rows win over the local draft wherever they hold a value.
 function mergeSaved(d, saved) {
@@ -312,7 +315,10 @@ export default function App() {
     case 'splash': screen = <Splash onDone={() => go('welcome')} />; break
     case 'welcome': screen = <Welcome onStart={() => { setAuthMode('signup'); go('account') }} onSignIn={signInEntry} />; break
     case 'account': screen = <StepAccount {...common} cloud={cloud} session={session} mode={authMode} setMode={setAuthMode} onSignedIn={onSignedIn} onBack={() => back('account')} onNext={() => next('account')} />; break
-    case 'workspace': screen = <StepWorkspace {...common} onBack={() => back('workspace')} onLaunch={async () => { await launch(); go('setup') }} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
+    case 'workspace': screen = <StepWorkspace {...common} onBack={() => back('workspace')} onNext={() => next('workspace')} />; break
+    case 'preferences': screen = <StepPreferences {...common} onBack={() => back('preferences')} onNext={() => next('preferences')} />; break
+    case 'team': screen = <StepTeam {...common} onBack={() => back('team')} onNext={() => next('team')} />; break
+    case 'review': screen = <StepReview {...common} go={go} onBack={() => back('review')} onLaunch={async () => { await launch(); go('setup') }} onSignIn={() => { setAuthMode('signin'); go('account') }} />; break
     case DASH:
       if (!DEMO && !session) { screen = <p className="gate" role="status">Opening your workspace…</p>; break }
       screen = (
