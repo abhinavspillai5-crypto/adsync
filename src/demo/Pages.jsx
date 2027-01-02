@@ -36,6 +36,7 @@ import SendDesign from './SendDesign.jsx'
 import TeamTaskDetail from './TeamTaskDetail.jsx'
 import { DecisionLine, DecisionTrail, ReopenBox, ShareLinkBox } from './ApprovalDecision.jsx'
 import Requests from './Requests.jsx'
+import { CampaignRow as MyCampaigns, StatCard, Workload } from './Board.jsx'
 import { tally, usePins } from './pins.js'
 import SendDialog from './SendDialog.jsx'
 import { invoiceCsv, invoicePdf, reportCsv, reportPdf, reportsCsv } from './exporters.js'
@@ -1988,6 +1989,7 @@ const normName = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' '
 const dayText = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 const clock = (t) => { const [h, m] = t.split(':'); return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}` } // '16:00' is 4:00 pm
 function RealToday({ real, go }) {
+  const linkRef = useRef(null)
   const { rows, reload, team, replace } = real // team: set when a teammate, not the owner, is looking
   const tools = real.workspace?.preferences?.more === true // Settings → More tools
   const [steps, setSteps] = useState([])
@@ -2113,19 +2115,20 @@ function RealToday({ real, go }) {
   }
   const t0 = openId && rows.tasks.find((x) => x.id === openId)
   const pr0 = t0 && rows.projects.find((p) => p.id === t0.project_id)
-  if (!rows.clients.length && !team) {
-    return (
-      <Page title="Dashboard" sub={dateLine}>
-        {err && <p className="md-err" role="alert">{err}</p>}
-        <Card title="Send your first design">
-          <p className="dp-muted">Write the client’s name, add the design, and you get a link to send on WhatsApp. The client approves it on their phone, and the answer shows up here.</p>
-          <div className="dp-actions"><button type="button" className="dp-pill sd-main" onClick={() => go('send')}>Send a design</button><button type="button" className="dp-pill dp-pill--light" disabled={busy === 'samples'} onClick={() => samples(addSamples)}>{busy === 'samples' ? 'Adding…' : 'Add samples to try'}</button></div>
-        </Card>
-      </Page>
-    )
-  }
+  const fresh = !rows.clients.length && !team
+  const summary = count ? `${count} thing${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} you` : 'Nothing needs you right now'
+  const active = rows.projects.filter((p) => p.status !== 'Completed')
+  const atRisk = active.filter((p) => p.status === 'At risk').length
+  const live = rows.campaigns.filter((c) => c.status === 'Live').length
+  const open_ = rows.approvals.filter((a) => !a.decision)
+  const atClient = open_.filter((a) => a.stage === 'Client review').length
+  const sum = (paid) => rows.invoices.filter((x) => (x.status === 'Paid') === paid).reduce((n, x) => n + Number(x.amount_inr), 0)
   return (
-    <Page title="Dashboard" sub={team ? `${dateLine} · ${team.name}` : dateLine}
+    <Page title="Agency Workspace" sub={[dateLine, team?.name, loaded && summary].filter(Boolean).join(' · ')}
+      actions={<>
+        {!team && <button type="button" className="dp-pill dp-pill--light" onClick={() => linkRef.current?.()}>Get request link</button>}
+        <button type="button" className="dp-pill rb-send" onClick={() => go('send')}>Send a design +</button>
+      </>}
     >
       {err && <p className="md-err" role="alert">{err}</p>}
       {note && <p className="dp-note" role="status">{note}</p>}
@@ -2140,12 +2143,20 @@ function RealToday({ real, go }) {
               </span>
             </div>
           )}
-          <div className="td-hero">
-            <span role="status"><b>{count ? `${count} thing${count === 1 ? '' : 's'} need${count === 1 ? 's' : ''} you` : 'Nothing needs you right now'}</b>
-            <small>{[needs && `${needs} from clients`, mine.length && `${mine.length} task${mine.length === 1 ? '' : 's'} of yours`, late && `${late} late`, !team && withClient.length + quoted.length && `${withClient.length + quoted.length} waiting on clients`].filter(Boolean).join(' · ') || (team ? 'New tasks and client changes will show up here.' : 'New requests from clients will show up here.')}</small></span>
-            <button type="button" className="dp-pill hm-send" onClick={() => go('send')}>Send a design +</button>
+          {fresh && (
+            <Card title="Start here">
+              <p className="dp-muted">Send your client the request link, or send them a design to approve. Everything they answer shows up on this dashboard.</p>
+              <div className="dp-actions"><button type="button" className="dp-pill" onClick={() => go('send')}>Send your first design</button><button type="button" className="dp-pill dp-pill--light" disabled={busy === 'samples'} onClick={() => samples(addSamples)}>{busy === 'samples' ? 'Adding…' : 'Add samples to try'}</button></div>
+            </Card>
+          )}
+          <div className="rb-stats">
+            <StatCard shape="vector-3" icon="folder-simple.svg" title="Active Projects" value={active.length} sub={active.length ? `${active.length - atRisk} on track, ${atRisk} at risk` : 'None yet'} link={team ? null : 'View projects'} onOpen={() => go('projects')} />
+            <StatCard icon="megaphone.svg" title="Campaigns" value={live} sub={`live of ${rows.campaigns.length}`} link={team ? null : 'View campaigns'} onOpen={() => go('advertising')} />
+            <StatCard icon="check-square-offset.svg" title="Pending Approvals" value={open_.length} sub={`${atClient} with clients · ${open_.length - atClient} with your team`} link="View approvals" onOpen={() => go('approvals')} />
+            {!team && <StatCard icon="wallet.svg" title="Paid revenue" value={money(sum(true))} sub={`${money(sum(false))} still to collect`} link="View invoices" onOpen={() => go('invoices')} />}
           </div>
-          <Requests rows={rows} team={team} names={names} go={go} onChanged={async () => { const r = await portal.load(); r.clients.forEach((x) => replace('clients', x)); await reload(); await load() }} />
+          <Requests rows={rows} team={team} names={names} go={go} linkRef={linkRef} onChanged={async () => { const r = await portal.load(); r.clients.forEach((x) => replace('clients', x)); await reload(); await load() }} />
+          <MyCampaigns campaigns={rows.campaigns} clients={rows.clients} onOpen={team ? null : () => go('advertising')} />
           <div className="hm">
             <div className="hm-col">
               {needs > 0 && (
@@ -2196,6 +2207,7 @@ function RealToday({ real, go }) {
                 {next.length > 0 && <h3 className="hm-next">Coming up</h3>}
                 {next.map((x) => slot(x, <>{dayText(x.day)}{x.at && <i>{clock(x.at)}</i>}</>))}
               </Card>
+              <Workload tasks={rows.tasks} />
               <Card title={team ? 'Your clients' : 'Clients'} link={team ? null : { label: 'All clients', go: () => go('clients') }}>
                 {clients.slice(0, 5).map(({ c, tasks, out }) => (
                   <div key={c.id} className="td-item">

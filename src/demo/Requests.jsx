@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { friendly, portal, requests } from '../lib/supabase.js'
 
 // Dashboard card: the request link, new briefs from clients, and who each one goes to.
 const day = (d) => (d ? new Date(`${d}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '')
 
-export default function Requests({ rows, team, names, onChanged, go }) {
+export default function Requests({ rows, team, names, onChanged, go, linkRef }) {
+  const card = useRef(null)
   const [list, setList] = useState(null) // null: not loaded, or the database step isn't there yet
   const [link, setLink] = useState('')
   const [copied, setCopied] = useState(false)
@@ -17,8 +18,10 @@ export default function Requests({ rows, team, names, onChanged, go }) {
 
   const getLink = async () => {
     setErr('')
+    setTimeout(() => card.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250)
     try { const url = requests.url(await requests.link()); setLink(url); try { await navigator.clipboard.writeText(url); setCopied(true) } catch { setCopied(false) } } catch (x) { setErr(friendly(x).text) }
   }
+  if (linkRef) linkRef.current = getLink // the dashboard header has the same button
   // Give a brief to someone: it becomes a task under that client's "Requests" project.
   const assign = async (r) => {
     const person = (who[r.id] || '').trim()
@@ -68,10 +71,9 @@ export default function Requests({ rows, team, names, onChanged, go }) {
     </>
   )
   return (
-    <div className="dp-card rq-card">
+    <div className="dp-card rq-card" ref={card}>
       <div className="dp-card__head">
         <h2>{team ? 'Client briefs' : `New requests · ${fresh.length}`}</h2>
-        {!team && <button type="button" className="dp-pill dp-pill--light" onClick={getLink}>Get request link</button>}
       </div>
       {link && (
         <div className="sl-made" role="status">

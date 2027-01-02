@@ -27,3 +27,34 @@
 .rq-stage.is-warn { background: #fff0e2; color: #8a3f00; }
 .rq-stage.is-ok { background: #e3f6e8; color: #14603a; }
 .rq-give a.dp-pill { text-decoration: none; }
+
+/* the owner's dashboard: Figma stat cards on real data */
+.rb-stats { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-bottom: 16px; }
+.rb-stat { position: relative; width: 252px; height: 197px; flex: none; color: #17191f; }
+.rb-stat .rb-body { position: absolute; left: 2px; top: -1px; width: 252px; height: 199px; }
+.rb-stat .rb-tab { position: absolute; left: 73px; top: 0; width: 183px; height: 39px; }
+.rb-ico { position: absolute; left: 14px; top: 8px; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(246deg, #6e99ff -13%, #faa4ff 55%, #ff7700 144%); }
+.rb-ico img { width: 24px; height: 24px; }
+.rb-stat h2 { position: absolute; left: 78px; right: 0; top: 10px; margin: 0; text-align: center; font: 600 16px/20px var(--font); white-space: nowrap; }
+.rb-value { position: absolute; left: 15px; top: 60px; font: 700 40px/1.2 var(--font); white-space: nowrap; }
+.rb-stat p { position: absolute; left: 15px; right: 12px; top: 113px; margin: 0; font: 600 13px/18px var(--font); color: #5c5b6b; }
+.rb-stat button { position: absolute; right: 0; bottom: 2px; width: 113px; height: 34px; border: 0; border-radius: 99px; background: #fff; color: #2563eb; font: 600 12.5px var(--font); cursor: pointer; }
+.rb-send { background: #14141f !important; color: #fff !important; }
+.rb-campaigns { margin: 16px 0; min-width: 0; }
+.rb-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.rb-head h2 { margin: 0; font: 700 18px var(--font); }
+.rb-head button { border: 0; background: none; color: #2563eb; font: 600 13px var(--font); min-height: 44px; cursor: pointer; }
+.rb-row { display: flex; gap: 16px; overflow-x: auto; padding-bottom: 6px; }
+.rb-camp { flex: none; width: 212px; padding: 10px; border-radius: 24px; background: #fff; border: 1.5px solid #e4dcfb; }
+.rb-art { height: 96px; border-radius: 16px; overflow: hidden; }
+.rb-camp h3 { margin: 8px 0 2px; font: 700 14px var(--font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-camp p { margin: 0; font: 500 12px var(--font); color: #66647a; }
+.rb-camp .rb-status { margin-top: 6px; font-weight: 700; }
+.rb-camp .rb-status.is-live { color: #158961; }
+.rb-load { display: grid; grid-template-columns: minmax(70px, 110px) 1fr auto; gap: 10px; align-items: center; padding: 6px 0; font: 600 13px var(--font); }
+.rb-load span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-load i { height: 10px; border-radius: 99px; background: #eceae5; overflow: hidden; }
+.rb-load b { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6e99ff, #faa4ff, #ff7700); }
+.rb-load small { color: #66647a; }
+@media (max-width: 759px) { .rb-stats { zoom: .6; gap: 12px; } .rb-stat h2 { font-size: 18px; } .rb-stat p { font-size: 18px; line-height: 21px; top: 110px; } .rb-stat button { font-size: 18px; width: 122px; } }
+[data-theme="dark"] .rb-stat .rb-body, [data-theme="dark"] .rb-stat .rb-tab { opacity: .92; }
